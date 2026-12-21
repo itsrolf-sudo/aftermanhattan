@@ -160,6 +160,18 @@ export async function init(title){
   }
   while(!fatal&&(!prepareView()||!draw(.016)))await nextFrame()
   if(fatal)return
+  // Warm the hidden rig in the district's actual light and shadow setup.
+  // No extra draw or offscreen scene is needed at first contact.
+  const rig=city.k.scene.getObjectByName('Ladder grip')
+  if(rig){
+    await renderer.compileAsync(rig,city.camera,city.k.scene)
+    const skin=rig.getObjectByName('Carpus and digits').material
+    renderer.initTexture(skin.map)
+    renderer.initTexture(skin.normalMap)
+    const phone=rig.getObjectByName('Lower East Side relay')
+    renderer.initTexture(phone.getObjectByName('Relay screen').material.uniforms.map.value)
+  }
+  if(fatal)return
   const keys=p.keys,stick=$('stick')
   function clear(){
     for(let key in keys)keys[key]=false
@@ -275,6 +287,7 @@ export async function init(title){
     if(e.code==='KeyR'&&!title.visible&&!e.ctrlKey){command('weather');return}
     if(e.code==='KeyT'&&!title.visible&&!e.ctrlKey){command('timeMode');return}
     if(e.code==='KeyF'){toggleMeter();return}
+    if(!paused&&e.code==='KeyP'&&!e.ctrlKey){e.preventDefault();p.phone();return}
     if(e.code==='KeyH'||(e.code==='Escape'&&!locked)){if(paused)enter();else showHelp();return}
     if(/^Digit[123456]$/.test(e.code)){locate(Number(e.code.slice(-1))-1);return}
     if(paused&&(state.active||e.code.startsWith('Shift')||e.code.startsWith('Control')))return
@@ -327,6 +340,7 @@ export async function init(title){
   window.addEventListener('pointerup',release);window.addEventListener('pointercancel',release)
   $('jumpTouch').onclick=()=>{if(!p.swimming||p.nearby())p.jump()}
   $('hint').onclick=()=>p.use()
+  $('phoneTouch').onclick=()=>{if(!paused)p.phone()}
   $('helpTouch').onclick=showHelp
   await nextFrame()
   if(fatal)return
@@ -372,13 +386,15 @@ export async function init(title){
       const delta=Math.min(dt,.095)
       if(!paused){
         p.look(pad.lookX*2.85*delta,pad.lookY*2.05*delta)
+        // D-pad up is edge-triggered and still navigates rows when paused.
+        if(pad.row<0)p.phone()
         if(pad.jump)p.jump()
         if(pad.use)p.use()
       }
       t+=delta
       if(draw(delta)&&!paused){
         timing(dt)
-        ui.interaction(p.nearby(),p.swimming,city.camera,city.k.dive?.depth)
+        ui.interaction(p.nearby(),p.swimming,city.camera,city.k.dive?.depth,p.phoneOpen)
       }
     }else if(!ui.liveMenu||document.hidden||pendingView)last=now
     requestAnimationFrame(loop)

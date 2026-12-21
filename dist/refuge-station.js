@@ -235,7 +235,7 @@ export function refugeStation(k,r){
   mount([.74,21.13,-.16],[.74,21.13,-.39],[0,18.45,-4.26])
   surveillance(k,r,display,world(6,2.973,-10.52),feeds)
   r.use(6,2.87,-10.28,()=>['View house systems','View entry deck','View greenhouse','View canal routes'][r.feed],
-    ()=>{r.feed=(r.feed+1)%4},2.36,'station')
+    ()=>{r.feed=(r.feed+1)%4},2.36,'station',{at:[6.151,2.51,-10.295]})
 
   // A trestle desk knocked together from floor boards and angle iron.
   k.wall(6,2.41,-10.56,3.62,1.52,.94)

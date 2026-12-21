@@ -1,0 +1,586 @@
+{
+  "desktop": {
+    "before": {
+      "settings": {
+        "width": 416,
+        "height": 234,
+        "quality": 1,
+        "warmup": 6,
+        "frames": 20,
+        "hz": 60,
+        "which": "012",
+        "views": [
+          [
+            -4.8,
+            1,
+            4,
+            0.183,
+            -0.016
+          ],
+          [
+            -8.395,
+            17.689,
+            10.64,
+            -0.297,
+            -0.17
+          ],
+          [
+            -13.045,
+            1,
+            -5.48,
+            1.88,
+            -0.176
+          ]
+        ],
+        "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1)",
+        "lpThreads": "2",
+        "timer": "EXT_disjoint_timer_query_webgl2",
+        "actions": [
+          "ladder",
+          "door",
+          "switch",
+          "swim"
+        ],
+        "hour": 2
+      },
+      "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1)",
+      "resources": {
+        "geometries": 753,
+        "textures": 160
+      },
+      "programs": 97,
+      "samplerPeak": 15,
+      "glChecks": 108,
+      "rssMax": 2528392,
+      "rows": {
+        "ladder": {
+          "avgMs": 283.44152,
+          "controlsMs": 1.11595,
+          "submitMs": 279.59712,
+          "finishMs": 3.8444,
+          "processMs": 463.75245,
+          "p95Ms": 431.30934,
+          "maxMs": 431.78062,
+          "calls": 352.8,
+          "triangles": 344114.5,
+          "passes": 7.55,
+          "simMeters": 0.44922,
+          "elapsedMs": 276.94153,
+          "validQueries": 20,
+          "poseMs": 0.10817,
+          "medianMs": 249.67075,
+          "medianPoseMs": 0.04668
+        },
+        "door": {
+          "avgMs": 180.57245,
+          "controlsMs": 0.56528,
+          "submitMs": 176.96172,
+          "finishMs": 3.61073,
+          "processMs": 297.7564,
+          "p95Ms": 278.31333,
+          "maxMs": 326.786,
+          "calls": 196.05,
+          "triangles": 120422.2,
+          "passes": 8.45,
+          "simMeters": 0,
+          "elapsedMs": 175.53097,
+          "validQueries": 20,
+          "poseMs": 0.44194,
+          "medianMs": 156.06943,
+          "medianPoseMs": 0.21331
+        },
+        "switch": {
+          "avgMs": 68.89371,
+          "controlsMs": 0.27122,
+          "submitMs": 66.5778,
+          "finishMs": 2.31591,
+          "processMs": 115.7826,
+          "p95Ms": 94.18959,
+          "maxMs": 111.95714,
+          "calls": 57.75,
+          "triangles": 59180.2,
+          "passes": 7.45,
+          "simMeters": 0,
+          "elapsedMs": 66.44753,
+          "validQueries": 20,
+          "poseMs": 0.27417,
+          "medianMs": 63.91212,
+          "medianPoseMs": 0.14598
+        },
+        "swim": {
+          "avgMs": 323.1876,
+          "controlsMs": 0.23734,
+          "submitMs": 319.40606,
+          "finishMs": 3.78155,
+          "processMs": 476.95045,
+          "p95Ms": 621.76985,
+          "maxMs": 676.07492,
+          "calls": 355.1,
+          "triangles": 320553.3,
+          "passes": 7.6,
+          "simMeters": 0.40505,
+          "elapsedMs": 321.21113,
+          "validQueries": 20,
+          "poseMs": 0.00253,
+          "medianMs": 237.48975,
+          "medianPoseMs": 0.00256
+        },
+        "all": {
+          "avgMs": 214.02382,
+          "controlsMs": 0.54745,
+          "submitMs": 210.63568,
+          "finishMs": 3.38815,
+          "processMs": 338.56047,
+          "p95Ms": 431.78062,
+          "maxMs": 676.07492,
+          "calls": 240.425,
+          "triangles": 211067.55,
+          "passes": 7.7625,
+          "simMeters": 0.85427,
+          "elapsedMs": 210.03279,
+          "validQueries": 80,
+          "poseMs": 0.2067,
+          "medianMs": 210.37244,
+          "medianPoseMs": 0.09609
+        }
+      }
+    },
+    "after": {
+      "settings": {
+        "width": 416,
+        "height": 234,
+        "quality": 1,
+        "warmup": 6,
+        "frames": 20,
+        "hz": 60,
+        "which": "012",
+        "views": [
+          [
+            -4.8,
+            1,
+            4,
+            0.183,
+            -0.016
+          ],
+          [
+            -8.395,
+            17.689,
+            10.64,
+            -0.297,
+            -0.17
+          ],
+          [
+            -13.045,
+            1,
+            -5.48,
+            1.88,
+            -0.176
+          ]
+        ],
+        "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1)",
+        "lpThreads": "2",
+        "timer": "EXT_disjoint_timer_query_webgl2",
+        "actions": [
+          "ladder",
+          "door",
+          "switch",
+          "swim"
+        ],
+        "hour": 2
+      },
+      "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1)",
+      "resources": {
+        "geometries": 749,
+        "textures": 164
+      },
+      "programs": 98,
+      "samplerPeak": 15,
+      "glChecks": 108,
+      "rssMax": 2503816,
+      "rows": {
+        "ladder": {
+          "avgMs": 251.47106,
+          "controlsMs": 0.44732,
+          "submitMs": 247.95785,
+          "finishMs": 3.51321,
+          "processMs": 477.7977,
+          "p95Ms": 355.55494,
+          "maxMs": 612.70254,
+          "calls": 352.25,
+          "triangles": 345555.9,
+          "passes": 7.55,
+          "simMeters": 0.44922,
+          "elapsedMs": 247.68597,
+          "validQueries": 20,
+          "poseMs": 0.22622,
+          "medianMs": 222.18475,
+          "medianPoseMs": 0.11456
+        },
+        "door": {
+          "avgMs": 168.6856,
+          "controlsMs": 0.5951,
+          "submitMs": 165.02311,
+          "finishMs": 3.66249,
+          "processMs": 289.3037,
+          "p95Ms": 213.11607,
+          "maxMs": 347.55894,
+          "calls": 179.35,
+          "triangles": 111699.4,
+          "passes": 8.25,
+          "simMeters": 0,
+          "elapsedMs": 165.11314,
+          "validQueries": 20,
+          "poseMs": 0.23815,
+          "medianMs": 152.81001,
+          "medianPoseMs": 0.09952
+        },
+        "switch": {
+          "avgMs": 80.3925,
+          "controlsMs": 0.36791,
+          "submitMs": 77.84519,
+          "finishMs": 2.54731,
+          "processMs": 130.50325,
+          "p95Ms": 188.52128,
+          "maxMs": 205.02529,
+          "calls": 58,
+          "triangles": 58602.2,
+          "passes": 7.45,
+          "simMeters": 0,
+          "elapsedMs": 77.25293,
+          "validQueries": 20,
+          "poseMs": 0.3082,
+          "medianMs": 67.78791,
+          "medianPoseMs": 0.10989
+        },
+        "swim": {
+          "avgMs": 255.85967,
+          "controlsMs": 0.22385,
+          "submitMs": 252.25096,
+          "finishMs": 3.60871,
+          "processMs": 451.72965,
+          "p95Ms": 546.10424,
+          "maxMs": 610.47916,
+          "calls": 360.25,
+          "triangles": 333250.1,
+          "passes": 7.6,
+          "simMeters": 0.40505,
+          "elapsedMs": 253.30839,
+          "validQueries": 20,
+          "poseMs": 0.24237,
+          "medianMs": 206.03802,
+          "medianPoseMs": 0.1952
+        },
+        "all": {
+          "avgMs": 189.10221,
+          "controlsMs": 0.40854,
+          "submitMs": 185.76928,
+          "finishMs": 3.33293,
+          "processMs": 337.33357,
+          "p95Ms": 355.55494,
+          "maxMs": 612.70254,
+          "calls": 237.4625,
+          "triangles": 212276.9,
+          "passes": 7.7125,
+          "simMeters": 0.85427,
+          "elapsedMs": 185.84011,
+          "validQueries": 80,
+          "poseMs": 0.25374,
+          "medianMs": 177.47208,
+          "medianPoseMs": 0.12346
+        }
+      }
+    }
+  },
+  "phone": {
+    "before": {
+      "settings": {
+        "width": 234,
+        "height": 416,
+        "quality": 0,
+        "warmup": 6,
+        "frames": 20,
+        "hz": 60,
+        "which": "012",
+        "views": [
+          [
+            -4.8,
+            1,
+            4,
+            0.183,
+            -0.016
+          ],
+          [
+            -8.395,
+            17.689,
+            10.64,
+            -0.297,
+            -0.17
+          ],
+          [
+            -13.045,
+            1,
+            -5.48,
+            1.88,
+            -0.176
+          ]
+        ],
+        "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1)",
+        "lpThreads": "2",
+        "timer": "EXT_disjoint_timer_query_webgl2",
+        "actions": [
+          "ladder",
+          "door",
+          "switch",
+          "swim"
+        ],
+        "hour": 2
+      },
+      "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1)",
+      "resources": {
+        "geometries": 700,
+        "textures": 157
+      },
+      "programs": 97,
+      "samplerPeak": 15,
+      "glChecks": 108,
+      "rssMax": 2420636,
+      "rows": {
+        "ladder": {
+          "avgMs": 198.29361,
+          "controlsMs": 0.5139,
+          "submitMs": 194.98454,
+          "finishMs": 3.30907,
+          "processMs": 366.62605,
+          "p95Ms": 302.00805,
+          "maxMs": 337.21148,
+          "calls": 264.85,
+          "triangles": 237729.05,
+          "passes": 7.15,
+          "simMeters": 0.44922,
+          "elapsedMs": 194.01393,
+          "validQueries": 20,
+          "poseMs": 0.19133,
+          "medianMs": 178.92268,
+          "medianPoseMs": 0.05386
+        },
+        "door": {
+          "avgMs": 125.73994,
+          "controlsMs": 0.3546,
+          "submitMs": 123.12169,
+          "finishMs": 2.61825,
+          "processMs": 209.08375,
+          "p95Ms": 151.39153,
+          "maxMs": 163.58794,
+          "calls": 192.55,
+          "triangles": 82850.2,
+          "passes": 8.05,
+          "simMeters": 0,
+          "elapsedMs": 123.00885,
+          "validQueries": 20,
+          "poseMs": 0.22802,
+          "medianMs": 125.74676,
+          "medianPoseMs": 0.15757
+        },
+        "switch": {
+          "avgMs": 67.55539,
+          "controlsMs": 0.186,
+          "submitMs": 64.90639,
+          "finishMs": 2.649,
+          "processMs": 103.58155,
+          "p95Ms": 140.64983,
+          "maxMs": 203.10257,
+          "calls": 41.75,
+          "triangles": 52347.4,
+          "passes": 7.05,
+          "simMeters": 0,
+          "elapsedMs": 65.62886,
+          "validQueries": 20,
+          "poseMs": 0.20724,
+          "medianMs": 52.4164,
+          "medianPoseMs": 0.15834
+        },
+        "swim": {
+          "avgMs": 256.24315,
+          "controlsMs": 0.23643,
+          "submitMs": 251.70547,
+          "finishMs": 4.53769,
+          "processMs": 428.5065,
+          "p95Ms": 514.08336,
+          "maxMs": 554.17713,
+          "calls": 263.7,
+          "triangles": 229784.25,
+          "passes": 7.2,
+          "simMeters": 0.40505,
+          "elapsedMs": 253.48096,
+          "validQueries": 20,
+          "poseMs": 0.00413,
+          "medianMs": 226.43083,
+          "medianPoseMs": 0.00396
+        },
+        "all": {
+          "avgMs": 161.95802,
+          "controlsMs": 0.32273,
+          "submitMs": 158.67952,
+          "finishMs": 3.2785,
+          "processMs": 276.94946,
+          "p95Ms": 302.00805,
+          "maxMs": 554.17713,
+          "calls": 190.7125,
+          "triangles": 150677.725,
+          "passes": 7.3625,
+          "simMeters": 0.85427,
+          "elapsedMs": 159.03315,
+          "validQueries": 80,
+          "poseMs": 0.15768,
+          "medianMs": 148.32906,
+          "medianPoseMs": 0.11202
+        }
+      }
+    },
+    "after": {
+      "settings": {
+        "width": 234,
+        "height": 416,
+        "quality": 0,
+        "warmup": 6,
+        "frames": 20,
+        "hz": 60,
+        "which": "012",
+        "views": [
+          [
+            -4.8,
+            1,
+            4,
+            0.183,
+            -0.016
+          ],
+          [
+            -8.395,
+            17.689,
+            10.64,
+            -0.297,
+            -0.17
+          ],
+          [
+            -13.045,
+            1,
+            -5.48,
+            1.88,
+            -0.176
+          ]
+        ],
+        "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1)",
+        "lpThreads": "2",
+        "timer": "EXT_disjoint_timer_query_webgl2",
+        "actions": [
+          "ladder",
+          "door",
+          "switch",
+          "swim"
+        ],
+        "hour": 2
+      },
+      "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1)",
+      "resources": {
+        "geometries": 696,
+        "textures": 161
+      },
+      "programs": 98,
+      "samplerPeak": 15,
+      "glChecks": 108,
+      "rssMax": 2389012,
+      "rows": {
+        "ladder": {
+          "avgMs": 208.90705,
+          "controlsMs": 0.58492,
+          "submitMs": 205.63847,
+          "finishMs": 3.26858,
+          "processMs": 371.73855,
+          "p95Ms": 365.15295,
+          "maxMs": 516.14659,
+          "calls": 268.9,
+          "triangles": 247626.65,
+          "passes": 7.15,
+          "simMeters": 0.44922,
+          "elapsedMs": 205.09951,
+          "validQueries": 20,
+          "poseMs": 0.19948,
+          "medianMs": 184.15266,
+          "medianPoseMs": 0.13403
+        },
+        "door": {
+          "avgMs": 139.83437,
+          "controlsMs": 0.29496,
+          "submitMs": 136.70974,
+          "finishMs": 3.12463,
+          "processMs": 229.4421,
+          "p95Ms": 171.55638,
+          "maxMs": 313.55286,
+          "calls": 175.8,
+          "triangles": 76145.6,
+          "passes": 7.85,
+          "simMeters": 0,
+          "elapsedMs": 136.85541,
+          "validQueries": 20,
+          "poseMs": 0.19123,
+          "medianMs": 133.73585,
+          "medianPoseMs": 0.13102
+        },
+        "switch": {
+          "avgMs": 62.76251,
+          "controlsMs": 0.74128,
+          "submitMs": 60.27631,
+          "finishMs": 2.4862,
+          "processMs": 102.31005,
+          "p95Ms": 93.37013,
+          "maxMs": 117.77939,
+          "calls": 41.9,
+          "triangles": 51675,
+          "passes": 7.05,
+          "simMeters": 0,
+          "elapsedMs": 58.99474,
+          "validQueries": 20,
+          "poseMs": 0.30379,
+          "medianMs": 58.68471,
+          "medianPoseMs": 0.1174
+        },
+        "swim": {
+          "avgMs": 241.46285,
+          "controlsMs": 0.4285,
+          "submitMs": 237.41587,
+          "finishMs": 4.04698,
+          "processMs": 403.3224,
+          "p95Ms": 420.09421,
+          "maxMs": 441.54045,
+          "calls": 268.8,
+          "triangles": 241960.05,
+          "passes": 7.2,
+          "simMeters": 0.40505,
+          "elapsedMs": 238.31547,
+          "validQueries": 20,
+          "poseMs": 0.31059,
+          "medianMs": 221.15889,
+          "medianPoseMs": 0.17975
+        },
+        "all": {
+          "avgMs": 163.24169,
+          "controlsMs": 0.51242,
+          "submitMs": 160.0101,
+          "finishMs": 3.2316,
+          "processMs": 276.70328,
+          "p95Ms": 365.15295,
+          "maxMs": 516.14659,
+          "calls": 188.85,
+          "triangles": 154351.825,
+          "passes": 7.3125,
+          "simMeters": 0.85427,
+          "elapsedMs": 159.81628,
+          "validQueries": 80,
+          "poseMs": 0.25127,
+          "medianMs": 141.3877,
+          "medianPoseMs": 0.13403
+        }
+      }
+    }
+  }
+}

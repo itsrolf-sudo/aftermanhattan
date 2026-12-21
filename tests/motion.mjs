@@ -138,7 +138,7 @@ for(const l of k.ladders){
       pose(a)
       if(!rig.visible)continue
       rig.updateMatrixWorld(true)
-      // Verify rendered mesh origins, including the mirrored glove and
+      // Verify rendered mesh origins, including the mirrored hand and
       // the world-space rotation of the rear and swimming ladders.
       if(a.blend===1){
         for(const [side,limb] of limbs.entries()){
@@ -171,3 +171,42 @@ for(const l of k.ladders){
 assert.equal(routes,68)
 assert.ok(hits>4000&&posed>4000)
 console.log(routes,'ladder traversals with continuous collision, grip and boot timing checks passed.')
+
+// Validate contacts in device coordinates after all body, reflection
+// and mirrored left-hand transforms, including extreme look angles.
+p.setView(0)
+k.weather={hour:12,daylight:1}
+const phone=rig.getObjectByName('Lower East Side relay')
+const inverse=new T.Matrix4(),combined=new T.Matrix4(),tap=new T.Vector3(0,-.056,.00539)
+const [left,right]=limbs.map(o=>o.getObjectByName('Carpus and digits'))
+p.phone()
+run(p,.5)
+for(const pitch of [-1.31,0,1.2]){
+  p.look(.74,p.pitch-pitch)
+  p.use()
+  run(p,.158)
+  camera.position.copy(p.eye)
+  camera.rotation.set(p.lens.pitch,p.lens.yaw,p.roll,'YXZ')
+  pose(null,time)
+  rig.updateMatrixWorld(true)
+  assert(phone.visible)
+  inverse.copy(phone.matrixWorld).invert()
+  let closest=Infinity
+  for(const skin of [left,right]){
+    combined.multiplyMatrices(inverse,skin.matrixWorld)
+    for(let i=0;i<skin.geometry.attributes.position.count;i++){
+      skin.getVertexPosition(i,joint).applyMatrix4(combined)
+      if(Math.abs(joint.x)>.036||Math.abs(joint.y)>.073)continue
+      if(skin===left)assert(Math.abs(joint.z)>.005,'Supporting hand through screen')
+      else closest=Math.min(closest,joint.distanceTo(tap))
+    }
+  }
+  assert(closest<.006,'Touch missing display by '+closest)
+  run(p,.4)
+}
+assert.equal(k.pov.page,0)
+p.phone()
+run(p,.5)
+pose(null,time)
+assert(!rig.visible)
+console.log('Field phone grip, page taps, stowing and aim independence passed.')

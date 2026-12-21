@@ -1,0 +1,150 @@
+import * as T from 'three'
+const {smoothstep,clamp}=T.MathUtils
+const V=T.Vector3
+// Input and latch timing live on the simulation clock. Paused camera
+// draws and reflection captures cannot repeat or advance an interaction.
+export function manipulation(k,feet,eye,walls,floors,cue){
+  const p=k.pov={feet,eye,phone:0,open:false,page:0,tap:1,reach:null,wet:0,
+    swim:0,stroke:0,pace:0,bob:0,mantle:null,swimming:false,yaw:0,reset,begin,
+    tick,choose,gear,phoneToggle,blocked}
+  const phoneHint={text:'Next page'},carryHint={text:'Set down canteen'}
+  const tmp=new V()
+  function finish(){
+    const a=p.reach
+    if(a?.door){
+      a.door.handle?.turn(0)
+      a.door.delay=0
+    }
+    p.reach=null
+  }
+  function reset(){
+    finish()
+    k.heldItem?.reset()
+    p.phone=p.swim=p.stroke=p.wet=p.page=p.bob=p.pace=0
+    p.open=p.swimming=false;p.mantle=null;p.tap=1
+  }
+  function phoneToggle(){
+    if(!p.open&&p.reach&&p.reach.age<p.reach.contact+.15)return
+    p.open=!p.open
+    if(!p.open)p.tap=1
+  }
+  // Line test against the local spatial buckets. Account for a small
+  // volume around the wrist without touching the player collider.
+  const ray=new T.Ray(),box=new T.Box3(),hit=new V()
+  function blocked(origin,to,pad){
+    ray.origin.copy(origin);ray.direction.subVectors(to,origin)
+    const d=ray.direction.length()
+    ray.direction.multiplyScalar(1/(d||1))
+    let limit=d
+    for(const a of walls(origin.x,origin.z)){
+      if(absY(a,origin.y)>a.dy+d+pad)continue
+      box.min.set(a.x-a.dx-pad,a.y-a.dy-pad,a.z-a.dz-pad)
+      box.max.set(a.x+a.dx+pad,a.y+a.dy+pad,a.z+a.dz+pad)
+      if(ray.intersectBox(box,hit))limit=Math.min(limit,origin.distanceTo(hit))
+    }
+    return limit
+  }
+  function absY(a,y){return Math.abs(a.y-y)}
+  function choose(action,score,aim){
+    if(p.open)return phoneHint
+    if(k.heldItem&&(!action||action.item||action.l?.a.y<0))return carryHint
+    if(!k.handItems||k.heldItem)return action
+    for(const o of k.handItems){
+      const v=o.pos
+      if(Math.abs(v.x-feet.x)>o.reach||Math.abs(v.z-feet.z)>o.reach||v.y-feet.y>2.1||v.y<feet.y+.03)continue
+      const dist=Math.hypot(v.x-feet.x,v.z-feet.z),f=aim(v.x,v.y,v.z)
+      if(dist>o.reach||f<.113)continue
+      if(o.kind==='carry'&&dist>.76)continue
+      const rank=dist*.45-f*9+.095
+      if(rank>=score||blocked(eye,v,0)<eye.distanceTo(v)-.135)continue
+      action={object:o,text:o.label(),point:v};score=rank
+    }
+    return action
+  }
+  function begin(item,door=null,place=null){
+    finish()
+    const kind=door?door.handle?.kind||'pull':place?'place':item.kind
+    const side=door&&door.root.worldToLocal(tmp.copy(eye)).z<0?-1:1
+    // Freeze the side of the leaf at engagement. The handle remains on
+    // the same face as the door swings through the original sight line.
+    const target=door?door.root.localToWorld(door.handle?.point(new V(),side)||new V(door.w-.14,1.11,side*.093)):
+      place?place.clone().addScaledVector(T.Object3D.DEFAULT_UP,.106):item.pos.clone()
+    const low=(kind==='carry'||kind==='place')&&target.y<feet.y+.59
+    const a=p.reach={kind,side,age:0,item,door,target,place,engaged:false,start:k.refuge?.now||0,
+      contact:low?.467:.207,low}
+    if(k.refuge)k.refuge.reach=a
+    if(door){
+      door.goal=1-door.goal
+      door.delay=.224
+    }
+  }
+  // Find a dry patch of support under the intended placement. Resolve the
+  // full bottle footprint and vertical clearance, never drop it in midair.
+  function placement(){
+    const x=-Math.sin(p.yaw),z=-Math.cos(p.yaw)
+    for(let r=.57;r>=.289;r-=.055){
+      const a=feet.x+x*r,b=feet.z+z*r
+      let top=-Infinity
+      for(const f of floors(a,b))if(f.y<=feet.y+.25&&Math.abs(a-f.x)<f.dx-.043&&Math.abs(b-f.z)<f.dz-.043)top=Math.max(top,f.y)
+      const nearby=walls(a,b)
+      for(const f of nearby){
+        const y=f.y+f.dy
+        if(y>top&&y<feet.y+1.09&&Math.abs(a-f.x)<f.dx-.043&&Math.abs(b-f.z)<f.dz-.043)top=y
+      }
+      if(top<feet.y-.18||top<.16)continue
+      if(nearby.some(f=>Math.abs(a-f.x)<f.dx+.043&&Math.abs(b-f.z)<f.dz+.043&&f.y-f.dy<top+.255&&f.y+f.dy>top+.001))continue
+      tmp.set(a,top+.112,b)
+      if(blocked(eye,tmp,.036)<eye.distanceTo(tmp)-.014)continue
+      return new V(a,top,b)
+    }
+  }
+  function gear(a){
+    if(p.open){if(p.tap>.28&&p.phone>.67)p.tap=0;return true}
+    if(a!==carryHint&&!a.object)return false
+    if(p.reach&&p.reach.age<p.reach.contact+.065)return true
+    if(a===carryHint){
+      const spot=placement()
+      if(spot)begin(k.heldItem,null,spot)
+      else k.refuge?.report?.('Find a clear, dry surface')
+    }else begin(a.object)
+    return true
+  }
+  function engage(a){
+    a.engaged=true
+    if(a.door){cue(a.door,'handle');return}
+    const i=a.item,r=k.refuge
+    if(a.place)i.place(a.place)
+    else {
+      const result=i.callback()
+      if(result)r?.report?.(result)
+    }
+    if(r){
+      const pos=a.target
+      r.sound={kind:i.kind,serial:r.sound.serial+1,x:pos.x,y:pos.y,z:pos.z}
+    }
+  }
+  function tick(dt,yaw,bob,swimming,climb,mantle,velocity){
+    const afloat=swimming&&!climb&&!mantle
+    if(swimming||climb||mantle)p.open=false
+    p.mantle=mantle;p.yaw=yaw;p.bob=bob;p.swimming=afloat
+    p.phone=clamp(p.phone+dt*(p.open?2.95:-3.71),0,1)
+    if(p.tap<.158&&p.tap+dt>=.158)p.page=(p.page+1)%3
+    p.tap=Math.min(1,p.tap+dt)
+    p.wet=swimming||climb?.swim?1:Math.max(0,p.wet-dt*.052)
+    p.swim=clamp(p.swim+dt*(afloat?3.5:-3.65),0,1)
+    if(p.swim>0){
+      p.pace+=(Math.min(1,velocity.length()*.69)-p.pace)*(1-Math.exp(-dt*6))
+      p.stroke=(p.stroke+dt*(.29+.46*p.pace))%1
+    }
+    const a=p.reach
+    if(!a)return
+    a.age+=dt
+    if(!a.engaged&&a.age>=a.contact)engage(a)
+    if(a.door){
+      const grip=smoothstep(a.age,.178,.304)*(1-smoothstep(a.age,.405,.561))
+      a.door.handle?.turn(grip,a.side)
+    }
+    if(a.age>=1.02)finish()
+  }
+  return p
+}

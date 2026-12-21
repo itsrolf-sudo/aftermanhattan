@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {turning} from './turnings.js'
+import {dumpsterLid} from './handling.js'
 
 const half=Math.PI/2, ends=[-1,1], scale=1.2
 const oxide=0x926447, rail=0x6f6b5e, zinc=0xbfb6a1, enamel='haul', bare='galvanized'
@@ -252,7 +253,7 @@ export function carting(k,{sack,bottle,parcel,stamp,rattle}){
         part(0,-.024,length*.5-.028,.537,.017,.028,rail)
       }
     }
-    leaf(.353,.984,.007,.766,0)
+    dumpsterLid(k)
     leaf(-.353,.984,-.187,.375,0)
     // The left leaf folds back on its own second hinge, leaving the
     // mouth clear without raising the rear edge above the old collider.
@@ -267,10 +268,7 @@ export function carting(k,{sack,bottle,parcel,stamp,rattle}){
       const x=-.353+s*.252
       box(x,1.025,.002,.036,.074,.026,rail,enamel)
       cyl(x,1.056,.002,.023,.086,oxide,enamel,10,0,0,half)
-      const grip=.353+s*.099
-      box(grip,1.01,.363,.022,.043,.027,rail,bare)
     }
-    cyl(.353,1.028,.363,.012,.211,zinc,bare,8,0,0,half)
   }
 
   function discards(){

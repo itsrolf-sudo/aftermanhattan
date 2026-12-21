@@ -14,7 +14,7 @@
 <script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
 </head>
 <body>
-<canvas id="view" tabindex="-1" aria-label="After Manhattan, first-person exploration of the flooded Lower East Side. Press H for controls."></canvas>
+<canvas id="view" tabindex="-1" aria-label="After Manhattan, first-person exploration of the flooded Lower East Side. Press H for controls, P for the field phone and E to interact."></canvas>
 <div id="hud" hidden>
   <output class="glass" id="meter" aria-live="off" hidden></output>
   <div id="notice" class="glass" role="status" aria-atomic="true"></div>
@@ -27,6 +27,7 @@
     <div id="stick" role="group" aria-label="Drag to move"><i></i></div>
     <button class="glass" id="diveTouch" aria-label="Hold to dive" hidden></button>
     <button class="glass" id="jumpTouch" aria-label="Jump or mantle"></button>
+    <button class="glass" id="phoneTouch" aria-label="Field phone" aria-keyshortcuts="P" aria-pressed="false"></button>
     <button class="glass" id="helpTouch" aria-label="Controls and settings"></button>
   </div>
 </div>

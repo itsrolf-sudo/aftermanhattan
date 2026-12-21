@@ -1,6 +1,7 @@
 // Salvage, sleeping platforms and the cooperative's upstairs rooms.
 // All heights are relative to the relevant finished floor.
 import * as T from 'three'
+import {lockerDoor,toolDrawer} from './handling.js'
 const {PI,sin,cos}=Math,H=PI/2,white=0xffffff,black=0x2a2620,
   bronze=0xc59254,ivory=0xf2e0bb,mid=0x847764,steel=0x554f49,
   ash=0xccac83,teal=0x396564,red=0xaa402b,gold=0xe6b964
@@ -314,14 +315,29 @@ export function refugeLoft(k,r){
       for(let y of [.074,h-.061])box(0,y,0,w,.122,.136,0x806442,'wood')
     })
   }
-  function cabinet(x,z,yaw,count,tone=teal){
+  function cabinet(x,z,yaw,count,tone=teal,access=-1){
     at(x,0,z,yaw,()=>{
       const w=.492*count
       shadow(0,0,0,w*1.54,.86)
       wall(0,.984,0,w,1.968,.541)
-      box(0,.992,0,w,1.937,.502,black,'metal')
+      if(access<0)box(0,.992,0,w,1.937,.502,black,'metal')
+      else box(0,.992,-.24,w,1.937,.022,black,'metal')
       for(let j=0;j<count;j++){
         const pos=(j+.5-count*.5)*.492
+        if(j===access){
+          for(const s of [-1,1])box(pos+s*.236,.992,.004,.019,1.937,.485,steel,'metal')
+          for(const y of [.049,.784,1.432,1.94])box(pos,y,0,.459,.018,.48,mid,'metal')
+          for(let i=0;i<3;i++){
+            const u=pos-.13+i*.13
+            cyl(u,.911,.114,.048,.236,i===0?red:teal,'metal',11)
+            cyl(u,1.043,.114,.031,.028,bronze,'metal',11)
+          }
+          for(let i=0;i<3;i++)box(pos,1.491+i*.101,.037,.372,.10,.27,i===1?ivory:ash,'cloth',0,.06*i)
+          lockerDoor(k,pos,tone)
+          for(let y of [.347,1.752])box(pos+.232,y,.286,.021,.095,.025,mid,'metal')
+          continue
+        }
+        if(access>=0)box(pos,.992,0,.492,1.937,.502,black,'metal')
         box(pos,.999,.259,.481,1.883,.032,j%2?tone:0x546863,'metal')
         box(pos,1.464,.277,.188,.093,.012,mid,'metal')
         print(45+(j+count)%8,pos,1.464,.284,.179,.087)
@@ -535,11 +551,18 @@ export function refugeLoft(k,r){
       powered(.246,1.898,.573,3.07,3.535)
     })
   }
-  function drawers(x,z,h,color){
+  function drawers(x,z,h,color,access=false){
     const rows=Math.round(h/.107)
-    box(x,h*.5,z,.856,h,.477,black,'metal')
+    if(access){
+      box(x,h*.5,z-.23,.856,h,.016,black,'metal')
+      for(const s of [-1,1])box(x+s*.423,h*.5,z,.01,h,.47,black,'metal')
+    }else box(x,h*.5,z,.856,h,.477,black,'metal')
     for(let j=0;j<rows;j++){
       const y=h*(j+.5)/rows
+      if(access&&j===rows-1){
+        toolDrawer(k,x,y,z,color)
+        continue
+      }
       box(x,y,z+.034,.841,h/rows-.006,.463,color,'metal')
       box(x,y+.019,z+.283,.61,.019,.043,mid,'metal')
     }
@@ -661,7 +684,7 @@ export function refugeLoft(k,r){
     print(9,2.931,1.615,-12.255,1.776,.774)
     paper(2.865,.923,-11.78,9,-.126)
     lamp(1.968,.923,-11.84)
-    for(let x of [2.359,3.225,6.282])drawers(x,-11.791,.762,x<3?teal:red)
+    for(let x of [2.359,3.225,6.282])drawers(x,-11.791,.762,x<3?teal:red,x===6.282)
     pump(5.152,.923,-11.786)
     trunk(4.135,-11.916,.923,.776,.399,.267,0x794438,6)
     for(let j=0;j<3;j++)cylinder(7.27+.368*j,-11.71+.081*j,j===0?red:0x858d88)
@@ -692,7 +715,7 @@ export function refugeLoft(k,r){
     roll(4.61,.85,-7.633,.7,0x94836d)
     benchTools()
     trunk(4.572,-7.625,0,1.085,.317,.499,teal,6)
-    cabinet(7.92,-8.77,-H,5,mid)
+    cabinet(7.92,-8.77,-H,5,mid,1)
     storeRack(-3.591,-12.106,0,4)
     cabinet(-1.234,-12.106,0,4)
     storeRack(-4.142,-9.972,H,3)

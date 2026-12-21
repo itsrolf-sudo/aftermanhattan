@@ -49,7 +49,7 @@ function grip(a,i,hand,phase){
   target.release=from===to||t===1?0:Math.sin(t*Math.PI)
   target.rail=change
   target.copy(a.center)
-    .addScaledVector(a.right,side*(hand?lerp(a.swim?.183:.225,rail,change):.122))
+    .addScaledVector(a.right,side*(hand?lerp(a.halfSpan??(a.swim?.183:.225),rail,change):.122))
     .addScaledVector(a.front,-heel-target.release*(hand?.088:.132))
   target.y=lerp(from,to,t)+(hand?0:target.release*.061)
 }

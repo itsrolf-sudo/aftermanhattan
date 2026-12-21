@@ -10,8 +10,14 @@ const levels=[1.65,5.6,9.55,13.50,17.45]
 export function refuge(k){
   const r=k.refuge={now:0,lights:true,fire:true,cooker:false,pump:true,feed:0,sound:{serial:0},targets:[],
     bulb:new T.MeshBasicMaterial({color:new T.Color(3.8,1.85,.62)}),
-    use(x,y,z,label,callback,reach=1.84,kind='switch'){
-      r.targets.push({pos:k.world(x,y,z),label,callback,reach,kind})
+    use(x,y,z,label,callback,reach=1.84,kind='switch',socket=null){
+      // The aiming region and the physical hardware have separate
+      // anchors. Keep the original hit tests and audio locations.
+      if(socket){
+        socket.pos=k.world(...socket.at)
+        socket.normal=new T.Vector3(Math.sin(k.yaw()),0,Math.cos(k.yaw()))
+      }
+      r.targets.push({pos:k.world(x,y,z),label,callback,reach,kind,socket})
     },
     seat(x,y,z,facing=0,bed=false){
       r.targets.push({pos:k.world(x,y,z),yaw:k.yaw()+facing+pi,
@@ -373,7 +379,7 @@ function fittings(k,r,rand){
     r.use(0,0,.15,()=>r.lights?'Switch lights off':'Switch lights on',()=>{
       r.lights=!r.lights
       return r.lights?'House lights on':'Emergency lights only'
-    })
+    },1.84,'switch',{at:[0,.014,.129]})
   }
   k.at(1.22,2.94,-.457,pi,switchBox)
   for(let x of [-3.71,3.18])pendant(x,6.88,-3.75,2.46)

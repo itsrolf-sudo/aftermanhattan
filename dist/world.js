@@ -59,6 +59,7 @@ export function* worldSteps(renderer,w,h,q=1,canPresent){
     if(!(width>0&&height>0))return
     k.viewportWidth=width
     k.viewportHeight=height
+    k.viewportHeight=height
     camera.aspect=width/height
     // ~99° horizontal on 16:9. Widen vertically on phones and cap the
     // horizontal field at 119° on ultrawide screens to limit edge stretch.

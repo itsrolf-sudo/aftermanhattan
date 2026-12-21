@@ -5,6 +5,7 @@ import {partition} from './visibility.js'
 import {roomSheets} from './flat-light.js'
 import {crevices} from './crevices.js'
 import {reliefKey} from './relief.js'
+import {doorHardware} from './handle.js'
 const Y=new T.Vector3(0,1,0),white=0xffffff
 function sheet(w,h,paint) {
   const c=document.createElement('canvas')
@@ -400,9 +401,9 @@ export function createKit(scene){
       part(matFor(mat).clone(),w/2,h/2,0,w-.1,h-.1,.046)
       for(let y of [.56,h-.67])part(metal,w/2,y,0,w*.7,.7,.058)
     }
-    for(let sign of [-1,1]){part(metal,w-.14,1.11,.072*sign,.038,.35,.04);for(let Y of [.97,1.25])part(metal,w-.14,Y,.05*sign,.036,.03,.066)}
+    const handle=doorHardware(root,w,h,glass,mats.brassware)
     root.rotation.y=angle+(open?Math.PI/2:0)
-    doors.push({root,angle,w,h,t:open?1:0,goal:open?1:0,glass})
+    doors.push({root,angle,w,h,t:open?1:0,goal:open?1:0,glass,handle})
   }
   let section=null
   function flush(m){

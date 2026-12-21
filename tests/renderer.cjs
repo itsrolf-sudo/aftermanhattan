@@ -32,8 +32,10 @@ const built=esbuild.buildSync({
   stdin:{contents:"export {world,views} from './world.js';export {player} from './player.js';export * as T from 'three'",resolveDir:root},
   alias:{three:path.join(root,'three.module.min.js')}
 });
-const mod={exports:{}};
-new Function('module','exports','require',built.outputFiles[0].text)(mod,mod.exports,require);
+const hands=env.HANDS==='1'&&require('./hands.cjs');
+const mod={exports:{},measurePose:hands.measurePose};
+const source=hands&&env.TIMING==='1'?hands.instrument(built.outputFiles[0].text):built.outputFiles[0].text;
+new Function('module','exports','require',source)(mod,mod.exports,require);
 const {T,world,views,player}=mod.exports;
 // Paired runs point both builds into the occupied spaces using the same
 // feet, turn rate and time step. Leave ordinary spawn and route QA intact.
@@ -265,6 +267,11 @@ async function main(){
   if(env.SUN_TEST==='1')return require('./sun-cache.cjs')({ren,gl,city,p,checkGL,q});
   if(env.IMMERSION==='1')return require('./immersion.cjs')({ren,gl,city,p,checkGL,w,h});
   if(env.OPTICS==='1')return require('./optics.cjs')({ren,gl,city,p,checkGL,w,h});
+  if(hands)await hands.run({city,p,ren,T,gl,checkGL,w,h,createCanvas,describe,timer,query,elapsed,result,warm,n});
+  else await walk(city,p,ren);
+  finish(ren);
+}
+async function walk(city,p,ren){
   const previous=new T.Vector3();
   const names=env.PROPS==='1'?['essex','bicycle','supply','pallet']:
     env.APARTMENTS==='1'?['window','lounge','kitchen','bedroom']:['dock','roof','bodega','cafe','shelter','dive'];
@@ -329,6 +336,8 @@ async function main(){
     if(hi-lo<10)throw Error('Blank framebuffer for '+name);
   }
   result.overall=describe('all',result.rows.flatMap(row=>row.samples));
+}
+function finish(ren){
   console.log('GL checks passed:',result.glChecks,'(including framebuffer samples).');
   if(timer)gl.deleteQuery(query);
   global.gc?.()

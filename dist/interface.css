@@ -107,7 +107,7 @@ button.glass:enabled:active,button.glass:focus-visible {background:var(--cyan); 
 @media (hover:hover) {
   button.glass:enabled:hover {background:var(--cyan); color:var(--cyan)}
 }
-#meter,#notice,#hint,#stick,#helpTouch,#jumpTouch {position:absolute}
+#meter,#notice,#hint,#stick,#helpTouch,#phoneTouch,#jumpTouch {position:absolute}
 #meter {top:var(--top); left:var(--left); min-height:35px; padding:0 15px; gap:10px; font:500 12px var(--mono); letter-spacing:.015em; color:#C5D8DF; white-space:nowrap}
 #meter b,#notice b {font:500 14px var(--mono); color:var(--cyan); white-space:nowrap}
 #notice,#hint {left:50%; opacity:0; transform:translate(-50%,5px); visibility:hidden; transition:opacity 170ms,transform 160ms ease-out,visibility 0s linear 175ms}
@@ -120,7 +120,9 @@ button.glass:enabled:active,button.glass:focus-visible {background:var(--cyan); 
 #hint:disabled {cursor:default; color:var(--warning); font-size:14px; letter-spacing:.012em; text-transform:none; pointer-events:none}
 #hint svg,#notice svg {flex-shrink:0}
 #marker {position:absolute; left:-16px; top:-16px; width:32px; height:32px; color:var(--cyan); filter:drop-shadow(0 1px 2px #031417); will-change:transform}
-#helpTouch {right:var(--right); top:var(--top); width:49px; height:49px; padding:0}
+#helpTouch,#phoneTouch {right:var(--right); top:var(--top); width:49px; height:49px; padding:0}
+#phoneTouch {right:calc(var(--right) + 58px)}
+#phoneTouch[aria-pressed=true] {color:var(--cyan); background:var(--cyan)}
 #jumpTouch {right:var(--right); bottom:calc(var(--bottom) + var(--pad)*.16); width:70px; height:70px; padding:0}
 #diveTouch {position:absolute;right:var(--right);bottom:calc(var(--bottom) + var(--pad)*.16);width:70px;height:70px;padding:0}
 #diveTouch svg {transform:rotate(180deg)}
@@ -145,6 +147,18 @@ button.glass:enabled:active,button.glass:focus-visible {background:var(--cyan); 
 @media (max-height:490px) {
   #hint {bottom:var(--bottom); max-width:48vw}
   #hint:disabled {font-size:12px}
+}
+/* Keep page selection clear of the phone display and both thumb targets. */
+#hint.phone-action {bottom:var(--bottom); min-height:46px}
+.touch-controls #hint.phone-action {
+  left:calc((100% + var(--left) - var(--right) + var(--pad) - 70px)/2);
+  max-width:calc(100% - var(--left) - var(--right) - var(--pad) - 86px);
+  bottom:calc(var(--bottom) + var(--pad)*.16 + 12px); padding-inline:12px;
+}
+@media (max-width:550px) {
+  .touch-controls #meter {max-width:calc(100vw - var(--left) - var(--right) - 116px)}
+  .touch-controls #notice {top:calc(var(--top) + 58px); max-width:90vw; width:max-content}
+  .touch-controls #hint.phone-action svg {display:none}
 }
 :root[data-tier=low] .panel :is(.feedback,.selected,.location),:root[data-tier=low] #marker {filter:none}
 :root[data-tier=low] :is(.sweep,.ignite) {animation:none}

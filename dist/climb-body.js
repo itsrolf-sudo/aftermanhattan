@@ -1,6 +1,9 @@
 // Climbing rig. Coordinates in the patterns are millimetres; +X is the
 // outside of the right hand, +Z faces the climber. Mirror the same patterns
 // at the left shoulder so each grip keeps its thumb on the inside.
+import {anatomy,bindHand} from './anatomy.js'
+import {skinMaterial} from './skin.js'
+import {fieldPhone} from './phone.js'
 import * as T from 'three'
 
 const V=T.Vector3, {sin,cos,PI,abs,pow}=Math
@@ -73,68 +76,6 @@ function pattern(draw){
   return geo
 }
 
-function gauntlet(loft,cord,band){
-  // Glove palm, thumb saddle, reinforced wrist closure.
-  loft([[0,-99,81,25,19,.51],[0,-91,79,29,23],[0,-69,75,34,24],
-    [-3,-57,69,39,23],[-4,-40,63,43,23.5],[-2,-26,58,47,23],[-1,-4,51,49,21],
-    [0,14,44,49,20],[0,25,38,47,16],[0,35,30,41,10,.76]],hide,20,.79)
-  loft([[-17,-61,65,19,17,.55],[-29,-49,55,21,22],[-40,-39,41,20,18],[-48,-34,26,17,16],
-    [-53,-36,11,15,14],[-54,-40,1,14,13,.6],[-51,-41,-12,13,13],[-48,-37,-22,12,12],
-    [-44,-34,-27,8,8],[-42,-31,-30,3,3]],suede,12,.94,true)
-  cord([[-42,-40,64],[-55,-26,50],[-59,-24,32],[-63,-29,17],[-65,-36,2]],1.3,welt)
-  cord([[-26,-61,85],[-34,-46,79],[-36,-31,72],[-43,-18,66],[-48,-2,58]],1.15,thread)
-  loft([[-1,-55,81,25,8,.64],[0,-47,79,29,11],[-1,-32,75,34,11],
-    [0,-14,68,39,11],[0,0,61,41,13],[0,15,51,42,12,.7]],grip,18,.71)
-  // Segmented pad and inset flexible ribs along each metacarpal.
-  for(let i=0;i<4;i++){
-    const x=[-34,-11,12,34][i],z=i===0||i===3?-4:0,y=i===3?-4:i===1?1:0
-    loft([[x*.76,-32,79+z,4,2,.7],[x*.89,-20,77+z,7,4],[x,-6,72+z,9,5],
-      [x,2+y,68+z,10,5],[x,9+y,63+z,10,4,.6]],lining,10,.72)
-    loft([[x,0+y,68+z,8,4,.6],[x,6+y,65+z,11,7.7],[x,16+y,60+z,11.3,9.3],
-      [x,24+y,54+z,10.5,8],[x,32+y,46+z,8,6],[x,34+y,42+z,4,3,.6]],grip,12,.73)
-    for(let j=0;j<3;j++){
-      const k=j*4
-      cord([[x-6,y+12+k,70-k*.6+z],[x+3,y+14+k,70-k*.6+z],[x+6,y+15+k,68-k*.6+z]],1.1,lining)
-    }
-    cord([[x-4,-16,80+z],[x+1,-10,79+z]],1.4,i===0?ochre:edge)
-  }
-  // Side gusset, palm seam and a short row of recessed saddle stitches.
-  cord([[27,-61,87],[35,-36,78],[43,-20,71],[48,2,58],[46,19,50]],1.6,welt)
-  for(let i=0;i<9;i++){
-    const x=(i-4)*6,z=90.5-.009*x*x,y=-48+x*.12
-    cord([[x-2,y,z],[x+1.7,y+.6,z]],.65,thread,5)
-  }
-  loft([[0,-129,81,15,15,.38],[0,-118,81,29,24,.54],[0,-101,81,35,28,.77],[0,-89,79,37,27],[0,-74,76,39,26],[0,-65,73,37,27,.66]],
-    lining,18,.81)
-  band(0,-76,77,41,23,30,grip,20)
-  band(0,-68,77,41.4,2,30.4,edge,20)
-  band(0,-84,77,41.4,1.9,30.4,welt,20)
-  band(2,-76,106,24,20,3.1,rubber,12,.48)
-  band(1,-76,109,20,14,2.1,edge,12,.45)
-  band(0,-76,111,17,11,1.6,lining,12,.46)
-  for(let x of [-10,-4,2])cord([[x,-79,113],[x+4,-73,113]],1.65,ochre)
-  band(12,-76,112,1.1,4.8,1,0x6ec6bf,6)
-}
-
-// The four finger lengths, curl radii, joint folds and knuckle heights
-// differ. A shared hinge under the pads opens on each transfer.
-function fingers(loft,cord){
-  for(let i=0;i<4;i++){
-    const x=[-34,-11,12,34][i],d=[1,1.04,1,.88][i],l=[-7,-15,-10,1][i]
-    const y=i===3?-2:i===1?1:0
-    loft([[x,11+y,46,10*d,11*d,.58],[x,26+y,34,12*d,13*d],
-      [x,38+y,20,12*d,12*d],[x,41+y,9,11.5*d,12*d],
-      [x,42+y,3,10.8*d,11*d,.66],[x,41+y,-2,11.5*d,12*d],
-      [x,37+y,-16,11.8*d,12*d],[x,31+y,-27,11*d,11*d],
-      [x,23+y,-33,10*d,10*d,.57],[x,13+y,-37,10.8*d,11*d],[x,l+7,-38,10*d,10*d],
-      [x,l,-37,8*d,8*d],[x,l-3,-36,4*d,4*d]],suede,12,.9,true)
-    loft([[x,23+y,46,8*d,5],[x,34+y,37,10*d,7],[x,44+y,24,10*d,7],
-      [x,49+y,14,9*d,5],[x,50+y,7,7*d,4]],hide,10,.7,true)
-    cord([[x-8*d,32+y,45],[x-8*d,44+y,30],[x-8*d,50+y,15]],1,welt)
-    cord([[x-6*d,47+y,26],[x,48+y,27],[x+6*d,47+y,26]],1,edge)
-  }
-}
-
 function sleeve(loft,cord,band){
   loft([[0,-15,0,12,12],[0,-2,0,27,24],[0,10,0,33,30],[0,26,0,42,39,.67]],lining,18)
   loft([[0,25,0,42,39,.67],
@@ -160,6 +101,16 @@ function arm(loft){
     [0,49,0,70,71],[0,66,0,63,64,.67],[0,83,0,75,72],[0,156,0,82,81],
     [0,196,0,78,78],[0,251,0,90,86],[0,288,0,85,82],[0,324,0,60,65],[0,350,0,19,25]],
     canvas,18,.93,false,2.6)
+}
+
+function fieldSpoon(loft){
+  // Oval bowl, narrow stem and rolled end. The steel is carried in
+  // hand space so the utensil cannot leave the palm during the lift.
+  loft([[0,-31,6,4,1.6],[0,-27,4,13,2.3],[0,-18,2,18,3],
+    [0,0,0,21,4],[0,16,1,16,3.6],[0,29,4,8,2.3],[0,38,6,5,1.7],
+    [0,64,4,5,2],[0,109,1,9,3],[0,162,0,11,4],[0,180,0,9,3],
+    [0,185,0,4,2]],0xbdb4a5,12)
+  loft([[0,-24,7,5,1],[0,-16,6,12,2],[0,0,6,17,2],[0,13,6,13,2],[0,20,7,5,1]],0xa8421f,8)
 }
 function boot(loft,cord,band){
   // Ball of the foot bears on the rung at the origin.
@@ -285,7 +236,8 @@ function poseLink(mesh,from,to,len,normal){
 
 export function climbingBody(k,camera){
   const root=new T.Group(),material=fabric(k)
-  const geometries=[gauntlet,fingers,sleeve,arm,boot,shin,thigh].map(pattern)
+  const surface=skinMaterial(k),hands=anatomy(),phone=fieldPhone(k)
+  const geometries=[sleeve,arm,boot,shin,thigh].map(pattern)
   root.name='Ladder grip'
   k.scene.add(root)
   root.visible=false
@@ -305,124 +257,113 @@ export function climbingBody(k,camera){
     group.layers.set(1)
     group.scale.x=side
     settle.add(group)
-    const [hand,tips,forearm,upper,shoe,calf,leg]=geometries.map(g=>{
+    const hand=new T.Group(),fingers=bindHand(hands,surface)
+    hand.layers.set(1)
+    hand.add(fingers.mesh)
+    group.add(hand)
+    const [forearm,upper,shoe,calf,leg]=geometries.map(g=>{
       const m=new T.Mesh(g,material)
       m.layers.set(1)
       m.receiveShadow=true
       group.add(m)
       return m
     })
-    hand.add(tips)
-    return {group,hand,tips,forearm,upper,shoe,calf,leg}
+    return {group,hand,fingers,forearm,upper,shoe,calf,leg}
   })
+  const spoon=new T.Mesh(pattern(fieldSpoon),new T.MeshStandardMaterial({
+    vertexColors:true,roughness:.32,metalness:.61}))
+  spoon.layers.set(1)
+  spoon.receiveShadow=true
+  spoon.rotation.z=-PI*.5
+  halves[1].hand.add(spoon)
+  root.add(phone.root)
   const shoulder=new V(),wrist=new V(),elbow=new V(),hip=new V(),knee=new V(),ankle=new V()
-  const pole=new V(),face=new V(),heel=new V(),eye=new V()
-  const pivot=new V(0,.023,.038)
+  const pole=new V(),face=new V(),heel=new V(),eye=new V(),cuff=new V()
+  const target=new V(),toward=new V(),pivot=new V(),toHand=new V(),reachDir=new V()
+  const inverse=new T.Quaternion(),q=new T.Quaternion(),turn=new T.Quaternion()
+  const xyz=new T.Euler(),Y=new V(0,1,0),Z=new V(0,0,1),X=new V(1,0,0)
+  const axes=new T.Matrix4(),viewShoulder=new V(),view=new T.Quaternion()
   function local(p,v,o,sign){
     v.subVectors(p,o.center)
     const y=v.y,x=v.dot(o.right),z=-v.dot(o.front)
     return v.set(x*sign,y,z)
   }
-  const target=new V(),toward=new V(),probe=new V(),ray=new T.Ray(),bounds=new T.Box3()
-  const right=halves[1]
-  function fullBody(on){
-    torso.visible=halves[0].group.visible=right.shoe.visible=right.calf.visible=right.leg.visible=on
+  const anchor=new V(),up=new V(),along=new V(),sideward=new V(),midPalm=new V()
+  const neutral=new T.Quaternion().setFromEuler(new T.Euler(-1.25,.1,-.28,'YXZ'))
+  let breath=0,wide=1
+  function visible(i,on,legs=false){
+    const half=halves[i]
+    half.group.visible=on
+    half.calf.visible=half.shoe.visible=half.leg.visible=legs
   }
-  // The controller has a generous activation radius, so use shoulder
-  // extension for the last few cm and stay within a natural arm length.
-  // Keep the wrist on the player's side of the first obstruction.
-  function reach(r){
-    const action=r?.reach
-    if(!action)return false
-    const t=r.now-action.start
-    if(!(t>=0&&t<.56))return false
-    const door=action.door
-    eye.copy(camera.position)
-    if(door){
-      const side=door.root.worldToLocal(probe.copy(eye)).z<0?-1:1
-      door.root.localToWorld(target.set(door.w-.14,1.11,.093*side))
-    }else target.copy(action.target)
-    toward.subVectors(target,eye)
-    const distance=toward.length()
-    if(distance<.18||distance>3)return false
-    toward.divideScalar(distance)
-    ray.set(eye,toward)
-    let stop=Math.min(.66,distance-(door?0:.04))
-    for(const b of k.walls){
-      if(abs(eye.x-b.x)>b.dx+.82||abs(eye.z-b.z)>b.dz+.82||abs(eye.y-b.y)>b.dy+.82)continue
-      bounds.min.set(b.x-b.dx,b.y-b.dy,b.z-b.dz)
-      bounds.max.set(b.x+b.dx,b.y+b.dy,b.z+b.dz)
-      if(ray.intersectBox(bounds,probe))stop=Math.min(stop,probe.distanceTo(eye)-.067)
+  // All targets are expressed in one orthonormal frame per pose. Only
+  // after solving the arm do we derive the wrist-relative forearm bone.
+  function solve(i,mode,curl,radius,extension=0){
+    const {hand,fingers,forearm,upper}=halves[i],skin=fingers.mesh
+    wrist.copy(skin.position).applyQuaternion(hand.quaternion).add(hand.position)
+    // Full detail at close range. At distance only switch the index
+    // list, with hysteresis through rolling and body-camera motion.
+    if(mode!=='rung'&&mode!=='phone'&&k.viewportHeight){
+      midPalm.set(0,.074,0).applyQuaternion(hand.quaternion).add(wrist)
+      midPalm.x*=2*i-1
+      midPalm.applyQuaternion(view.copy(aim).invert())
+      const width=.041*k.viewportHeight*camera.projectionMatrix.elements[5]/Math.max(.06,-midPalm.z)
+      skin.geometry=width<(skin.geometry===hands?44:57)?hands.compact:hands
+    }else skin.geometry=hands
+    reachDir.subVectors(wrist,shoulder)
+    const d=reachDir.length()
+    if(d>.567)shoulder.addScaledVector(reachDir,Math.min(d-.567,.153+extension)/d)
+    bendAt(shoulder,wrist,elbow,pole.set(.76,-1,.21),.294)
+    if(mode==='rung')elbow.z=Math.max(.103,elbow.z)
+    toward.subVectors(elbow,wrist).normalize()
+    // Move the two cloth sections together; the sleeve ends under a
+    // rolled cuff approximately a hand-width behind the radiocarpal joint.
+    cuff.copy(wrist).addScaledVector(toward,.059)
+    face.set(-.32,.62,.72)
+    poseLink(forearm,cuff,elbow,.278,face)
+    if(mode!=='rung'){
+      // A shoulder rolls forward when reaching. Run the back of the
+      // jacket into the torso behind the lower edge of the view, even
+      // looking straight down. Leave the solved wrist and elbow alone.
+      const sign=2*i-1
+      viewShoulder.copy(shoulder)
+      viewShoulder.x*=sign
+      viewShoulder.applyQuaternion(view.copy(aim).invert())
+      viewShoulder.y=Math.min(-.172,viewShoulder.y)
+      viewShoulder.z=Math.max(.055+.69*viewShoulder.y,viewShoulder.z)
+      shoulder.copy(viewShoulder).applyQuaternion(aim)
+      shoulder.x*=sign
     }
-    if(stop<.155)return false
-    probe.copy(toward).transformDirection(camera.matrixWorldInverse)
-    // Keep the reach attached to the target as the player looks away.
-    // The hand drops out of the field of view before the arm folds back.
-    const lift=smoothstep(t,0,.226)*(1-smoothstep(t,.278,.56))*smoothstep(-probe.z,.36,.75)
-    if(lift<=0)return false
-    fullBody(false)
-    root.position.copy(eye)
-    root.quaternion.copy(camera.quaternion)
-    settle.rotation.x=0
-    settle.position.set(0,0,0)
-    const {hand,tips,forearm,upper}=right
-    const curve=lift*(1-lift)
-    target.copy(probe).multiplyScalar(stop)
-    hand.position.set(.303,-.548,-.142).lerp(target,lift)
-    hand.position.x+=.162*curve
-    hand.position.y+=.115*curve
-    hand.rotation.set(-.36+.33*lift,.27-probe.x*.61,-.56+.39*lift,'ZYX')
-    tips.rotation.x=.93-(door?.82:.49)*smoothstep(t,.144,.243)*(1-smoothstep(t,.27,.382))
-    tips.position.copy(pivot).applyQuaternion(tips.quaternion).negate().add(pivot)
-    wrist.set(0,-.11,.08).applyQuaternion(hand.quaternion).add(hand.position)
-    shoulder.set(.204,-.227,.088-.088*lift)
-    bendAt(shoulder,wrist,elbow,pole.set(.54,-1,.22),.295)
-    face.set(-.3,.66,.65)
-    poseLink(forearm,wrist,elbow,.275,face)
     poseLink(upper,elbow,shoulder,.289,face)
-    return true
+    toward.applyQuaternion(inverse.copy(hand.quaternion).invert())
+    fingers.pose(mode,curl,radius,breath,toward)
   }
-  return function pose(a){
-    if(!a||a.blend<.001){
-      root.visible=reach(k.refuge)
-      return
-    }
-    if(!torso.visible)fullBody(true)
-    root.visible=true
+  function ladder(a){
+    root.visible=torso.visible=true
     root.position.copy(a.center)
     root.rotation.set(0,Math.atan2(-a.right.z,a.right.x),0)
     local(camera.position,eye,a,1)
-    // A steep look down can see a waist even after both hands are fully
-    // withdrawn. Continue their arc out of the lower periphery on release
-    // so switching back to the walking camera never cuts across the body.
     const release=1-smoothstep(a.blend,0,.45)
     const pitch=Math.max(0,-camera.rotation.x-.48)
     settle.rotation.x=-1.24*release*pitch
     settle.position.copy(eye).applyQuaternion(settle.quaternion).negate().add(eye)
     torso.position.set(eye.x,eye.y-.726,eye.z+.119)
     for(let i=0;i<2;i++){
+      visible(i,true,true)
       const s=i*2-1,ex=eye.x*s
-      const {hand,tips,forearm,upper,shoe,calf,leg}=halves[i]
-      const target=a.hands[i],step=a.boots[i]
-      const rail=target.rail,lift=target.release
+      const {hand,fingers,shoe,calf,leg}=halves[i]
+      const grip=a.hands[i],step=a.boots[i]
+      const rail=grip.rail,lift=grip.release
       const blend=a.blend,away=1-blend
-      shoulder.set(ex+.208,eye.y-.226,eye.z+.094)
-      local(target,hand.position,a,s)
-      // On release the wrist draws back before the fingers clear the bar.
-      // At the landing, let the hands settle by the climber's hips.
-      hand.position.lerp(heel.set(ex+.315,eye.y-.768,eye.z+.025),away)
-      const tilt=clamp((hand.position.y-eye.y)*1.54-.16,-.86,.34)
-      hand.rotation.set(lerp(tilt,-.58,rail)-lift*.15,lift*.12,-rail*PI*.5+away*.22,'ZYX')
-      // Square posts need a wider grasp than round rungs.
-      tips.rotation.x=lerp(rail*(a.swim?.11:.38),1.08,lift)+away*.72
-      tips.position.copy(pivot).applyQuaternion(tips.quaternion).negate().add(pivot)
-      wrist.set(0,-.11,.08).applyQuaternion(hand.quaternion).add(hand.position)
-      bendAt(shoulder,wrist,elbow,pole.set(.68,-1,.19),.302)
-      elbow.z=Math.max(.105,elbow.z)
-      face.set(-.3,.66,.65)
-      poseLink(forearm,wrist,elbow,.275,face)
-      poseLink(upper,elbow,shoulder,.289,face)
-
+      shoulder.set(ex+.199,eye.y-.232,eye.z+.082)
+      local(grip,hand.position,a,s)
+      hand.position.lerp(heel.set(ex+.306,eye.y-.69,eye.z-.025),away)
+      const tilt=clamp((hand.position.y-eye.y)*1.32-.46,-1.29,-.18)
+      const radius=lerp(a.swim?.026:a.fire?.027:.032,a.swim?.026:a.fire?.039:.046,rail)
+      const force=blend*(1-smoothstep(lift,.02,.79))
+      hand.rotation.set(lerp(tilt,-1.57,rail)-lift*.165+.034*a.lean,0,-rail*PI*.5+away*.19,'ZXY')
+      fingers.gripCenter(fingers.mesh.position,radius).negate()
+      solve(i,'rung',force,radius)
       hip.set(ex+.109,eye.y-.726,eye.z+.119)
       local(step,shoe.position,a,s)
       // Roll the leading foot over the landing instead of letting the
@@ -441,5 +382,215 @@ export function climbingBody(k,camera){
       poseLink(calf,ankle,knee,.364,face)
       poseLink(leg,knee,hip,.37,face)
     }
+  }
+  const toLocal=new T.Quaternion(),aim=new T.Quaternion()
+  const end=new V(),tip=new V(),normal=new V(),bar=new V()
+  function alignPoint(direction){
+    along.copy(direction).normalize()
+    sideward.crossVectors(along,up.set(.07,1,.16)).normalize()
+    if(sideward.lengthSq()<.01)sideward.copy(X)
+    up.crossVectors(sideward,along).normalize()
+    q.setFromRotationMatrix(axes.makeBasis(sideward,along,up))
+    pivot.set(-.028,.172,-.006)
+  }
+  // target is a contact in the horizontal body frame. pivot is the same
+  // contact on the anatomical model in wrist coordinates.
+  function reach(i,mode,amount,press,r=.017){
+    if(amount<.001)return
+    visible(i,true)
+    const {hand,fingers}=halves[i]
+    shoulder.set(.187,-.204-.114*smoothstep(-target.y,.58,1.04),.069)
+    end.copy(target).sub(tip.copy(pivot).applyQuaternion(q))
+    toHand.subVectors(end,shoulder)
+    const length=toHand.length()
+    const maxLength=mode==='brace'?.85:.765
+    if(length>maxLength)end.copy(shoulder).addScaledVector(toHand,maxLength/length)
+    const arc=amount*(1-amount)
+    hand.position.set(.295,-.627,-.105).lerp(end,amount)
+    hand.position.x+=.128*arc
+    hand.position.y+=.151*arc
+    hand.quaternion.copy(neutral).slerp(q,amount)
+    fingers.mesh.position.setScalar(0)
+    solve(i,mode,press,r,.086)
+  }
+  function grip(r){
+    halves[1].fingers.gripCenter(pivot,r)
+  }
+  function map(v){return v.sub(root.position).applyQuaternion(toLocal)}
+  function holdPhone(p,t){
+    const mix=smoothstep(p.phone,0,1),tap=p.tap
+    const a=phone.root
+    a.visible=true
+    phone.update(t,p.page,p.feet)
+    // A thumb around the near rim and four fingers behind the shell.
+    // The screen and grip use one wrist transform, even as the eye rolls.
+    const z=-.238+.003*breath
+    a.position.set(-.025+.0025*breath,-.021-.56*(1-mix)+.0016*sin(2.4*t),z+.128*(1-mix))
+    a.position.applyQuaternion(aim)
+    tmpWorld.copy(a.position).applyQuaternion(root.quaternion).add(root.position)
+    const space=p.blocked(root.position,tmpWorld,.056)
+    a.position.clampLength(0,Math.max(.165,space))
+    a.quaternion.copy(aim).multiply(turn.setFromEuler(xyz.set(-.105-.027*breath-.68*(1-mix),.096,.042+.017*breath,'YXZ')))
+    // Mirror the *frame* as well as the contact for the left wrist.
+    target.set(-.026,-.027,-.025).applyQuaternion(a.quaternion).add(a.position)
+    target.x*=-1
+    q.set(a.quaternion.x,-a.quaternion.y,-a.quaternion.z,a.quaternion.w)
+    q.multiply(turn.setFromEuler(xyz.set(-.049,PI,1.006,'ZXY')))
+    pivot.set(0,.069,0)
+    reach(0,'phone',1,.87,.016)
+    const poke=smoothstep(tap,0,.155)*(1-smoothstep(tap,.187,.418))
+    if(poke>0){
+      target.set(0,-.056,.006).applyQuaternion(a.quaternion).add(a.position)
+      alignPoint(toward.set(-.51,.34,-.91).applyQuaternion(a.quaternion))
+      reach(1,'point',poke,0)
+    }
+  }
+  function carry(p,a){
+    const item=k.heldItem||a.item
+    const putting=a?.kind==='place',taking=a?.kind==='carry'
+    const progress=putting?smoothstep(a.age,0,a.contact):taking?1-smoothstep(a.age,a.contact,a.contact+.333):0
+    const release=putting?smoothstep(a.age,a.contact+.013,a.contact+.333):taking?1-smoothstep(a.age,0,a.contact):0
+    target.set(.075+.094*wide+.004*breath,-.116+.006*sin(p.bob*PI),-.331).applyQuaternion(aim)
+    // Keep a held bottle on the near side of a wall or a counter.
+    tmpWorld.copy(target).applyQuaternion(root.quaternion).add(root.position)
+    const stop=p.blocked(root.position,tmpWorld,.085)
+    target.clampLength(0,Math.max(.119,stop))
+    if(progress>0)target.lerp(map(end.copy(a.target)),progress)
+    if(k.heldItem){
+      const m=item.mesh
+      m.visible=true
+      m.position.copy(target).applyQuaternion(root.quaternion).add(root.position)
+      m.quaternion.copy(root.quaternion).multiply(turn.setFromAxisAngle(Y,PI))
+    }
+    q.setFromEuler(xyz.set(-1.31,0,-PI*.5,'ZXY'))
+    grip(item.radius)
+    reach(1,'grasp',1-release,smoothstep(1-release,.57,1),item.radius)
+  }
+  const tmpWorld=new V()
+  function taste(t){
+    const lift=smoothstep(t,.224,.697),amount=smoothstep(t,0,.201)*(1-smoothstep(t,.744,1.009))
+    if(amount<=0)return
+    const tilt=.29-.19*lift
+    q.setFromEuler(xyz.set(-PI*.5,-.57,tilt,'YXZ'))
+    target.lerp(end.set(0,-.112,-.115).applyQuaternion(aim),lift)
+    target.y+=.069*4*lift*(1-lift)
+    grip(.011)
+    pivot.x-=.133
+    spoon.position.copy(pivot)
+    spoon.visible=true
+    reach(1,'grasp',amount,1,.011)
+  }
+  function operate(a){
+    const {age:t,door,item,side}=a,handle=door?.handle
+    const socket=item?.socket
+    if(socket?.taste){map(target.copy(socket.pos));taste(t);return}
+    const hardware=!!(door||item.axis||socket?.radius)
+    const stop=door?.5:hardware?.61:.309
+    const lift=smoothstep(t,0,.208)*(1-smoothstep(t,stop,stop+.271))
+    if(lift<=0)return
+    let r=.017
+    if(door){
+      door.root.localToWorld(handle?handle.point(target,side):target.set(door.w-.14,1.11,.093*side))
+      normal.set(0,0,side).applyQuaternion(door.root.quaternion)
+      bar.set(1,0,0).applyAxisAngle(Z,handle?.rotation||0).applyQuaternion(door.root.quaternion)
+      r=handle?.r||.015
+    }else if(socket?.radius){
+      target.copy(socket.pos)
+      normal.copy(socket.normal)
+      r=socket.radius
+      bar.crossVectors(Y,normal)
+      if(socket.dial)bar.applyAxisAngle(normal,.57*smoothstep(t,.153,.373))
+    }else if(hardware){
+      item.point(target);bar.copy(item.axis);normal.copy(item.normal)
+      r=item.radius
+    }else target.copy(socket?.pos||a.target)
+    map(target)
+    const press=smoothstep(t,.132,.236)*(1-smoothstep(t,stop-.044,stop+.148))
+    const facing=-target.z/Math.max(.01,target.length())
+    const active=lift*smoothstep(facing,-.32,.29)
+    if(hardware){
+      normal.applyQuaternion(toLocal)
+      const vertical=a.kind==='pull'||a.kind==='cabinet'||socket?.vertical
+      if(vertical){
+        sideward.set(0,-1,0)
+        along.crossVectors(normal,sideward).normalize()
+        q.setFromRotationMatrix(axes.makeBasis(sideward,along,normal))
+        q.multiply(turn.setFromAxisAngle(X,-1.02+.083*press))
+      }else{
+        bar.applyQuaternion(toLocal)
+        if(bar.x<0)bar.negate()
+        along.crossVectors(normal,bar).normalize()
+        q.setFromRotationMatrix(axes.makeBasis(bar,along,normal))
+        q.multiply(turn.setFromAxisAngle(X,a.kind==='lid'?-.81:a.kind==='knob'?-.48:-.64))
+      }
+      grip(r)
+      reach(1,'grasp',active,press,r)
+    }else if(a.kind==='sit'||a.kind==='sleep'){
+      q.setFromEuler(xyz.set(-1.53,.13,-.19))
+      pivot.set(0,.09,-.014)
+      reach(1,'brace',active,0)
+    }else{
+      alignPoint(toward.copy(target).sub(tip.set(.195,-.245,0)))
+      reach(1,'point',active,press)
+    }
+  }
+  function brace(a){
+    const u=clamp(a.t/a.duration,0,1)
+    const span=along.subVectors(a.to,a.brace).setY(0).normalize()
+    const distance=a.wet?.34:.152
+    const fwd=span.applyQuaternion(toLocal)
+    map(anchor.copy(a.to))
+    for(let i=0;i<2;i++){
+      const sign=i*2-1
+      target.copy(anchor).addScaledVector(fwd,-distance+.062)
+      target.x=sign*target.x-.165*fwd.z
+      target.z+=sign*.165*fwd.x
+      target.y+=.019
+      const blend=smoothstep(u,.005+i*.034,.237+i*.036)*(1-smoothstep(u,.56+i*.044,.86+i*.067))
+      q.setFromEuler(xyz.set(-1.555,Math.atan2(-sign*fwd.x,-fwd.z),-.057,'YXZ'))
+      pivot.set(0,.081,0)
+      reach(i,'brace',blend,0)
+    }
+  }
+  function stroke(p,t){
+    const power=p.pace,blend=smoothstep(p.swim,0,1)
+    for(let i=0;i<2;i++){
+      const phase=(p.stroke+i*.5)*2*PI
+      const f=.5+.5*cos(phase),s=sin(phase)
+      const pull=.46+.54*power
+      target.set(.142+.06*wide+.096*pull*s,-.121-.177*(1-f)-.052*s+.009*breath,-.229-(.192+.207*power)*f)
+      target.applyAxisAngle(X,clamp(camera.rotation.x*.77,-.87,.82))
+      tmpWorld.set((2*i-1)*target.x,target.y,target.z).applyQuaternion(root.quaternion).add(root.position)
+      const limit=p.blocked(root.position,tmpWorld,.069)
+      target.clampLength(0,Math.max(.101,limit))
+      q.setFromEuler(xyz.set(-1.68-.61*s+.56*camera.rotation.x,.18-.31*s,.175+.52*pull*s,'YXZ'))
+      pivot.set(0,.153,0)
+      reach(i,'swim',blend,0)
+    }
+  }
+  return function pose(a,t=0,dt=0){
+    const p=k.pov
+    spoon.visible=phone.root.visible=false
+    breath=.64*sin(t*1.76)+.36*sin(t*2.59+.46)
+    surface.userData.wet.value=Math.max(p?.wet||0,.71*(k.weather?.rain||0))
+    if(k.heldItem)k.heldItem.mesh.visible=false
+    if(a?.blend>.001){ladder(a);return}
+    root.visible=false
+    if(a||!p||!(p.phone||p.swim||p.mantle||p.reach||k.heldItem))return
+    torso.visible=false
+    visible(0,false);visible(1,false)
+    root.position.copy(camera.position)
+    root.quaternion.setFromAxisAngle(Y,p.yaw)
+    toLocal.copy(root.quaternion).invert()
+    settle.rotation.set(0,0,0);settle.position.setScalar(0)
+    aim.copy(toLocal).multiply(camera.quaternion)
+    wide=smoothstep(camera.aspect,.52,1.12)
+    const act=p.reach
+    if(p.phone>0)holdPhone(p,t)
+    else if(p.mantle)brace(p.mantle)
+    else if(p.swim>0)stroke(p,t)
+    else if(act&&act.kind!=='carry'&&act.kind!=='place')operate(act)
+    else if(k.heldItem||act)carry(p,act)
+    root.visible=halves[0].group.visible||halves[1].group.visible||phone.root.visible
   }
 }

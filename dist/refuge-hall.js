@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {canteen} from './handling.js'
 
 const {sin,cos,abs,PI}=Math,H=PI/2,white=0xffffff
 const brass=0xc99752,cast=0x292421,steel=0xb7b1a8,oak=0xb68963,ivory=0xe4d4b1,ink=0x243633
@@ -440,7 +441,7 @@ export function refugeHall(k,r){
       r.use(0,.766,.324,()=>r.fire?'Bank the fire':'Light the fire',()=>{
         r.fire=!r.fire
         return r.fire?'The chimney is drawing.':'The embers settle.'
-      },2.25,'fire')
+      },2.25,'fire',{at:[.357,.71,.378],radius:.021,vertical:true})
     })
   }
   function lounge(){
@@ -571,7 +572,7 @@ export function refugeHall(k,r){
       if(!r.pump)return 'Start the rooftop water filter first.'
       age=0
       return 'A cool drink from the cistern.'
-    },1.94,'water')
+    },1.94,'water',{at:[x-.072,y+.094,z+.033]})
   }
   function hotplate(){
     at(-.925,.927,.427,0,()=>{
@@ -606,7 +607,7 @@ export function refugeHall(k,r){
       r.use(0,.19,.202,()=>r.cooker?'Turn off cooker':'Heat the soup',()=>{
         r.cooker=!r.cooker
         return r.cooker?'The soup begins to simmer.':'Cooker switched off.'
-      },1.96,'cooker')
+      },1.96,'cooker',{at:[.19,.057,.275],radius:.04,dial:true})
     })
   }
   function kitchen(){
@@ -824,13 +825,15 @@ export function refugeHall(k,r){
           mug(-.182,.001,.119,i===2?ink:ivory)
           if(i===1)steam(-.182,.1,.119,.131,.196)
           if(i!==2)steam(0,.106,0,.191,.226,true)
-          if(i===1)r.use(0,.121,0,'Taste the soup',()=>r.cooker?'Hot tomato soup with lentils.':'The soup has gone cold.',1.9,'water')
+          if(i===1)r.use(0,.121,0,'Taste the soup',()=>r.cooker?'Hot tomato soup with lentils.':'The soup has gone cold.',1.9,'water',
+            {at:[0,.103,0],taste:true})
         })
       }
       box(.487,.812,.28,.465,.037,.326,0xdfa965,'wood',0,-.13)
       ball(.517,.881,.29,.159,.061,.097,0xaf6628,'plain',10)
       for(let j=0;j<5;j++)ball(.413+.046*j,.929,.286,.012,.008,.056,0xe1af76,'plain',6)
       candle(.105,.794,-.037,.159)
+      canteen(k,1.24,.792,.06)
       candle(.249,.794,.097,.09)
       k.light(.105,1.096,-.037,0xffa247,1.58,3.2);table=k.lights.at(-1)
       cyl(-.258,.905,.083,.061,.221,0x737e62,'metal',10,0,0,0,.046)

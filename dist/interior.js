@@ -1555,6 +1555,15 @@ export function fitDoor(k,d){
  function join(g,x,y,z,col){
    const offset=positions.length/3
    let a=g.attributes
+   if(g===d.handle.geometry){
+     // Keep the cast metal's wear and the moving spindle within this draw.
+     d.handle.bind(geom,positions.length)
+     positions.push(...a.position.array);colors.push(...a.color.array)
+     normals.push(...a.normal.array);uv.push(...a.uv.array)
+     for(let i of g.index.array)index.push(i+offset)
+     g.dispose()
+     return
+   }
    c.set(col)
    for(let i=0;i<a.position.count;i++){
      point.fromBufferAttribute(a.position,i)
@@ -1582,10 +1591,6 @@ export function fitDoor(k,d){
      part(x,h*.5,.047*sign,.007,h-.161,.006,0xdbc599)
      for(let y of [.09,.306,1.108,h-.31,h-.066])bolt(x,y,.055*sign,.0096,steel)
    }
-   part(w-.139,1.013,.04*sign,.093,.664,.023,0x80674b)
-   for(let y of [.73,.951,1.242,1.304])bolt(w-.139,y,.051*sign,.0098,0xe1c594)
-   bolt(w-.138,.821,.057*sign,.033,brass)
-   part(w-.138,.82,.065*sign,.005,.021,.008,0x302110)
    if(d.glass){
      for(let y of [.17,1.054,1.149,h-.131])part(.5*w,y,.038*sign,w-.148,.019,.009,0xc4ae8b)
      part(w*.5,.094,.036*sign,w-.174,.119,.006,0x947963)
@@ -1602,13 +1607,7 @@ export function fitDoor(k,d){
      bolt(w*.5,h-.587,.044*sign,.011,soot)
    }
  }
- // Knuckles, hinge leaves and dark rubber weatherstrip sit on the same
- // moving pivot as the door. Bright metal only shows on the worn edges.
- for(const y of [.263,h*.54,h-.221]){
-   part(.025,y,-.036,.05,.105,.008,0x907558)
-   for(const dy of [-.036,.036])bolt(.032,y+dy,-.042,.006,0xc2b6a4)
-   for(let i=-1;i<=1;i++)join(new T.CylinderGeometry(.012,.012,.035,8),0,y+i*.037,-.037,i?steel:brass)
- }
+ // The rubber weatherstrip sits just proud of the latch edge.
  part(w-.006,h*.5,0,.012,h,.071,0x353328)
  part(.5*w,.018,0,w,.026,.079,0x262321)
  if(d.glass){

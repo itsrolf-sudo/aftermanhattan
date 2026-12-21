@@ -28,7 +28,8 @@ const bindings=[
   ['mouse','Walk & look',['W','A','S','D','/','Mouse']],
   ['run','Run & crouch',['Shift','+','C','or','Ctrl']],
   ['jump','Jump & mantle',['Space']],
-  ['hand','Interact',['E']],
+  ['hand','Interact',['E','or','Gamepad X']],
+  ['phone','Field phone',['P','or','D-pad ↑']],
   ['camera','Switch viewpoint',['1','2','3','4','5','6']],
   ['controls','Controls',['H']]
 ]
@@ -36,7 +37,8 @@ const gestures=[
   ['stick','Move','Left stick'],
   ['look','Look','Drag the scene'],
   ['jump','Jump & mantle','Tap the arrow'],
-  ['hand','Interact','Tap the prompt']
+  ['hand','Interact','Tap the prompt'],
+  ['phone','Field phone','Tap phone icon']
 ]
 const a11y=t=>t.replaceAll('&','&amp;').replaceAll('"','&quot;')
 function label(x,y,t,s=14,ink=white,tracking=0,font=body,anchor='start',baseline=.35) {
@@ -111,8 +113,8 @@ function instructions(x,y,width,span,touch=false,small=false,largeLabels=false){
     else{
       let advance=keys
       const ratio=Math.min(1.1,avail/248)
-      const gap=[7,8,0,0,9,0][i]*ratio
-      const widths=[[29,29,29,29,29,60],[65,24,29,37,60],[86],[32],[30,30,30,30,30,30],[32]][i]
+      const gap=[7,8,0,8,8,9,0][i]*ratio
+      const widths=[[29,29,29,29,29,60],[65,24,29,37,60],[86],[32,37,119],[32,37,96],[30,30,30,30,30,30],[32]][i]
       cap.forEach((key,j)=>{
         const w=widths[j]*ratio, h=Math.min(26,dy*.71,small?18+ratio*5:26*sy)
         s+=keycap(advance,cy,w,h,key,Math.min(16.4,h*.89,Math.max(9.3,ratio*17.35)))

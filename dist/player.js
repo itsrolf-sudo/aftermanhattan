@@ -3,6 +3,7 @@ import {bodyCamera,Spring} from './body-camera.js'
 import {diver,SURFACE} from './dive.js'
 import {views} from './world.js'
 import {mount,advance} from './motion.js'
+import {manipulation} from './manipulation.js'
 const {clamp,smoothstep}=T.MathUtils
 const rad=.267, STEP=.255, GRAVITY=13.65, GRACE=.085, NEAR=.132
 const damp=(dt,rate)=>1-Math.exp(-dt*rate)
@@ -45,6 +46,10 @@ export function player(k,snd,pad={x:0,y:0}){
   const launch=k.ramps.find(r=>r.launch)
   let flight=null,physicsTime=0
   const house=k.refuge
+  const hands=manipulation(k,feet,eye,walls,floors,doorCue)
+  function phone(){
+    if(!seated&&!swimming&&!climb&&!mantle)hands.phoneToggle()
+  }
   let seated=null
   function emit(type,d){
     const weight=(d?.crouch ? .14 : d?.sprint ? .9 : .5)+Math.min(.5,(d?.impact||0)*.09)
@@ -65,6 +70,7 @@ export function player(k,snd,pad={x:0,y:0}){
   }
   function setView(i){
     const v=views[i]
+    hands.reset()
     seated=null
     if(house){house.reach=null;house.fade=0}
     feet.fromArray(v)
@@ -222,31 +228,35 @@ export function player(k,snd,pad={x:0,y:0}){
         action={l:{a:new T.Vector3(bx,feet.y,bz),b:new T.Vector3(x,f.y,z)},down:false,text:'Climb onto dock'}
       }
     }
-    return action
+    return swimming?action:hands.choose(action,score,aimBonus)
   }
   function use(){
     let a=nearby()
     if(!a)return
     if(a.stand){seated.returning=true;return}
+    if(hands.gear(a))return
     if(a.item){
       const {item}=a,p=item.pos
-      house.sound={kind:item.kind,serial:house.sound.serial+1,x:p.x,y:p.y,z:p.z}
       if(item.yaw!==undefined){
+        house.sound={kind:item.kind,serial:house.sound.serial+1,x:p.x,y:p.y,z:p.z}
+        hands.begin(item)
+        hands.reach.engaged=true
         const bed=item.kind==='sleep',turn=item.yaw-yaw
         seated={bed,time:0,weight:0,returning:false,eye:p.clone().setY(p.y+(bed?.41:.774)),
           turn:Math.atan2(Math.sin(turn),Math.cos(turn)),tilt:(bed?.06:-.07)-pitch}
         velocity.setScalar(0);buffer=grace=0
       }else{
-        house.reach={target:p,start:house.now}
-        const status=item.callback()
-        if(status)house.report?.(status)
+        hands.begin(item)
       }
     }else if(a.d){
-      const d=a.d;d.goal=1-d.goal;doorCue(d,'handle')
-      if(house)house.reach={target:d.root.localToWorld(new T.Vector3(d.w-.14,1.11,0)),start:house.now,door:d}
+      hands.begin(null,a.d)
     }else{
       if(a.l.a.y<0){pull(a.l.b,true,a.l.a);return}
       climb=mount(a.l,a.down,feet,yaw,pitch)
+      // Pick the grip width once, never shift a planted hand on resize.
+      const wide=smoothstep((k.viewportWidth||2)/(k.viewportHeight||1),.52,1.12)
+      const narrow=climb.swim?.081:.104
+      climb.halfSpan=narrow+wide*((climb.swim?.183:.225)-narrow)
       velocity.setScalar(0);buffer=grace=0
       snd.effect('ladder',feet.clone(),{pull:false,down:a.down,swim:climb.swim})
     }
@@ -457,6 +467,13 @@ export function player(k,snd,pad={x:0,y:0}){
     // Slow the change in vertical velocity at the start and end of a
     // stringer. Individual contacts remain driven by the unfiltered tread.
     eye.y-=gradeLag
+    // Bend at the knees for a low pickup. The collider and intended
+    // view direction stay put. Apply the same clearance tests as walking.
+    const load=hands.reach
+    if(load?.low&&!swimming&&!climb&&!mantle){
+      const crouch=smoothstep(load.age,0,load.contact)*(1-smoothstep(load.age,.5,1.015))
+      eye.y-=crouch*Math.max(0,eye.y-Math.max(feet.y+.79,load.target.y+.634))
+    }
     for(const a of walls(feet.x,feet.z)){
       const bottom=a.y-a.dy
       if(a.y+a.dy<eye.y-NEAR||bottom>eye.y+NEAR+.07)continue
@@ -489,7 +506,7 @@ export function player(k,snd,pad={x:0,y:0}){
       if(eye.y<p.y-NEAR||eye.y>p.y+d.h+NEAR)continue
       if(Math.abs(feet.x-p.x)>d.w+.4||Math.abs(feet.z-p.z)>d.w+.4)continue
       const distance=nearDoor(d,feet.x,feet.z)
-      length=Math.min(length,Math.max(0,distance-NEAR-.101))
+      length=Math.min(length,Math.max(0,distance-NEAR-.123))
     }
     // Ladder marks are standing positions, offset from the actual rungs.
     // Taper the extra reach allowance out as the view clears the top rail.
@@ -517,8 +534,15 @@ export function player(k,snd,pad={x:0,y:0}){
     if(dt<=0)return
     const turn=(!!keys.ArrowRight-!!keys.ArrowLeft)*dt*1.47
     look(turn,(!!keys.ArrowDown-!!keys.ArrowUp)*dt*1.22)
+    hands.tick(dt,yaw,bob,swimming,climb,mantle,velocity)
     for(let d of k.doors)if(d.t!==d.goal){
-      let next=clamp(d.t+(d.goal?1:-1)*dt*1.32,0,1)
+      let swing=dt
+      if(d.delay>0){
+        swing=Math.max(0,dt-d.delay)
+        d.delay=Math.max(0,d.delay-dt)
+        if(!swing)continue
+      }
+      let next=clamp(d.t+(d.goal?1:-1)*swing*1.43,0,1)
       const a=d.angle+Math.PI*.5*smoothstep(next,0,1)
       const dist=nearDoor(d,feet.x,feet.z,a)
       if(feet.y>d.root.position.y+d.h||dist>=rad+.042||dist>nearDoor(d,feet.x,feet.z)){
@@ -578,5 +602,5 @@ export function player(k,snd,pad={x:0,y:0}){
     indoor+=((home?smoothstep(feet.z,18.98,19.88):room?smoothstep(Math.abs(feet.x),9.8,11.5):0)-indoor)*(1-Math.exp(-dt*2.9))
   }
   setView(0)
-  return {feet,eye,lens,keys,look,motion,setView,use,nearby,collide,support,jump,update,get climbing(){return climb},get roll(){return lens.roll},get yaw(){return yaw},get pitch(){return pitch},get indoor(){return indoor},get swimming(){return swimming}}
+  return {feet,eye,lens,keys,look,motion,setView,use,phone,get phoneOpen(){return hands.open},nearby,collide,support,jump,update,get climbing(){return climb},get roll(){return lens.roll},get yaw(){return yaw},get pitch(){return pitch},get indoor(){return indoor},get swimming(){return swimming}}
 }

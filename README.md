@@ -21,6 +21,7 @@ Press H during play to pause and open the panel. The highlighted viewpoint and d
 | C or Ctrl | Hold to crouch on land or dive while swimming |
 | Space | Jump, mantle a low obstacle while moving toward it, pull up at an open dock edge, or hold to surface while swimming |
 | E | Use a door or object, sit or stand, sleep, climb, descend or pull up |
+| P | Raise or stow the field phone. Press E to turn the page |
 | 1 / 2 / 3 / 4 / 5 / 6 | Start from the dock, rooftop lookout, bodega, Mercer Coffee, Orchard House or canal |
 | R | Cycle through Dynamic, Rain, Storm, Clear, Scattered, Cloudy, Overcast and Fog |
 | T | Switch between Cycle, Dawn, Day, Sunset and Night |
@@ -113,6 +114,16 @@ The lens shortens its forward reach near a wall, handle or ladder and eases back
 The existing depth pass reconstructs motion from the previous view and clips blur at depth changes. The center stays sharper than the edges. View cuts, abrupt turns, pauses and resizes reset the shutter. Loose props and particles have no separate motion vectors. A 25-point exposure meter samples the rendered scene up to 30 times per second. It adjusts by −0.39 to +0.43 stops, opening more slowly in shade than it closes in sun. It holds through lightning and brief immersion. The water reflection can reuse a projected capture longer when the player is high above the canal and the viewing angle changes slowly.
 
 ## Movement
+
+### Hands and equipment
+
+Press **P**, tap the phone icon or press **D-pad Up** to raise the field phone on land. Use **E**, the on-screen prompt or gamepad **X** to cycle through the canal map, station readouts and field notes. The map follows your position. The station shows the current time, weather and four systems at Orchard House.
+
+To try the grips, use **E** by the bodega door, then follow the same bank past the apartment building to the green Essex dumpster. At **Orchard House (5)** look for the teal canteen at the end of the dining table. Pick it up and press **E** again over clear, dry ground or a table. Changing viewpoints while carrying it returns it to the table. Upstairs in the workshop you can slide the red tool drawer and swing open the locker. The station, stove, cooker, tap and bowl have individual gestures.
+
+The original interaction radii still apply to doors and house controls. Stand close and face the hardware for the best contact. At the outer edge of the prompt range the arm reaches only to its extension limit. The phone, canteen and tools use the existing visual quality settings.
+
+### Climbing and jumping
 
 Approach a ladder from either landing and press E or tap the interaction prompt. Look down during the climb to see the boots meet each rung. The camera aligns on approach and remains steerable. Each hand reaches for the side rail as it clears the last rung.
 
@@ -278,10 +289,12 @@ Run `node tests/props.mjs` to check the printed regions, texture channels, probe
 - `docks.js`, `access.js`, `rooftop.js`, `roofworks.js` and `camp.js` build the canal walks, mechanical equipment and camps.
 - `storm.js` tracks the weather. `celestial.js` drives the clock and lighting. `cloud-volume.js`, `sky.js` and `skylight.js` define the density, cache and illumination of the sky.
 - `light.js`, `water.js`, `rain.js`, `player.js` and `sound.js` implement light transport, precipitation, water, traversal and audio.
-- `motion.js` calculates rung positions and handoffs. `climb-body.js` poses the gloves, boots and clothing in world space. `contact.js` bakes floor contacts.
+- `motion.js` calculates rung positions and handoffs. `climb-body.js` poses the hands, boots and clothing in world space. `contact.js` bakes floor contacts.
+- `anatomy.js` builds the shared hand surface and joint palettes. `skin.js` handles skin and nails, with two maps from `tools/skin.cjs`. `manipulation.js` owns action timing, `handle.js` and `handling.js` provide hardware anchors, and `phone.js` builds the phone and display.
+- Run `node tests/anatomy.mjs`, `node tests/handles.mjs` and `node tests/handling.mjs` for grip and action checks. See [interaction profiling](tests/hands.md) for in-game captures and paired frame measurements.
 - `body-camera.js` implements the mount, `footing.js` samples contact surfaces, and `gamepad.js` reads standard controllers.
 - Run `node tests/camera.mjs` for movement across six frame rates, five intensity settings, aim response, stair timing, wall clearance and a round trip into the canal. Run `node tests/lens-clearance.mjs` for wall, ceiling, door, ladder, piling and water recovery checks. Run `node tests/footing.mjs` for plank and water samples and `node tests/gamepad.mjs` for simulated controller input and disconnects.
-- Run `node tests/motion.mjs` to check jumps at 20–144 Hz, crouch clearance, mantling, water exits and the actual glove and boot transforms on both directions of all 34 ladders.
+- Run `node tests/motion.mjs` to check jumps at 20–144 Hz, crouch clearance, mantling, water exits and the actual hand and boot transforms on both directions of all 34 ladders.
 - Run `node tests/weather.mjs` for synchronized rain and thunder, weather selection, particle and lightning budgets, shelter coverage, drying and mute recovery.
 - Run `node tests/routes.mjs` with Node 24 or newer to check finite vertex positions, index ranges, door proportions, thresholds, the camera starting positions, fire escapes, interior routes, roof links, ladders and water recovery. These controller tests use the production geometry with a stub for the 2D painting API. Run `node tests/visibility.mjs` to check the shared geometry ranges against the eye, mirror and shadow views.
 - To run the interface checks or rebuild the standalone game, install the optional dependencies with `npm install --no-save --package-lock=false jsdom@26.1.0 esbuild@0.25.2`. Run `node tests/interface.mjs` to check menu layouts, focus, control updates and HUD projection. Run `node tools/offline.cjs` to write `After-Manhattan.html` to the current directory.

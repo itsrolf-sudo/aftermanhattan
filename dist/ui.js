@@ -140,8 +140,14 @@ export function makeInterface(state,run){
 
   // Only project a target if the controller reports an actionable surface.
   // The reticle follows a swinging handle without any extra render passes.
-  let swimmingBefore=false
-  function interaction(a,swimming,camera,depth=0){
+  let swimmingBefore=false,phoneBefore=false
+  function interaction(a,swimming,camera,depth=0,phoneOpen=false){
+    const phoneChanged=phoneOpen!==phoneBefore
+    if(phoneChanged){
+      phoneBefore=phoneOpen
+      hint.classList.toggle('phone-action',phoneOpen)
+      if(state.touch)$('phoneTouch').setAttribute('aria-pressed',String(phoneOpen))
+    }
     if(swimmingBefore!==swimming&&state.touch){
       swimmingBefore=swimming
       $('diveTouch').hidden=!swimming
@@ -149,23 +155,31 @@ export function makeInterface(state,run){
     }
     const guidance=state.touch?'Swim • Hold ↓ to dive or ↑ to rise':'Swim • Hold C to dive or Space to rise'
     const text=a?.text||(swimming&&depth<.12?guidance:'')
-    if(text!==lastHint){
+    if(text!==lastHint||phoneChanged){
       lastHint=text
       hint.disabled=!a
       if(text){
-        const kind=!a?'water':a.d?'door':a.item||a.stand||text==='Climb onto dock'?'hand':'ladder'
+        const kind=!a?'water':phoneOpen?'phone':a.d?'door':a.l&&text!=='Climb onto dock'?'ladder':'hand'
         hint.innerHTML=glyph(kind,22,a?palette.cyan:palette.warning)+(a&&!state.touch?'<kbd>E</kbd>':'')
         hint.append(text)
       }
       hint.classList.toggle('visible',!!text)
     }
-    if(!a||a.stand){
+    if(!a||a.stand||phoneOpen||!(a.item||a.d||a.l||a.point)){
       if(lastX!=null){marker.setAttribute('hidden','');lastX=null}
       return
     }
-    if(a.item)target.copy(a.item.pos)
-    else if(a.d)a.d.root.localToWorld(target.set(a.d.w-.14,1.11,0))
-    else {
+    if(a.point)target.copy(a.point)
+    else if(a.item?.point)a.item.point(target)
+    else if(a.item)target.copy(a.item.pos)
+    else if(a.d){
+      const {root,handle,w}=a.d
+      if(handle){
+        const side=root.worldToLocal(target.copy(camera.position)).z<0?-1:1
+        handle.point(target,side)
+      }else target.set(w-.14,1.11,0)
+      root.localToWorld(target)
+    }else {
       const edge=text==='Climb onto dock'
       target.copy(a.down||edge?a.l.b:a.l.a)
       target.y+=(a.down||edge) ? .12 : swimming ? .55 : 1.16
@@ -173,9 +187,9 @@ export function makeInterface(state,run){
     target.project(camera)
     // Invert the resolve lens in normalized device coordinates so that
     // the interaction marker stays over the physical handle.
-    const r2=target.x*target.x+target.y*target.y
-    const scale=.986+.007*r2
-    const inverse=1/(.986+.007*r2/(scale*scale))
+    const radius=Math.min(.5,(target.x*target.x+target.y*target.y)*.25)
+    const t=Math.max(0,Math.min(1,(radius-.07)/.21))
+    const inverse=1/(1-.023*(.5-radius)*t*t*(3-2*t))
     target.x*=inverse;target.y*=inverse
     if(Math.abs(target.x)>.965||Math.abs(target.y)>.93||Math.abs(target.z)>1){
       if(lastX!=null){marker.setAttribute('hidden','');lastX=null}
@@ -189,9 +203,11 @@ export function makeInterface(state,run){
     }
   }
   if(state.touch){
+    hud.classList.add('touch-controls')
     $('touch').hidden=false
     $('jumpTouch').innerHTML=glyph('jump',31)
     $('diveTouch').innerHTML=glyph('jump',31)
+    $('phoneTouch').innerHTML=glyph('phone',25,'currentColor')
     $('helpTouch').innerHTML=glyph('controls',25)
     $('stick').insertAdjacentHTML('beforeend',`<svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
       <path stroke="#B4D8DE" d="M45 13l5-5 5 5M45 87l5 5 5-5M13 45l-5 5 5 5M87 45l5 5-5 5"/>
