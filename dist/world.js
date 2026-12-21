@@ -30,8 +30,8 @@ export function world(renderer,w,h,q=1){
   while(!task.done)task=stages.next()
   return task.value
 }
-export function* worldSteps(renderer,w,h,q=1,canPresent){
-  const scene=new T.Scene(),k=createKit(scene)
+export function* worldSteps(renderer,w,h,q=1,canPresent,loader){
+  const scene=new T.Scene(),k=createKit(scene,loader)
   const camera=new T.PerspectiveCamera(58,w/h,.055,650)
   const sun=new T.Vector3(.392,.748,-.842).normalize()
   yield 'Loading the surface textures…'
@@ -107,5 +107,5 @@ export function* worldSteps(renderer,w,h,q=1,canPresent){
     try{return light.render(canPresent)}
     finally{coverage.depth.visible=false}
   }
-  return {draw,camera,resize,quality,k}
+  return {draw,camera,resize,quality,k,prepareInteractions:light.prepareInteractions}
 }

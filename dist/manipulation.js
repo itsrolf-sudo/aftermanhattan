@@ -36,15 +36,21 @@ export function manipulation(k,feet,eye,walls,floors,cue){
     const d=ray.direction.length()
     ray.direction.multiplyScalar(1/(d||1))
     let limit=d
+    // The finite reach segment is much smaller than the collision grid,
+    // especially at a fitted counter or ladder. Reject disjoint boxes
+    // before doing the same padded wrist ray test.
+    const x0=Math.min(origin.x,to.x)-pad,x1=Math.max(origin.x,to.x)+pad
+    const y0=Math.min(origin.y,to.y)-pad,y1=Math.max(origin.y,to.y)+pad
+    const z0=Math.min(origin.z,to.z)-pad,z1=Math.max(origin.z,to.z)+pad
     for(const a of walls(origin.x,origin.z)){
-      if(absY(a,origin.y)>a.dy+d+pad)continue
+      if(a.x-a.dx>x1||a.x+a.dx<x0||a.z-a.dz>z1||a.z+a.dz<z0||
+         a.y-a.dy>y1||a.y+a.dy<y0)continue
       box.min.set(a.x-a.dx-pad,a.y-a.dy-pad,a.z-a.dz-pad)
       box.max.set(a.x+a.dx+pad,a.y+a.dy+pad,a.z+a.dz+pad)
       if(ray.intersectBox(box,hit))limit=Math.min(limit,origin.distanceTo(hit))
     }
     return limit
   }
-  function absY(a,y){return Math.abs(a.y-y)}
   function choose(action,score,aim){
     if(p.open)return phoneHint
     if(k.heldItem&&(!action||action.item||action.l?.a.y<0))return carryHint

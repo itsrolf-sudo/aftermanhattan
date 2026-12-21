@@ -342,3 +342,57 @@ console.log('Gallery decks hide fittings while preserving stairs, slab edges and
   }
 }
 console.log('Stock reflects from the dock and stays behind the foundation under the shop.')
+
+// One dense material run with enough span to leave the edge of a phone.
+// A small pan reuses the parent mask. The fine ranges still need to change.
+{
+  const g=new T.PlaneGeometry(8,2,128,4).toNonIndexed().translate(0,1.3,0)
+  const p=g.attributes.position
+  g.setIndex(Array.from({length:p.count},(_,i)=>i))
+  const mesh=new T.Mesh(g,new T.MeshStandardMaterial())
+  mesh.castShadow=true
+  new T.Group().add(mesh)
+  const b=partition(mesh,{ends:[p.count,3*p.count]})
+  assert(b.passes.length>1)
+  const cam=new T.PerspectiveCamera(79,.55,.055,650)
+  const update=visibility({walls:[],partitions:[b]},cam)
+  const v=new T.Vector3()
+  let smallest=p.count,changes=0,version=-1
+  for(let i=0;i<112;i++){
+    cam.position.set(0,1.45,2.2)
+    cam.rotation.set(0,.014*(i-56),.04,'YXZ')
+    cam.updateMatrixWorld()
+    const cast=i%9===0
+    update(cast,0)
+    if(cast){
+      mesh.onBeforeShadow()
+      assert.equal(g.drawRange.count,p.count)
+    }
+    if(g.index.version!==version)changes++
+    version=g.index.version
+    for(const mirror of [false,true]){
+      mesh.onBeforeRender(null,null,mirror?reflected:cam)
+      const {start,count}=g.drawRange
+      if(!mirror)smallest=Math.min(smallest,count)
+      const ids=new Set(g.index.array.subarray(start,start+count))
+      for(let n=0;n<p.count;n++){
+        v.fromBufferAttribute(p,n)
+        if(mirror)v.y=-v.y
+        v.project(cam)
+        if(Math.max(Math.abs(v.x),Math.abs(v.y),Math.abs(v.z))<=1)assert(ids.has(n))
+      }
+    }
+  }
+  assert(changes>10&&changes<112)
+  assert(smallest<p.count*.6)
+  cam.rotation.set(0,0,0)
+  cam.updateMatrixWorld()
+  for(const aspect of [.55,1.78,.55]){
+    cam.aspect=aspect
+    cam.updateProjectionMatrix()
+    update(false,0)
+    mesh.onBeforeRender(null,null,cam)
+    assert.equal(g.drawRange.count===p.count,aspect>1)
+  }
+  console.log('Fine ranges preserve visible vertices and full shadow coverage on a portrait pan.')
+}

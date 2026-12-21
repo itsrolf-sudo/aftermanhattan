@@ -42,8 +42,8 @@ function sheet(w,h,paint) {
   return m
 }
 function canvas(w,h,paint,opts={}){return new T.MeshStandardMaterial({map:sheet(w,h,paint),roughness:.8,...opts})}
-function library() {
-  const loader=new T.TextureLoader(),cache={}
+function library(loader=new T.TextureLoader()) {
+  const cache={}
   function tex(n,srgb=false){
     if(!cache[n]){
       let t=cache[n]=loader.load('assets/'+n+'.webp')
@@ -141,23 +141,29 @@ const units={brick:3.25,brick2:3.25,concrete:3.5,wood:2.65,timber:2.8,roof:2,clo
 // Pack in GPU layout as each instance is transformed. A block may contain
 // thousands of fittings. Avoid retaining double-precision copies of every
 // attribute until the end of the district pass.
+// Scratch arrays belong exclusively to their builder. Transfer on growth
+// and trim so large old backing stores expire now, even between collections.
+// Use ordinary copying on WebViews without transferable ArrayBuffers.
+function sizeArray(Type,old,length){
+  if(!old)return new Type(length)
+  if(length===old.length)return old
+  if(old.buffer.transferToFixedLength)
+    return new Type(old.buffer.transferToFixedLength(length*Type.BYTES_PER_ELEMENT))
+  if(length<old.length)return old.slice(0,length)
+  const result=new Type(length)
+  result.set(old)
+  return result
+}
 function reserve(b,vertices,elements){
   if(b.capacity<vertices){
     const size=b.capacity=Math.max(vertices,b.capacity*2,96)
-    const p=new Float32Array(3*size),n=b.normalMax===127?new Int8Array(3*size):new Int16Array(3*size)
-    const u=new Float32Array(2*size),c=new Uint16Array(3*size)
-    if(b.radius){
-      const rim=new Int8Array(2*size)
-      if(b.rim)rim.set(b.rim)
-      b.rim=rim
-    }
-    if(b.p){p.set(b.p);n.set(b.n);u.set(b.u);c.set(b.c)}
-    b.p=p;b.n=n;b.u=u;b.c=c
+    b.p=sizeArray(Float32Array,b.p,3*size)
+    b.n=sizeArray(b.normalMax===127?Int8Array:Int16Array,b.n,3*size)
+    b.u=sizeArray(Float32Array,b.u,2*size)
+    b.c=sizeArray(Uint16Array,b.c,3*size)
+    if(b.radius)b.rim=sizeArray(Int8Array,b.rim,2*size)
   }
-  if(elements>b.i.length){
-    const i=new Uint32Array(Math.max(elements,b.i.length*2,144))
-    i.set(b.i);b.i=i
-  }
+  if(elements>b.i.length)b.i=sizeArray(Uint32Array,b.i,Math.max(elements,b.i.length*2,144))
 }
 // Index each flat end from its perimeter. This preserves the circular
 // silhouette, hard rim and planar UVs with four fewer triangles per tube.
@@ -184,10 +190,10 @@ function cylinder(ratio,sides){
   body.setIndex(index)
   return body
 }
-export function createKit(scene){
+export function createKit(scene,loader){
   let seed=154186,rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   const pick=a=>a[Math.floor(rand()*a.length)]
-  const mats=library(),lit=new Map(),cache=new Map()
+  const mats=library(loader),lit=new Map(),cache=new Map()
   // Radius of the exposed arris in metres. Cap it at the thickness of
   // the stock. Cut stone and salvaged timber have softer edges than steel.
   const rounds=new Map([[mats.metal,.0031],[mats.iron,.004],[mats.wood,.007],
@@ -426,8 +432,8 @@ export function createKit(scene){
         }
       }
     }
-    g.setAttribute('position',new T.BufferAttribute(b.p.slice(0,len),3))
-    if(!m.isMeshBasicMaterial)g.setAttribute('normal',new T.BufferAttribute(b.n.slice(0,len),3,true))
+    g.setAttribute('position',new T.BufferAttribute(sizeArray(b.p.constructor,b.p,len),3))
+    if(!m.isMeshBasicMaterial)g.setAttribute('normal',new T.BufferAttribute(sizeArray(b.n.constructor,b.n,len),3,true))
     // Store unit-square atlas coordinates losslessly at texel scale. Tiled
     // and encoded deck UVs retain their full floating-point range.
     const uv=b.u.subarray(0,b.vertices*2)
@@ -440,7 +446,7 @@ export function createKit(scene){
         const packed=new Uint16Array(uv.length)
         for(let i=0;i<uv.length;i++)packed[i]=Math.round(65535*uv[i])
         g.setAttribute('uv',new T.BufferAttribute(packed,2,true))
-      }else g.setAttribute('uv',new T.BufferAttribute(uv.slice(),2))
+      }else g.setAttribute('uv',new T.BufferAttribute(sizeArray(Float32Array,b.u,uv.length),2))
     }
     if(b.rim){
       // Square-root companding leaves extra precision in the dark
@@ -448,10 +454,12 @@ export function createKit(scene){
       const tint=new Uint8Array(len)
       for(let i=0;i<len;i++)tint[i]=Math.round(Math.sqrt(b.c[i]*(255/257)))
       g.setAttribute('color',new T.BufferAttribute(tint,3,true))
-      g.setAttribute('rimSpan',new T.BufferAttribute(b.rim.slice(0,b.vertices*2),2))
-    }else g.setAttribute('color',new T.BufferAttribute(b.c.slice(0,len),3,true))
+      g.setAttribute('rimSpan',new T.BufferAttribute(sizeArray(b.rim.constructor,b.rim,b.vertices*2),2))
+    }else g.setAttribute('color',new T.BufferAttribute(sizeArray(b.c.constructor,b.c,len),3,true))
     const elements=b.i.subarray(0,b.count)
-    g.setIndex(new T.BufferAttribute(b.vertices<65536?new Uint16Array(elements):elements.slice(),1))
+    g.setIndex(new T.BufferAttribute(b.vertices<65536?new Uint16Array(elements):sizeArray(Uint32Array,b.i,b.count),1))
+    // Packed channels have new owners. Discard wider builder inputs.
+    b.p=b.n=b.u=b.c=b.i=b.rim=null
     g.computeBoundingBox()
     g.boundingSphere=g.boundingBox.getBoundingSphere(new T.Sphere())
     const a=new T.Mesh(g,m)

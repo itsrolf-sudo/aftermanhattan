@@ -4,7 +4,12 @@
 // node tools/offline.cjs /tmp/after.html && node tests/presentation.cjs /tmp/after.html
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const {JSDOM}=require('jsdom'),{createCanvas,Path2D,Image}=require('@napi-rs/canvas')
-const width=384,height=216
+// PORTRAIT_BOOT=1 measures decoded image bytes waiting on the first
+// texture upload, independent of the driver's own allocations.
+const portrait=process.env.PORTRAIT_BOOT==='1'
+const width=portrait?234:384,height=portrait?416:216
+const decoded=new WeakSet()
+let waiting=0,highWater=0,loaded=0,uploaded=0
 const gl=require('node-gles-webgl2').createWebGLRenderingContext({width,height,majorVersion:3,minorVersion:0})
 const html=fs.readFileSync(process.argv[2],'utf8')
 const script=html.slice(html.indexOf('<script>')+8,html.lastIndexOf('</script>'))
@@ -47,7 +52,15 @@ d.createElement=(name,...args)=>name==='canvas'?createCanvas(1,1):create(name,..
 d.createElementNS=(ns,name,...args)=>{
   if(name!=='img')return createNS(ns,name,...args)
   const image=new Image()
-  image.addEventListener=(n,fn)=>{image['on'+n]=fn}
+  image.addEventListener=(n,fn)=>{
+    image['on'+n]=!portrait||n!=='load'?fn:function(...args){
+      decoded.add(image)
+      loaded++
+      waiting+=4*image.width*image.height
+      highWater=Math.max(highWater,waiting)
+      fn.apply(image,args)
+    }
+  }
   image.removeEventListener=()=>{}
   return image
 }
@@ -57,6 +70,10 @@ for(const name of ['texImage2D','texSubImage2D']){
     const image=args.at(-1)
     if(image instanceof Image||image?.getContext){
       const {width:x,height:y}=image
+      if(portrait&&decoded.delete(image)){
+        waiting-=4*x*y
+        uploaded++
+      }
       const ctx=createCanvas(x,y).getContext('2d')
       ctx.drawImage(image,0,0)
       const data=ctx.getImageData(0,0,x,y).data,raw=new Uint8Array(data.length)
@@ -75,7 +92,7 @@ const pending=new Map()
 let token=0,now=0
 Object.assign(w,{innerWidth:width,innerHeight:height,devicePixelRatio:1,console,TextEncoder,TextDecoder,
   Image,HTMLImageElement:Image,HTMLCanvasElement:createCanvas(1,1).constructor,Path2D,WeakMap:Map,
-  matchMedia:()=>({matches:false}),Uint8Array,Int8Array,Uint32Array,Int32Array,Float32Array,Float64Array,
+  matchMedia:q=>({matches:portrait&&q.includes('pointer: coarse')}),Uint8Array,Int8Array,Uint32Array,Int32Array,Float32Array,Float64Array,
   Int16Array,Uint16Array,Uint8ClampedArray,ArrayBuffer,DataView,
   requestAnimationFrame:fn=>{pending.set(++token,fn);return token},
   cancelAnimationFrame:i=>pending.delete(i)})
@@ -119,6 +136,31 @@ async function main(){
   }
   assert.equal($('percent').textContent,'100%')
   assert.ok($('load').classList.contains('ready'))
+  if(portrait){
+    assert.ok(loaded>=50&&uploaded>=25&&waiting>=0)
+    if(process.env.MAX_PENDING_MIB){
+      assert(highWater<=Number(process.env.MAX_PENDING_MIB)*1048576,'Decoded image queue peaked at '+highWater+' bytes')
+    }
+    assert.equal(canvas.width,width)
+    assert.equal(canvas.height,height)
+    console.log('Portrait boot',JSON.stringify({loaded,uploaded,peakDecodedBytes:highWater,pendingBytes:waiting,rssMaxKiB:process.resourceUsage().maxRSS}))
+    // Retain the production loader and real rAF handlers. Visit each
+    // location and return to the dock, measuring the whole process,
+    // including decoded assets, the native driver and the test harness.
+    if(process.env.PORTRAIT_ROUTE==='1'){
+      key('Enter')
+      watch=true
+      for(const view of [1,2,3,4,5,6,1]){
+        key('Digit'+view)
+        key('KeyW')
+        for(let i=0;i<12;i++){await step();check(1)}
+        d.dispatchEvent(new w.KeyboardEvent('keyup',{code:'KeyW',bubbles:true}))
+      }
+      console.log('Portrait route',JSON.stringify({probes,rssMaxKiB:process.resourceUsage().maxRSS}))
+    }
+    w.dispatchEvent(new w.Event('pagehide'))
+    return
+  }
   key('Enter')
   // Desktop starts on a fixed tier. Exercise that default first and
   // explicitly opt into the adaptive controller before testing resizes.

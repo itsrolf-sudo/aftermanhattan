@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {worldSteps,sceneJobs} from './world.js'
+import {surfaceQueue} from './residency.js'
 import {player} from './player.js'
 import {sound} from './sound.js'
 import {makeInterface} from './ui.js'
@@ -73,7 +74,7 @@ export async function init(title){
   manager.onError=()=>fail('A surface texture could not load. Reload the game to try again.')
   progress(total(),'Building the neighborhood…',true)
   await nextFrame()
-  const construction=worldSteps(renderer,32,18,q,()=>!fatal)
+  const construction=worldSteps(renderer,32,18,q,()=>!fatal,surfaceQueue(renderer,touch?2:4))
   let task=construction.next(),lastYield=performance.now()
   while(!task.done){
     if(fatal)return
@@ -162,17 +163,7 @@ export async function init(title){
   }
   while(!fatal&&(!prepareView()||!draw(.016)))await nextFrame()
   if(fatal)return
-  // Warm the hidden rig in the district's actual light and shadow setup.
-  // No extra draw or offscreen scene is needed at first contact.
-  const rig=city.k.scene.getObjectByName('Ladder grip')
-  if(rig){
-    await renderer.compileAsync(rig,city.camera,city.k.scene)
-    const skin=rig.getObjectByName('Carpus and digits').material
-    renderer.initTexture(skin.map)
-    renderer.initTexture(skin.normalMap)
-    const phone=rig.getObjectByName('Lower East Side relay')
-    renderer.initTexture(phone.getObjectByName('Relay screen').material.uniforms.map.value)
-  }
+  await city.prepareInteractions()
   if(fatal)return
   const keys=p.keys,stick=$('stick')
   function clear(){

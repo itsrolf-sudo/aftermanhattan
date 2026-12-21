@@ -306,7 +306,7 @@ export function climbingBody(k,camera){
     if(mode!=='rung'&&mode!=='phone'&&k.viewportHeight){
       midPalm.set(0,.074,0).applyQuaternion(hand.quaternion).add(wrist)
       midPalm.x*=2*i-1
-      midPalm.applyQuaternion(view.copy(aim).invert())
+      midPalm.applyQuaternion(view)
       const width=.041*k.viewportHeight*camera.projectionMatrix.elements[5]/Math.max(.06,-midPalm.z)
       skin.geometry=width<(skin.geometry===hands?44:57)?hands.compact:hands
     }else skin.geometry=hands
@@ -328,7 +328,7 @@ export function climbingBody(k,camera){
       const sign=2*i-1
       viewShoulder.copy(shoulder)
       viewShoulder.x*=sign
-      viewShoulder.applyQuaternion(view.copy(aim).invert())
+      viewShoulder.applyQuaternion(view)
       viewShoulder.y=Math.min(-.172,viewShoulder.y)
       viewShoulder.z=Math.max(.055+.69*viewShoulder.y,viewShoulder.z)
       shoulder.copy(viewShoulder).applyQuaternion(aim)
@@ -584,6 +584,7 @@ export function climbingBody(k,camera){
     toLocal.copy(root.quaternion).invert()
     settle.rotation.set(0,0,0);settle.position.setScalar(0)
     aim.copy(toLocal).multiply(camera.quaternion)
+    view.copy(aim).invert()
     wide=smoothstep(camera.aspect,.52,1.12)
     const act=p.reach
     if(p.phone>0)holdPhone(p,t)

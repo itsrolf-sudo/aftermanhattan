@@ -40,6 +40,29 @@ exports.run=async function({city,p,ren,T,gl,checkGL,w,h,createCanvas,describe,ti
   result.settings.actions=actions;result.settings.hour=hour
   result.weather={mode:s.mode,rain:s.rain,storm:s.storm}
   const rig=k.scene.getObjectByName('Ladder grip')
+  // WARM_RIG=1 checks the exact linked program objects, including the
+  // output colour space, against the ones later selected during play.
+  let warmDraws=0
+  if(env.WARM_RIG==='1'){
+    assert(!timing&&rig)
+    p.setView(0)
+    tick()
+    assert(city.draw(p.eye,p.yaw,p.pitch,p.feet,t,dt,p.indoor,.6))
+    const target=ren.getRenderTarget()
+    await city.prepareInteractions()
+    assert.equal(ren.getRenderTarget(),target)
+    const known=new Set(ren.info.programs),meshes=new Set()
+    for(const root of [rig,...k.doors.map(d=>d.root)]){
+      root.traverse(o=>{if(o.isMesh)meshes.add(o)})
+    }
+    const render=ren.renderBufferDirect.bind(ren)
+    ren.renderBufferDirect=function(camera,scene,geometry,material,object,group){
+      render(camera,scene,geometry,material,object,group)
+      if(camera!==city.camera||!meshes.has(object)||material!==object.material)return
+      assert(known.has(ren.properties.get(material).currentProgram),'Cold interaction program '+object.name)
+      if(object.name==='Carpus and digits')warmDraws++
+    }
+  }
   function read(name,save){
     gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
     checkGL(name)
@@ -209,6 +232,15 @@ exports.run=async function({city,p,ren,T,gl,checkGL,w,h,createCanvas,describe,ti
       previous.copy(p.feet)
     }
     if(timing)result.rows.push({...summarize(name,samples),samples})
+  }
+  if(env.WARM_RIG==='1'){
+    assert(warmDraws>0)
+    // A shared program must still receive two different finishes.
+    const iron=ren.properties.get(k.mats.iron),enamel=ren.properties.get(k.mats.metal)
+    assert(iron.currentProgram&&iron.currentProgram===enamel.currentProgram)
+    assert.equal(iron.uniforms.ironFinish.value,true)
+    assert.equal(enamel.uniforms.ironFinish.value,false)
+    console.log('Hand draws using precompiled programs',warmDraws)
   }
   if(timing)result.overall=summarize('all',result.rows.flatMap(r=>r.samples))
 }

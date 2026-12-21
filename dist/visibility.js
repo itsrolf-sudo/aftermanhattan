@@ -22,6 +22,29 @@ function sideOf(p,a,b,c){
   if(Math.abs(y)>.32*Math.max(ax,az))return 0
   return 7+(x<0?4:0)+(z<0?2:0)+(ax<az?1:0)
 }
+// A single material cell can include both sides of the street corner
+// or a full bank of rails. Give dense runs a second, much cheaper test
+// without changing the original LOD, caster membership or draw order.
+// Store the bounds in one flat table, not per-triangle objects.
+const stride=9
+function refine(c,points,table){
+  c.offset=table.length
+  const runs=c.runs
+  for(let j=0;j<runs.length;j+=2){
+    const indices=runs[j+1]
+    for(let first=0;first<indices.length;first+=96){
+      const end=Math.min(first+96,indices.length)
+      let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity
+      for(let t=first;t<end;t++){
+        const a=indices[t]*3,x=points[a],y=points[a+1],z=points[a+2]
+        x0=Math.min(x,x0);y0=Math.min(y,y0);z0=Math.min(z,z0)
+        x1=Math.max(x,x1);y1=Math.max(y,y1);z1=Math.max(z,z1)
+      }
+      table.push(x0,y0,z0,x1,y1,z1,j,first,end)
+    }
+  }
+  c.end=table.length
+}
 export function partition(mesh,b){
   if(mesh.geometry.index.count<180||mesh.material.transparent)return null
   const geometry=mesh.geometry,source=geometry.index,points=geometry.attributes.position.array
@@ -78,10 +101,10 @@ export function partition(mesh,b){
   if(cells.size===1&&source.count<400)return null
   const index=source.array, sorted=new index.constructor(index.length)
   let cursor=0
-  const groups=Array.from(cells.values())
+  const groups=Array.from(cells.values()),table=[]
   const bins=Array.from({length:SHIFT},()=>[]),twoSided=mesh.material.side!==T.FrontSide
   for(const c of groups){
-    const runs=[]
+    const initial=cursor,runs=[]
     let mask=0
     for(let j=0;j<c.spans.length;j+=2){
       const a=c.spans[j],e=c.spans[j+1]
@@ -100,6 +123,9 @@ export function partition(mesh,b){
       cursor+=bin.length;bin.length=0
     }
     c.spans=null;c.runs=runs;c.mask=mask
+    if(!c.simple&&mesh.material.isMeshStandardMaterial&&!mesh.material.alphaTest&&
+       !mesh.material.userData.flexibleCable&&c.x1-c.x0+c.y1-c.y0+c.z1-c.z0>1.05&&
+       cursor-initial>=96)refine(c,points,table)
     if(c.simple){
       c.simple=new index.constructor(c.simple)
       c.coarse=false
@@ -115,7 +141,7 @@ export function partition(mesh,b){
   const bounds=geometry.boundingBox
   const center=room?(bounds.min.z+bounds.max.z)*.5:0
   const bay=room?center< -40?-56:center< -12?-18:-6:0
-  return {mesh,groups,bay}
+  return {mesh,groups,bay,table:new Float32Array(table),passes:new Uint8Array(table.length/stride)}
 }
 
 // The rear wall begins at 20.71 m. Foundations, ceilings and party walls
@@ -465,6 +491,26 @@ export function visibility(k,camera){
   }
   let hadShadows=false,aspect=0,angle=0,detail=-1,height=0
   const buckets=[[],[],[],[]]
+  const clip={x0:0,y0:0,z0:0,x1:0,y1:0,z1:0,mask:0}
+  function refineView(c,state,batch,eye){
+    const {table,passes}=batch
+    let changed=false
+    for(let i=c.offset;i<c.end;i+=stride){
+      const flag=c.runs[table[i+6]]
+      const a=state&flag,b=state&(flag<<SHIFT)
+      let bits=0
+      if(a||b){
+        clip.mask=flag
+        clip.x0=table[i];clip.y0=table[i+1];clip.z0=table[i+2]
+        clip.x1=table[i+3];clip.y1=table[i+4];clip.z1=table[i+5]
+        if(a&&inView(frustum,clip,false)&&faces(clip,eye,eye.y))bits=1
+        if(b&&inView(mirror,clip,true)&&faces(clip,eye,-eye.y))bits|=2
+      }
+      const slot=i/stride
+      if(passes[slot]!==bits){passes[slot]=bits;changed=true}
+    }
+    return changed
+  }
   return function select(shadows,q,changedRooms=false){
     const eye=camera.position
     if(!changedRooms&&!shadows&&!hadShadows&&detail===q&&height===k.viewportHeight&&aspect===camera.aspect&&Math.abs(angle-camera.fov)<zoom&&prev.distanceToSquared(eye)<travel*travel&&Math.abs(camera.quaternion.dot(rotation))>turnCos)return
@@ -535,7 +581,13 @@ export function visibility(k,camera){
         mesh.visible=false
         continue
       }
-      let changed=false
+      // A narrow view often clips a single facade into many pieces.
+      // On wider screens the extra index churn costs more than it saves.
+      // Track orientation per batch so a hidden room also repacks when
+      // it next becomes visible after the phone has rotated.
+      const narrow=aspect<1&&batch.table?.length>0
+      let changed=batch.narrow!==narrow
+      batch.narrow=narrow
       for(const c of groups){
         const d=(eye.x-c.x)**2+(eye.z-c.z)**2+(eye.y-c.y)**2
         let state=0
@@ -569,6 +621,7 @@ export function visibility(k,camera){
           const coarse=d>lod*lod
           if(c.coarse!==coarse){c.coarse=coarse;changed=true}
         }
+        if(narrow&&c.end&&state&&refineView(c,state,batch,eye))changed=true
         // The last, shadow-only interval is never part of a colour draw.
         // Keep it resident after the shadow pass until the visible ranges
         // actually change. Avoid a second full index upload on the next frame.
@@ -585,20 +638,34 @@ export function visibility(k,camera){
         if(!shadows)c.state&=~SHADOW
         const a=c.state&MASK,b=(c.state>>SHIFT)&MASK
         if(c.coarse){
-          if(a||b||(c.state&SHADOW))buckets[a?(b?1:0):b?2:3].push(c.simple)
+          if(a||b||(c.state&SHADOW))buckets[a?(b?1:0):b?2:3].push(c.simple,0,c.simple.length)
           continue
         }
         const runs=c.runs
+        if(narrow&&c.end){
+          const {table,passes}=batch
+          for(let i=c.offset;i<c.end;i+=stride){
+            const mask=passes[i/stride]
+            if(!mask&&!(c.state&SHADOW))continue
+            const items=buckets[mask===1?0:mask===3?1:mask===2?2:3]
+            items.push(runs[table[i+6]+1],table[i+7],table[i+8])
+          }
+          continue
+        }
         for(let j=0;j<runs.length;j+=2){
           const bit=runs[j]
           const pass=(a&bit)?((b&bit)?1:0):((b&bit)?2:3)
-          if(pass<3||(c.state&SHADOW))buckets[pass].push(runs[j+1])
+          if(pass<3||(c.state&SHADOW))buckets[pass].push(runs[j+1],0,runs[j+1].length)
         }
       }
       let count=0
       for(let i=0;i<4;i++){
         const list=buckets[i]
-        for(let j=0;j<list.length;j++){index.array.set(list[j],count);count+=list[j].length}
+        for(let j=0;j<list.length;j+=3){
+          const source=list[j],start=list[j+1],end=list[j+2]
+          if(start===0&&source.length===end){index.array.set(source,count);count+=end}
+          else for(let t=start;t<end;t++)index.array[count++]=source[t]
+        }
         list.length=0
         if(i===0)batch.first=count
         if(i===1)batch.direct=count

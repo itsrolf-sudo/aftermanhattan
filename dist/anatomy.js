@@ -275,17 +275,21 @@ export function bindHand(geometry,material){
         // In the YZ plane each phalanx is tangent to the bar plus the
         // thickness of its pad. Flexion is limited independently at the
         // MCP, PIP and DIP. Light pressure displaces a mm of soft tissue.
-        const pad=f[6]*(j===0?.00047:j===1?.000416:.00039)-.0011*p
         let turn=0
-        if(p>0){
+        // Phone and button poses have authored joint angles. They never
+        // consume the cylindrical grip solver or its next knuckle.
+        if(phone)turn=phoneFlex[3*i+j]
+        else if(press)turn=j===0?1.07:j===1?1.52:1.1
+        else if(p>0){
+          const pad=f[6]*(j===0?.00047:j===1?.000416:.00039)-.0011*p
           // The next knuckle can be past the far edge of a thin handle.
           // Keep its tangent on the same turn as the proximal joint.
           const tangent=Math.atan2(z,-y)+(z<0?2*PI:0)-Math.asin(min(1,(radius+pad)/max(.001,Math.hypot(y,z))))
           turn=clamp(tangent-bent,.04,j===0?1.28:j===1?1.74:1.33)
-          if(phone)turn=phoneFlex[3*i+j]
-          if(press)turn=j===0?1.07:j===1?1.52:1.1
-          bent+=turn
-          y+=cos(bent)*L;z-=sin(bent)*L
+          if(j<2){
+            bent+=turn
+            y+=cos(bent)*L;z-=sin(bent)*L
+          }
         }
         const loose=j===1?flex*1.21:j===2?flex*.58:flex
         bones[id+j].rotation.set(-lerp(loose,turn,p),0,j?0:(1-p)*spread[i]*(swim?1.28:open?.22:.87),'ZXY')

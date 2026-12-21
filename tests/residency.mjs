@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict'
+import {registerHooks} from 'node:module'
+import * as T from '../dist/three.module.min.js'
+const three=new URL('../dist/three.module.min.js',import.meta.url).href
+registerHooks({resolve(name,context,next){return next(name==='three'?three:name,context)}})
+const {surfaceQueue,staticMaps}=await import('../dist/residency.js')
+
+const original=T.ImageLoader.prototype.load
+try{
+  for(const limit of [2,4]){
+    const files=[],list=[],failed=[]
+    let current=0,peak=0,finished=0,uploads=0,progress=0
+    const manager=new T.LoadingManager(()=>finished++,(_,n)=>progress=n,url=>failed.push(url))
+    manager.setURLModifier(url=>'test/'+url)
+    T.ImageLoader.prototype.load=function(url,ok,_,fail){
+      assert(url.startsWith('test/'))
+      peak=Math.max(peak,++current)
+      files.push(()=>{
+        current--
+        if(url==='test/3')fail()
+        else ok({width:1024,height:512,data:new Uint8Array(8)})
+      })
+    }
+    const renderer={initTexture(t){
+      assert.equal(t.format,T.RGFormat)
+      assert(t.image.data)
+      uploads++
+      t.onUpdate(t)
+    }}
+    const queue=surfaceQueue(renderer,limit,manager)
+    for(let i=0;i<19;i++){
+      const texture=queue.load(String(i))
+      texture.format=T.RGFormat
+      list.push(texture)
+    }
+    await Promise.resolve()
+    while(files.length){
+      assert.equal(finished,0)
+      files.pop()()
+    }
+    assert.equal(peak,limit)
+    assert.equal(progress,19)
+    assert.equal(finished,1)
+    assert.equal(uploads,18)
+    assert.deepEqual(failed,['3'])
+    assert(list.every((t,i)=>i===3||t.image.width===1024&&!t.image.data))
+  }
+}finally{T.ImageLoader.prototype.load=original}
+
+// Range alone does not imply disposal. A store with a silhouette is
+// evictable, while a hidden roof can reuse its original GPU buffer.
+const scene=new T.Scene(),partitions=[]
+for(const shop of [true,false]){
+  const group=new T.Group()
+  group.userData.range=30
+  if(shop)group.silhouette=new T.Group()
+  const mesh=new T.Mesh(new T.BoxGeometry())
+  mesh.geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(30000),3))
+  group.add(mesh)
+  scene.add(group)
+  partitions.push({mesh})
+}
+staticMaps({scene,partitions},{})
+for(const {mesh} of partitions){
+  const {position,normal}=mesh.geometry.attributes
+  normal.setUsage(T.DynamicDrawUsage)
+  position.onUploadCallback()
+  normal.onUploadCallback()
+  assert(normal.array)
+  assert.equal(!!position.array,!!mesh.parent.silhouette)
+}
+console.log('Surface queue bounds, errors, remapping, completion and resident buffer ownership passed.')

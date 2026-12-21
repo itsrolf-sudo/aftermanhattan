@@ -464,10 +464,24 @@ export function atmosphere(k,renderer,camera,sunRay){
     matSet.add(m)
     const rounded=!!a.geometry.attributes.rimSpan
     if(rounded)m.defines.TT_ARRIS=1
+    // Iron and enamel use the same packed channels, lighting and edge
+    // treatment. Switch only the finish with a per-material uniform so
+    // a railing and its rusted brackets can reuse one linked program.
+    const metalFinish=m.defines.OXIDE||m.defines.TT_ENAMEL
+    const oxide=!!m.defines.OXIDE
+    if(metalFinish){
+      m.defines={...m.defines,TT_METAL_FINISH:1}
+      delete m.defines.OXIDE
+      delete m.defines.TT_ENAMEL
+    }
     const original=m.onBeforeCompile, key=m.customProgramCacheKey()+(m===k.mats.leaf?'/rippling':'')+(m.alphaTest>0?"/translucent":"")
     m.customProgramCacheKey=()=>key
     m.onBeforeCompile=function(shader,r){
       original.call(this,shader,r)
+      if(metalFinish){
+        shader.uniforms.ironFinish={value:oxide}
+        shader.fragmentShader='uniform bool ironFinish;\n'+shader.fragmentShader
+      }
       if(m.flatSheet)bindFlat(shader,m.flatSheet)
       if(rounded){
         shader.vertexShader='attribute vec2 rimSpan; varying vec4 toEdge;\n'+shader.vertexShader.replace('#include <color_vertex>',`
@@ -569,7 +583,7 @@ export function atmosphere(k,renderer,camera,sunRay){
             metalnessFactor=mix(clamp(texelRoughness.b+(metalness-.24)*(1.-rust),.02,.84),.76,scuff);
             roughnessFactor=mix(roughnessFactor,.27,scuff);
           #endif
-          #if defined(TT_ENAMEL) || defined(OXIDE)
+          #ifdef TT_METAL_FINISH
             diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.47,.398,.315),.43*edgeWear);
             texelRoughness.b=mix(texelRoughness.b,.86,edgeWear);
             roughnessFactor=mix(roughnessFactor,.287,edgeWear);
@@ -604,14 +618,15 @@ export function atmosphere(k,renderer,camera,sunRay){
             diffuseColor.rgb*=1.+vec3(.074,.108,.142)*wear;
             roughnessFactor=clamp(roughnessFactor-.125*wear+.21*(1.-cavities),.23,1.);
           #endif
-          #ifdef TT_ENAMEL
-            metalnessFactor=texelRoughness.b;
-          #endif
-          #ifdef OXIDE
-            float oxide=nearWear*smoothstep(.29,.73,stain)*(1.-texelRoughness.b);
-            diffuseColor.rgb*=mix(vec3(1.),vec3(1.09,.74,.56),oxide);
-            metalnessFactor=.08+.76*texelRoughness.b;
-            roughnessFactor=mix(roughnessFactor,.89,oxide*.62);
+          #ifdef TT_METAL_FINISH
+            if(ironFinish){
+              float oxide=nearWear*smoothstep(.29,.73,stain)*(1.-texelRoughness.b);
+              diffuseColor.rgb*=mix(vec3(1.),vec3(1.09,.74,.56),oxide);
+              metalnessFactor=.08+.76*texelRoughness.b;
+              roughnessFactor=mix(roughnessFactor,.89,oxide*.62);
+            }else{
+              metalnessFactor=texelRoughness.b;
+            }
           #endif
           #ifdef TT_FABRIC
             roughnessFactor=max(.71,roughnessFactor);
@@ -944,5 +959,30 @@ export function atmosphere(k,renderer,camera,sunRay){
     }
     return true
   }
-  return {prepare,render,quality,resize}
+  // Three includes the output colour space in the program key. Warming
+  // against the canvas compiles sRGB variants that no world draw uses.
+  // Bind the existing linear scene target only during shader selection.
+  // No clear, scene draw or second copy of the skinned meshes is needed.
+  async function prepareInteractions(){
+    const rig=scene.getObjectByName('Ladder grip')
+    if(!rig)return
+    const actors=new T.Group()
+    actors.children.push(rig)
+    for(const door of k.doors)actors.children.push(door.root)
+    const previous=renderer.getRenderTarget()
+    let pending
+    try{
+      renderer.setRenderTarget(target)
+      pending=renderer.compileAsync(actors,camera,scene)
+    }finally{
+      renderer.setRenderTarget(previous)
+    }
+    await pending
+    const skin=rig.getObjectByName('Carpus and digits').material
+    renderer.initTexture(skin.map)
+    renderer.initTexture(skin.normalMap)
+    const phone=rig.getObjectByName('Lower East Side relay')
+    renderer.initTexture(phone.getObjectByName('Relay screen').material.uniforms.map.value)
+  }
+  return {prepare,render,quality,resize,prepareInteractions}
 }

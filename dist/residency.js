@@ -17,6 +17,49 @@ function releasePixels(texture){
   }
 }
 
+// Schedule the large street material library separately from the smaller
+// prop maps. Keep the manager's normal progress/error contract (including
+// offline URL remapping). Only admit another decoded plate after its
+// predecessor has been uploaded with its final wrap, format and mip setup.
+export function surfaceQueue(renderer,limit=3,manager=T.DefaultLoadingManager){
+  const queue=[],images=new T.ImageLoader(new T.LoadingManager())
+  let busy=0
+  function pump(){
+    while(busy<limit&&queue.length){
+      const {url,texture}=queue.shift()
+      busy++
+      function finish(error){
+        if(error)manager.itemError(url)
+        manager.itemEnd(url)
+        busy--
+        pump()
+      }
+      images.load(manager.resolveURL(url),image=>{
+        try{
+          texture.image=image
+          texture.needsUpdate=true
+          renderer.initTexture(texture)
+        }catch(error){
+          console.error(error)
+          finish(true)
+          return
+        }
+        finish(false)
+      },undefined,()=>finish(true))
+    }
+  }
+  return {load(url){
+    const texture=new T.Texture()
+    texture.onUpdate=releasePixels
+    manager.itemStart(url)
+    queue.push({url,texture})
+    // Allow the caller to finish configuring the material even if the
+    // browser can immediately return a cached image.
+    if(queue.length===1)queueMicrotask(pump)
+    return texture
+  }}
+}
+
 export function staticMaps(k,shared){
   const unique=new Set(),aliased=new Set(),sources=new Set()
   function record(t){
@@ -45,9 +88,11 @@ export function staticMaps(k,shared){
 
   // Only fixed, permanently resident batches. Visibility, parcel tests
   // and the light cache all use precomputed bounds and element runs.
+  // Distance-limited roof, shelter and submerged groups are hidden,
+  // never disposed. Only stores with a separate silhouette can evict.
   // Keep indices, mutable positions and every evictable room CPU-side.
   for(const {mesh} of k.partitions){
-    if(mesh.parent.silhouette||mesh.parent.userData.range!==Infinity)continue
+    if(mesh.parent.silhouette)continue
     for(const a of Object.values(mesh.geometry.attributes)){
       if(a.usage===T.StaticDrawUsage&&!a.isInterleavedBufferAttribute)a.onUpload(dropArray)
     }
@@ -57,7 +102,11 @@ export function staticMaps(k,shared){
 function dropArray(){
   // Pigeon perches bind to the suspension cables on the first tick.
   // Recheck usage after binding and before giving up the CPU buffer.
-  if(this.usage===T.StaticDrawUsage)this.array=null
+  if(this.usage!==T.StaticDrawUsage)return
+  const a=this.array
+  if(a&&a.byteLength>=65536&&a.byteLength===a.buffer.byteLength)
+    a.buffer.transferToFixedLength?.(0)
+  this.array=null
 }
 
 // Water consumes the opaque scene at order -90. Only once it has
