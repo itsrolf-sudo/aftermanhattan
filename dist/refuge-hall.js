@@ -50,6 +50,7 @@ function printing(k){
     c.font='italic 27px serif'
     ;['6am    Boil water, start bread','Noon   Roof crew eats first','5pm    Soup for twenty','             Save a bowl for Kit'].forEach((line,i)=>c.fillText(line,536,357+i*40))
     c.restore()
+    c.textAlign='center'
     const titles=['THE EAST RIVER','THE BOROUGHS','WILD HERBS','SEED SAVING','ORCHARD STREET','FIELD NOTES','THE NIGHT FERRY','TIDE TABLES']
     for(let i=0;i<8;i++){
       const x=256*(i%4),y=448+32*(i>>2)
@@ -206,10 +207,13 @@ export function refugeHall(k,r){
       const u=v.x/w,s=v.y/h,t=v.z/d
       const crease=sin(27*u+4*s-2*t)+.39*sin(34*t-24*s)
       const dent=tufts&&t>0?Math.exp(-178*((abs(u)-.25)**2+s*s)):0
-      const wear=.86+.22*s+.058*crease+.12*abs(u*2)**6-.51*dent
+      // Pull the leather toward the brass buttons. The compressed ribs
+      // are part of the same upholstered shell as the unworn sides.
+      const pull=tufts&&t>0?Math.exp(-24*((abs(u)-.25)**2+s*s))*cos((abs(u)-.25)*22+s*23):0
+      const wear=.82+.22*s+.058*crease+.15*abs(u*2)**6-.44*dent-.12*pull
       a.set([wear,wear*(1+.12*s),wear*(1+.17*s)],3*i)
       v.y+=h*s*(.145*cos(u*PI)*cos(t*PI)+.042*crease)
-      v.z+=d*t*(.166*cos(u*PI)*cos(s*PI)+.041*crease)-.032*dent
+      v.z+=d*t*(.166*cos(u*PI)*cos(s*PI)+.041*crease)-.032*dent-.011*pull
       p.setXYZ(i,v.x,v.y,v.z)
     }
     g.setAttribute('color',new T.BufferAttribute(a,3));g.computeVertexNormals()
@@ -270,14 +274,21 @@ export function refugeHall(k,r){
         cushion(.023,.711,-.021,.429,.448,.181,0xb49a7b,rug,-.25,-.21,.19)
         const wrap=new T.CatmullRomCurve3([[.823,-.47],[1.04,-.464],[1.085,-.347],[1.065,-.227],[.91,-.157],[.61,-.119],[.525,-.078],[.508,.11],[.5,.31],[.477,.435],[.363,.46],[.175,.472]].map(([y,z])=>new T.Vector3(0,y,z)))
         const blanket=new T.PlaneGeometry(1,1,20,26),b=blanket.attributes.position
+        const wool=new Float32Array(b.count*3)
         for(let j=0;j<b.count;j++){
           const u=b.getX(j)+.5,v=.5-b.getY(j)
           const {y,z}=wrap.getPointAt(v)
-          const fold=.013*sin(22*u+3*v)+.009*cos(37*u-5*v)
+          const fold=.017*sin(22*u+3*v)+.009*cos(37*u-5*v)
           b.setXYZ(j,.698+.606*(u-.5)+.072*sin(v*5),y+fold+.017*sin(3*u+v),z+fold*(.6+.4*v)+.007)
+          // Take a single strip of weave along the warp instead of
+          // stretching the whole floor design round the back cushion.
+          blanket.attributes.uv.setXY(j,.028+v*.944,.034+u*.405)
+          const pile=.87+fold*7-.24*Math.exp(-160*(v-.57)**2)
+          wool.set([pile,.92*pile,.85*pile],3*j)
         }
+        blanket.setAttribute('color',new T.BufferAttribute(wool,3))
         blanket.computeVertexNormals()
-        mesh(blanket,0,0,0,0xd6b698,rug)
+        mesh(blanket,0,0,0,0xffe4c7,rug)
         for(let i=0;i<=20;i++){
           const j=26*21+i,x=b.getX(j),y=b.getY(j),z=b.getZ(j)
           rod([x,y,z],[x+.004,y-.044+rand()*.022,z+.003],.003,ivory,'rope',3)
@@ -402,10 +413,24 @@ export function refugeHall(k,r){
         rod([-.989+s*.326,.049,.244],[-.989+s*.326,.686,.244],.018,cast,'metal')
         box(-.989,.076,s*.214,.677,.048,.081,cast,'metal')
       }
+      // Split salvage with a pale sawn face and an irregular dark rind.
+      // A single piece now includes the cut ends and peeled side.
       for(let j=0;j<15;j++){
         const x=-1.229+j%4*.158+.016*(j%2),y=.175+Math.floor(j/4)*.148,z=(rand()-.5)*.105
-        cyl(x,y,z,.079,.562,0x764a2b,'wood',8,H)
-        cyl(x,y,z+.282,.074,.004,0xd8af76,'timber',8,H)
+        const log=new T.CylinderGeometry(.079,.078,.562,8)
+        const {position:p,normal,uv}=log.attributes,rgb=new Float32Array(3*p.count)
+        for(let i=0;i<p.count;i++){
+          const X=p.getX(i),Z=p.getZ(i),end=abs(normal.getY(i))>.9
+          const cut=Math.min(.031+.009*sin(j*3),X),bark=.39+.086*sin(53*Z+j*3)
+          p.setX(i,cut)
+          const l=end?.86+.11*sin(100*X+73*Z+j):X>.028?.72:bark
+          rgb.set([l,l*(end?1:.81),l*(end?1:.74)],3*i)
+          uv.setXY(i,uv.getX(i)*.19+j*.14,uv.getY(i)*(end?.067:.24)+j*.23)
+        }
+        log.setAttribute('color',new T.BufferAttribute(rgb,3))
+        log.computeVertexNormals()
+        // Split along the rack, keeping full bark against the row below.
+        mesh(log,x,y,z,0xffd9a5,'wood',H,(j%2?PI:0)+.28*sin(j*3.7))
       }
       wall(-.99,.35,0,.72,.7,.676)
       k.light(.027,.773,.47,0xff8227,9,5.81)
@@ -453,7 +478,7 @@ export function refugeHall(k,r){
           const tint=jackets[Math.floor(rand()*jackets.length)]
           box(x+w/2,y+h/2,z-.101,w,h,.207,tint,'cloth')
           print(10+Math.floor((x+1)*97)%8,x+w/2,y+h*.553,z+.0015,h*.739,Math.min(.031,w*.86),H)
-          box(x+w/2,y+.029,z+.003,w,.005,.003,brass,'metal')
+          plane(x+w/2,y+.029,z+.0028,w-.002,.005,brass,'metal')
           x+=w+.004
         }
         for(let j=0;j<(y>.3?4:6);j++){
@@ -504,6 +529,10 @@ export function refugeHall(k,r){
         cyl(.102*s,.54,0,.017,.131,oak,'wood')
       }
       box(.102,.141,.018,.109,.152,.011,cast,'metal',-.211)
+      for(const s of both){
+        box(.102+.052*s,.143,.028,.005,.151,.023,cast,'metal',-.211)
+        cyl(.102*s,.48,0,.018,.009,brass,'metal',7)
+      }
       rod([-.102,.105,0],[-.054,.153,.012],.009,cast,'metal')
     })
   }

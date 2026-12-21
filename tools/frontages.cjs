@@ -336,6 +336,21 @@ function bake(style){
   const stain=noise(8,8,5),run=noise(150,11),chip=noise(80,80,4)
   const amount=[1,.87,.91,1.18,.58,.28,.43,1][style]
   const index=(x,y)=>(x&(W-1))+W*(y&(W-1))
+  // Run a leachate front down each column at bake resolution. Revisit
+  // the top rows so the stain crosses the vertical atlas wrap. A recess
+  // sheds runoff at its lip while the seams below a sill stay saturated.
+  const wash=new Float32Array(L)
+  for(let x=0;x<W;x++){
+    let flow=0
+    for(let y=-128;y<W;y++){
+      const p=index(x,y),q=index(x,y-2),drop=relief[q]-relief[p]
+      const runoff=clamp((drop-.37)*.8)*clamp(relief[q]*.59)
+      const catchment=Math.abs(relief[index(x-3,y-2)]-relief[index(x+3,y-2)])
+      flow=max(flow*.97,runoff*clamp(.32+run[q]+.56*catchment))
+      if(glass[p]||drop<-.53)flow*=.29
+      wash[p]=flow
+    }
+  }
   for(let y=0;y<W;y++)for(let x=0;x<W;x++){
     const p=y*W+x,rough=(r()-.5)*.24
     relief[p]+=amount*(.33*chip[p]+rough)*(1-glass[p])
@@ -357,16 +372,23 @@ function bake(style){
       const dirt=clamp((stain[p]+run[p]*.38+chip[p]*.14-.22)*2.86)
       const salt=clamp((stain[p]*-.81-chip[p]*.52-.31)*4)
       const iron=clamp((run[p]+chip[p]*.31+stain[p]*.23-.35)*5)
-      const drip=((j/S)%64>51||(j/S)%64<7)
       const wear=amount*(1-.82*a)
-      const oxide=iron*wear*(drip||style===2||style===3?1:.21)
+      const streak=wash[p]*wear
+      const oxide=iron*wear*(style===2||style===3?1:.16+.84*wash[p])
       const speck=(r()-.5)
-      const light=1-cavity*.053+wear*(chip[p]*.14+run[p]*.062+stain[p]*.13-.31*dirt)+speck*.09
-      const deposit=27*salt*wear+.8*speck+run[p]*7*a
-      red+=((c>>16)&255)*light+deposit+oxide*5
-      green+=((c>>8)&255)*light+deposit-oxide*19
-      blue+=(c&255)*light+deposit-oxide*33
-      mask+=a*(1-dirt*.47);z+=h
+      // Shadow the deep reveals using the angular height of surrounding
+      // masonry beyond the local relief filter. Preserve fine reflections
+      // in the uncovered portion above the grime at the sill.
+      const upper=clamp((relief[index(i,j-14)]-h)*.34)
+      const ledge=clamp((relief[index(i,j+10)]-h)*.42)
+      const dust=a*ledge*clamp(.68+chip[p]+run[p])
+      const shelter=1-cavity*.061-.126*upper-.062*ledge
+      const light=shelter*(1+wear*(chip[p]*.18+run[p]*.081+stain[p]*.22-.31*dirt)-.41*streak)+speck*.09
+      const deposit=shelter*(33*salt*wear+run[p]*11*a)+.8*speck
+      red+=((c>>16)&255)*light+deposit+oxide*5+dust*34
+      green+=((c>>8)&255)*light+deposit-oxide*18+dust*25
+      blue+=(c&255)*light+deposit-oxide*28+dust*15
+      mask+=a*(1-dirt*.47-.25*dust);z+=h
     }
     const t=pos*4,n=S*S
     const al=paint.data,no=normals.data
@@ -376,8 +398,8 @@ function bake(style){
   }
   const get=(x,y)=>height[(x&(N-1))+N*(y&(N-1))]
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-    const dx=(get(x-1,y)-get(x+1,y))*.54
-    const dy=(get(x,y+1)-get(x,y-1))*.54
+    const dx=(get(x-1,y)-get(x+1,y))*.68
+    const dy=(get(x,y+1)-get(x,y-1))*.68
     const scale=127.5/sqrt(1+dx*dx+dy*dy)
     const t=(y*N+x)*4
     normals.data[t]=127.5+dx*scale

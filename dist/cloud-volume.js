@@ -102,12 +102,12 @@ float cloudDensity(vec3 pos,float lod){
   q+=.094*(weatherCell.agr-.5);
   q.x+=.00194*pos.y+.047*anvil;
   vec4 n=shape(q);
-  float cap=.34+.38*ttGrowth+.48*(weatherCell.r-.48);
+  float cap=.397+.33*ttGrowth+.52*(weatherCell.r-.48);
   float base=.186+.089*(weatherCell.a-.5)-.083*ttCloud;
   float core=smoothstep(base,base+.083,h)*(1.-smoothstep(cap*.62,cap+.10,h));
   float sheet=smoothstep(.004,.097,h)*(1.-smoothstep(.105,.247,h));
   float total=.465*n.r+.214*n.g+.046*n.b+.043*n.a+.232*weatherCell.r;
-  float threshold=.678-.344*ttCloud+.029*(1.-ttGrowth);
+  float threshold=.652-.318*ttCloud+.019*(1.-ttGrowth);
   float top=total-threshold-.263*(1.-core);
   // The low marine sheet rolls under the convective base at another velocity.
   float shelf=-1.;

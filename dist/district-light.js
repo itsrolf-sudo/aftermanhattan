@@ -91,7 +91,7 @@ export const bounceGLSL=`
   // Sky enters the room along the street opening. Upward surfaces see
   // cool sky, sheltered surfaces receive more light from the bricks.
   vec3 tint=mix(vec3(1.,.908,.773),vec3(.815,.974,1.203),saturate(.42+shelter*.56+.31*nWorld.y));
-  irradiance*=ambientVisibility*skyView*tint*(1.-.29*mill);
+  irradiance*=ambientVisibility*skyView*tint*(1.-.45*mill);
   float bank=sign(worldPt.x);
   float canalFace=max(0.,-nWorld.x*bank);
   // The sun-facing return changes banks during the solar cycle. Project
@@ -121,13 +121,13 @@ export const bounceGLSL=`
     float viewEnd=max(0.,nWorld.z*sign(pane-worldPt.z)+.61*facingUp);
     float openness=(.18+viewSide)/(1.+.24*reveal*reveal)+(.16+viewEnd)/(1.+.17*front*front);
     float rooms=mill*(.24+.76*local);
-    vec3 panes=vec3(.65,.86,1.13)*(.63+.74*shelter)*openness;
+    vec3 panes=vec3(1.78,2.19,2.56)*(.68+1.14*shelter)*openness;
     if(worldPt.y<4.5&&worldPt.z<23.){
       vec3 uv=worldPt*vec3(2.12,3.7,.76);
       float lightBand=billow(uv+vec3(.12,.39,.09)*clockTime);
       panes+=vec3(.19,.35,.35)*abs(nWorld.z)*smoothstep(.57,.79,lightBand)*(1.-smoothstep(19.6,23.,worldPt.z));
     }
-    irradiance+=rooms*(panes+vec3(.18,.098,.065)*(.68+.32*facingUp));
+    irradiance+=rooms*(panes+vec3(.202,.101,.054)*(.68+.32*facingUp));
   }
   #ifdef USE_ALPHATEST
     float backLight=pow(max(dot(-viewDirWorld,sunRay),0.),3.);
@@ -174,7 +174,7 @@ export const practicalGLSL=`
   indirectPower*=1.-housePower.z*step(19.14,worldPt.z);
   vec3 warm=vec3(1.,.545,.245)*indirectPower*(1.52+1.34*wall);
   if(mill>.001){
-    warm*=1.17;
+    warm*=1.89;
     if(worldPt.y<5.43){
       // Warm reflected fill is confined to the commons even when the
       // nearest four direct light slots have moved on to another room.
@@ -184,6 +184,10 @@ export const practicalGLSL=`
       warm+=mill*(vec3(2.17,.63,.122)*fire+housePower.x*vec3(1.3,.685,.29)/(1.+.54*dot(galley,galley)));
     }
   }
+  #ifdef TT_GROUND
+    // Powered circuits stay independent of sky colour and cloud cover.
+    irradiance+=vec3(2.9,1.55,.71)*poolEnergy*cavities;
+  #endif
   irradiance+=warm*cavities*(.68+.32*local);
   sheen+=warm*spec*spec*(.024+.085*metalnessFactor);
 `

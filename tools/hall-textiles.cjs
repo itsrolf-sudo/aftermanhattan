@@ -35,11 +35,19 @@ function hide(){
     const crease=valleys((warm(u,v)+.13*nick)*13)*(.42+.4*oil)
     const pores=valleys((g+f*.28)*9)
     const crack=valleys((nick+f*.121)*14)
+    // Compression furrows start irregularly at the welt and flatten
+    // towards the middle of each panel. Pigment lifts on the ridges.
+    const along=(min(x,1-x)<min(y,1-y)?y:x)
+    const tension=along*19+d*6+weight*1.7+.1*oil+sin(24*along+d*7)
+    const bend=sin(tension*PI)
+    const envelope=exp(-10*abs(.058-d))*max(0,.66+.82*weight+oil)
+    const furrow=(valleys(bend*4.8)-.37*valleys((abs(bend)-.29)*5.1))*envelope
     const wear=exp(-7*d)*(.84+.37*sin(x*18+y*25))
-    const l=170+weight*68+oil*36+nick*15+f*12+wear*56-seam*48-crease*47-crack*24-pores*28
+    const scuff=max(0,oil*.6+nick+f*.5+wear*.44-.41)
+    const l=159+weight*80+oil*40+nick*15+f*12+wear*62-seam*54-crease*43-crack*24-pores*25-furrow*51+scuff*72
     const p=j*w+i
-    height[p]=-2.8*seam-2.3*crease-.39*pores-.77*crack+nick*.39+f*.26
-    surface.data.set([l+19,l*.94+wear*12,l*.87+wear*10,255],p*4)
+    height[p]=-3.5*seam-1.65*crease-.33*pores-.66*crack+nick*.32+f*.26-furrow*5.8-.9*scuff
+    surface.data.set([l+18,l*.96+wear*12+scuff*54,l*.91+wear*10+scuff*68,255],p*4)
   }
   c.putImageData(surface,0,0)
   for(let i=0;i<4;i++){
@@ -132,14 +140,18 @@ function carpet(){
   diamond(512,384,226)
   c.restore()
   const image=c.getImageData(0,0,w,h),src=image.data.slice(),f=field(6),stain=field(25),wear=field(122)
+  const weft=field(178)
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const X=x/w,Y=y/h,n=f(X,Y),dust=stain(X,Y),grain=wear(X,Y)
     const dx=round(n*4+dust*1.7+rand()-.5),dy=round(dust*3+grain*1.5+rand()-.5)
     const p=(min(h-1,max(0,y+dy))*w+min(w-1,max(0,x+dx)))*4
-    const loss=min(.83,max(.03,n*.37+dust*.49+.13+(grain+.34)*.26+rand()*.27-.16))
-    const falloff=1+.16*n+.09*dust-.16*(y%2)+.035*(x%3)+.23*(rand()-.5)+grain*.31
+    // A worn selvage and broken wool let the flax foundation show through.
+    const pile=weft(X*.33,Y*1.86)
+    const rubbed=exp(-min(x,w-x,y,h-y)*.026)
+    const loss=min(.81,max(.015,n*.42+dust*.51+.11+(grain+.34)*.29+rand()*.24-.14+rubbed*.21+pile*.37))
+    const falloff=.94+.19*n+.12*dust-.16*(y%2)+.035*(x%3)+.18*(rand()-.5)+grain*.29+pile*.34
     for(let a=0;a<3;a++){
-      const col=src[p+a]*(1-loss)+(173-a*28)*loss
+      const col=src[p+a]*(1-loss)+(161-a*29)*loss
       image.data[(y*w+x)*4+a]=col*falloff
     }
   }

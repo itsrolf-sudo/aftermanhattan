@@ -86,6 +86,18 @@ for(const l of k.lights){
   if(sx<1||sx>=X-1||sz<1||sz>=Z-1||sy<1||sy>=H-1)continue
   const center=sx+X*sz+N*sy
   for(const n of [0,-1,1,-X,X,-N,N])source[center+n]+=power*(n?.12:.28)
+  // Diffuse the downward lobe of shaded lamps before the 40 cm solve.
+  // Small lamps otherwise share a voxel with a solid tabletop, losing
+  // the bounce from their surrounds as soon as the direct light retires.
+  if(l.control==='lights'&&z>19){
+    const line=y>11.3&&y<11.6&&z>30&&x< -5
+    for(let u=-2;u<=2;u++)for(let v=-1;v<=1;v++){
+      const j=center+u+X*v
+      const f=power/(1+(line?.12:1.45)*u*u+1.3*v*v)
+      source[j]+=f*(line?.65:.18)
+      source[j-N]+=f*(line?.74:.07)
+    }
+  }
 }
 for(let i=0;i<k.halos.length;i+=6){
   const u=Math.floor((k.halos[i]+24)*scale),h=Math.floor(k.halos[i+1]*scale),v=Math.floor((k.halos[i+2]+102)*scale)

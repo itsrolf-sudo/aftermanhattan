@@ -36,6 +36,14 @@ The cyan marker indicates the object in reach. The prompt below it identifies th
 
 The interface is drawn with scaled SVG paths and CSS. The Performance preset reduces the panel effects, and the system reduced-motion preference disables transitions and freezes the opening view. The pause screen holds the last frame. There is no background blur or extra game render pass for the UI.
 
+## Lighting and materials on the Lower East Side
+
+At the dock, look up at the sash windows and awnings, then follow the left walkway to the bodega. The lettering, folds in the chip bags, drink labels and carton seams share a single print sheet. In Orchard House, compare the leather beside the stove with the canvas and paper at the workshop bench. Switch the main lights off to separate the window light from the pools of light under the fixtures.
+
+Static contact shading is calculated offline against the street and room geometry. At load time the game checks the mesh positions and folds four bits per vertex into the existing linear vertex colours. The apartment keeps its separate lightmaps. A 512 × 1024 texture holds the finer shadows under furniture on four Orchard House levels, three shop floors and the arrival pier. The shader weights the sky and fixture channels separately as the weather, sun and power change. The pier only uses contact shading. The renderer needs no additional views for this lighting.
+
+For paired frame timings, triangle counts, memory measurements and limitations, see the [district report](tests/courtyard.md).
+
 ## The carting route
 
 Start at **Dock** (1). Follow the left walkway past the bodega. Look for the red **Supply** cart, then the bike rack and an open bin, then the green **Essex** dumpster. Crouch by the tied papers to read the flood edition of the East Side Press. The bundle is lashed down. The single loose sheets, bags, bottles and cans can move in gusts or fall into the canal. Try the same walk in rain. The walkways behind the buildings, the opposite bank and the refuge landing have other loads.
@@ -317,6 +325,16 @@ The [interior profile](tests/interiors.md) reports paired traversal times, resou
 The optional Node test uses ANGLE with WebGL 2 and a canvas adapter. In a development checkout, run `npm install --no-save --package-lock=false esbuild@0.25.2 node-gles-webgl2@0.5.2 @napi-rs/canvas@0.1.100`. None of these test dependencies are needed to play.
 
 Use Node 24 or newer with the same optional dependencies to rebuild district assets. The shipped files are already baked.
+
+Run `node tools/frontages.cjs` to regenerate the shopfront plates. After editing the static geometry, rebuild the mesh and floor lighting with a C++17 compiler, then verify that the new mesh signatures match. The bake samples geometry, so material changes alone do not require a new bake. Keep the trace output outside the distribution directory.
+
+```sh
+work=$(mktemp -d)
+g++ -O3 -std=c++17 -pthread tools/courtyard.cpp -o "$work/trace"
+node tools/bake-courtyard.mjs "$work"
+node tools/bake-light.mjs
+node tests/courtyard.mjs
+```
 
 To recreate the new interior textures, run `node tools/bake-tile.cjs`, `node tools/hall-textiles.cjs`, `node tools/provisions.cjs` and `node tools/loft-art.cjs` from the repository root. After baking the lighting below, run `ROOM_ATLAS=dist/assets/room-returns.webp W=192 Q=2 node tests/renderer.cjs`. This renders seven six-face room captures with border padding for the roughness mip levels, with the previous reflection gain set to zero. Rebuild the atlas when the furniture layout changes.
 

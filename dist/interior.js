@@ -6,7 +6,7 @@ import {tiledFloor} from './ceramic.js'
 import { oakFloor, drape, household, houseWorks } from './residential.js'
 import { graffiti, posters, shopCanopy } from './stores.js'
 import { item, coolerRow, chips, stockShelf, impulse, price } from './goods.js'
-import { finishStore, coolerDoors, shelfRails, checkout, counter, livedIn, paperCup, carryoutDetails } from './shopwork.js'
+import { rolledEdge, finishStore, coolerDoors, shelfRails, checkout, counter, livedIn, paperCup, carryoutDetails } from './shopwork.js'
 
 const PI=Math.PI, W=0xffffff, frame=0x584536, cream=0xe4cfa8, brass=0xa48553, steel=0x998e7a, soot=0x302c26
 let prints, rects={}, glass, shade, cracks, tag, enamel
@@ -88,6 +88,7 @@ function makePrints(k){
        c.font=font;c.textAlign='center';c.fillStyle=col
        c.translate(w/2,h*v);c.scale(w*ww/c.measureText(line).width,h1*h/77); c.fillText(line,0,0);c.restore()
      }
+     if(['grill','coffee','front','atm','lotto'].includes(id))rolledEdge(c,w,h)
      if(id==='special')specials(c)
      if(id==='read'){
        // Letterpress front page dated a day before the evacuation.
@@ -598,7 +599,7 @@ function fridge(k,count,coffee=false){
      coolerRow(k,x,y+.0095,j,level,style)
    }
  }
- box(0,3.554,-.305,w+.06,.742,.72,0x4d3e31,'metal')
+ box(0,3.554,-.305,w+.06,.742,.72,0x706359,enamel)
  label(k,coffee?'coffee':'grill',w*.237,3.449,.058,w*.481,.442)
  for(let i of [-1,1]){
    box(w*.237,3.449+i*.227,.062,w*.481,.024,.027,0xb19872,'iron')
@@ -615,9 +616,14 @@ function fridge(k,count,coffee=false){
  plane(w*-.306,3.546,.126,w*.329,.321,W,cracks)
  label(k,'caution',-.165,3.361,.058,.185,.082,0,-.018)
  for(let s of [-1,1])k.cyl(w*-.306+s*w*.171,3.72,.071,.009,.012,steel,'metal',6,PI/2)
+ // Perforated stainless fascia. The divider tabs and the bottom
+ // skirting trap mineral deposits on the dry side of the cooler.
  for(let j=0;j<count;j++){
    const x=-w*.5+j*d
-   box(x+.029,2.163,.071,.022,1.783,.008,0x928372,enamel)
+   box(x+.017,1.147,.073,.029,.227,.012,0x907d68,'metal')
+   box(x+.366,1.254,.073,.676,.013,.014,0x8b7461,'metal')
+   box(x+.371,1.033,.068,.683,.026,.016,0x544135,'iron')
+   box(x+.029,2.163,.071,.022,1.783,.008,0xb4997b,enamel)
    // Lamp sits inside the insulated case, behind the beveled hinge edge.
    box(x+.057,2.18,-.037,.026,1.726,.035,0x56655e,'metal')
    box(x+.061,2.18,-.017,.011,1.708,.008,W,k.glow(0xb9e5dd,.93))
@@ -757,7 +763,14 @@ function register(k){
    }
  }
  box(0,1.993,-.387,2.962,.114,.918,0x968776,'metal')
- box(0,2.057,-.387,2.95,.017,.9,0x9c8b77,'concrete')
+ box(0,2.057,-.387,2.95,.017,.9,0xb8af9b,'concrete')
+ // Laminate edge on the customer side. Breaks between the three
+ // strips show through to a darker, swollen wood backing.
+ for(let j=0;j<3;j++){
+   const x=(j-1)*.979
+   box(x,2.043,.074,.976,.018,.01,j===1?0x957963:0xb69670,'iron')
+   box(x,1.956,.075,.971,.016,.014,0x69482e,'wood')
+ }
  // Cash drawer, till, receipt printer, terminal, cigarette packs
  box(.39,2.152,-.34,.445,.176,.428,0x3f3932,'metal')
  box(.39,2.309,-.328,.416,.177,.313,0x837461,'metal',-.154)
@@ -1009,8 +1022,8 @@ function kitchenLine(k){
  }
  washStation(k)
  griddle(k,x)
- box(x,2.491,-10.605,3.811,1.12,.036,0x978d76,'tile')
- box(x,3.272,-10.256,3.815,.387,.908,0x777365,'metal')
+ box(x,2.491,-10.605,3.811,1.12,.036,0xbeb396,'tile')
+ box(x,3.272,-10.256,3.815,.387,.908,0x686b66,'metal')
  box(x,3.387,-9.808,3.818,.068,.087,0x443e32,'iron')
  box(x,3.054,-9.796,3.799,.036,.077,0x9a8970,'metal')
  box(x,3.013,-9.899,2.387,.031,.068,W,k.glow(0xffefd8,2.6))

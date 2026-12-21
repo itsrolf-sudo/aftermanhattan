@@ -14,7 +14,7 @@ const paper='#e6d5ab',navy='#263937',oxide='#8a3527',ink='#272324'
 const signs=[
   ['ORCHARD  •  NIGHT SHIFT','BUNKS   01   +   02','Leave the lamp for the next watch.',navy],
   ['ORCHARD HOUSE   /   2','FIRST AID','Nurse on call at the dock',oxide],
-  ['C.  RAMOS   /   SINCE 1987','REPAIRS','Boats • pumps • small motors',navy],
+  ['C.  RAMOS   /   SINCE 1987','REPAIRS','Power / Pumps / HVAC / Comms','#232524'],
   ['ORCHARD STREET  •  4','LENDING LIBRARY','Bring a book, borrow a book.', '#493a30'],
   ['WARD C   /   LOCKER 2','CLEAN LINEN','Keep this shelf dry.', '#375755'],
   ['HOUSTON ST.  /  EAST','PIER   36','RETURN EMPTIES TO DEPOT', '#40312c'],
@@ -27,7 +27,19 @@ for(let i=0;i<8;i++){
   type(a,x+256,y+39,467,21,paper)
   type(b,x+256,y+93,463,54,paper,i===3?'bold serif':'bold sans-serif')
   type(d,x+256,y+119,462,19,paper,i<5?'italic serif':'bold monospace')
-  for(const a of [21,490])for(const b of [22,123])rect(x+a,y+b,5,5,ink)
+  // Worn enamel. An oxidised rim, rivet heads and traces of runoff
+  // appear where the original screws punctured the finish.
+  for(const a of [21,490])for(const b of [22,123]){
+    rect(x+a-2,y+b+2,6,b<100?18:11,'#8d381944')
+    for(const [r,q,s] of [[7,'#71371f',0],[5,ink,1],[3,'#a58c66',0],[1.5,paper,-1]]){
+      c.fillStyle=q;c.beginPath();c.arc(x+a,y+b+s,r,0,2*PI);c.fill()
+    }
+  }
+  for(let k=0;k<580;k++){
+    const px=roll()*510,py=roll()**4*61
+    const y0=roll()<.5?py:141-py
+    rect(x+px,y+y0,roll()*2+.25,roll()*2+.5,k%3?'#130e0ce0':'#a55525ad')
+  }
 }
 // Individually titled spines with raised headbands and gilt tooling.
 rect(0,576,1024,224,navy)
@@ -37,7 +49,11 @@ const tones=['#66352d','#393640','#284141','#6a6545','#874e2d','#2e322b','#a7804
   rect(x,576,32,224,tones[i%8])
   for(const n of [9,16,177,201,206])rect(x+3,576+n,26,1.5,paper)
   rect(x,576,3,224,'#0005');rect(x+28,576,3,224,'#0005')
-  c.save();c.translate(x+10,677);c.rotate(-H)
+  const ridge=c.createLinearGradient(x,0,x+32,0)
+  ridge.addColorStop(0,'#150e0ba6');ridge.addColorStop(.31,'#e8c89342')
+  ridge.addColorStop(.64,'#eedca502');ridge.addColorStop(1,'#120d09a6')
+  rect(x,576,32,224,ridge)
+  c.save();c.translate(x+20,677);c.rotate(-H)
   type(title,0,0,132,15,paper,'bold serif');c.restore()
   type(32-i,x+16,772,20,12,paper)
 })
@@ -103,6 +119,20 @@ function blocks(pts){
 }
 blocks([0,0,356,0,358,63,337,85,325,119,263,175,177,213,131,267,83,302,30,304,0,274])
 blocks([512,11,423,42,383,109,320,168,246,217,196,236,162,268,146,319,142,338,512,338])
+// Soundings along the shipping channel and period ferry landings.
+c.save();c.translate(151,224);c.rotate(-.55)
+for(let j=0;j<9;j++){
+  const u=j*22,v=j>6?-(j-6)*3:0
+  type(17+j%4,u,v+13,12,8,'#f4e7c8','italic serif')
+  path('#243739',2,u,v-18,u,v-7)
+  path('#243739',2,u+9,v+35,u+9,v+44)
+}
+c.restore()
+for(const [s,x,y,w] of [['E S S E X',197,61,74],['ORCHARD',166,112,78],['PIER 36',244,142,61],['BATTERY',66,246,72]]){
+  c.save();c.translate(x,y);c.rotate(-.54)
+  rect(-w*.5,-8,w,17,paper);outline(-w*.5,-8,w,17,ink,1)
+  type(s,0,4,w-5,11,ink,'bold serif');c.restore()
+}
 for(let i=0;i<4;i++)path(ink,2,130+i*49,172-i*30,184+i*50,263-i*33)
 path(oxide,3,10,263,216,90,314,84,406,117)
 for(let i=0;i<6;i++){
@@ -111,11 +141,26 @@ for(let i=0;i<6;i++){
 }
 for(let i=1;i<8;i++){rect(i*64,0,1,338,'#64462688');rect(i*64+1,0,2,338,'#fff3')}
 for(let i=1;i<=3;i++)rect(0,i*84,512,2,'#401a1244')
+for(let i=0;i<8;i++){
+  const shadow=c.createLinearGradient(i*64,0,i*64+64,0)
+  shadow.addColorStop(0,i%2?'#30161130':'#fffedb43')
+  shadow.addColorStop(1,i%2?'#fffedb43':'#30161130')
+  rect(i*64,0,64,338,shadow)
+}
 outline(8,8,496,322,ink,2)
 rect(14,14,180,56,paper);outline(17,17,174,50,ink)
 type('LOWER MANHATTAN',104,39,159,17,ink,'bold serif')
 type('COAST SURVEY    /    1934',104,57,166,11,oxide)
 type('BROOKLYN',402,277,170,17,ink,'bold serif')
+outline(16,304,120,18,ink)
+for(let k=0;k<10;k++)rect(20+k*11,309,11,8,k%2?ink:paper)
+for(let s of [.85,1,1.11]){
+  c.beginPath();c.arc(442,247,s*46,.45,6.47);c.strokeStyle='#7d3e2547';c.lineWidth=2;c.stroke()
+}
+c.save();c.translate(69,162);c.rotate(-.38)
+outline(-38,-12,76,24,oxide,2)
+type('SUPPLIES',0,5,67,14,oxide,'bold monospace')
+c.restore()
 c.restore()
 // An old skyline print and the latest watch list.
 rect(1024,338,512,166,paper)
@@ -154,12 +199,34 @@ for(let i=0;i<11;i++)for(let j=0;j<8;j++){
   lozenge(x,y,4,4)
   if(i!==10&&j!==7){lozenge(x+20,y+20,12,3);lozenge(x+20,y+20,9,6);lozenge(x+20,y+20,4,1)}
 }
+// Madder central medallion with four hooked, offset quarter motifs.
+for(let x of [116,396])for(let y of [119,279]){
+  for(const [r,col] of [[37,6],[34,4],[30,0],[22,2],[17,3],[10,1],[6,6]])lozenge(x,y,r,col)
+}
+for(const [r,col] of [[139,6],[134,3],[130,2],[123,0],[119,1],[115,0],[92,4],[88,6],[68,3],[65,6],[46,0],[39,3],[34,0],[21,6],[14,4],[9,1]])lozenge(256,198,r,col)
+for(let k=0;k<4;k++){
+  c.save();c.translate(256,198);c.rotate(k*H)
+  for(const [r,col] of [[14,4],[11,0],[6,3],[4,6]])lozenge(0,108,r,col)
+  for(let i=1;i<6;i++){
+    lozenge(i*18,108-i*18,9,6)
+    lozenge(i*18,108-i*18,6,i%2?4:3)
+    lozenge(i*18,108-i*18,3,0)
+  }
+  for(const [x,y] of [[0,55],[0,75],[19,55],[36,39],[56,18]]){
+    lozenge(x,y,7,3);lozenge(x,y,4,0)
+  }
+  c.restore()
+}
 for(let i=0;i<8;i++)outline(4+i*5,4+i*5,504-i*10,388-i*10,dyes[[2,1,3,2,2,2,3,6][i]],5)
 for(let i=0;i<2;i++){
   for(let x=22;x<499;x+=14)lozenge(x,22+352*i,6,x%4?1:4)
   for(let y=38;y<371;y+=14)lozenge(22+468*i,y,6,y%4?3:1)
 }
 for(let i=0;i<39000;i++)rect(roll()*511,roll()*395,roll()*7,1,roll()<.45?'#13090842':'#f5e2c624')
+for(let y=0;y<396;y++){
+  rect(0,y,512,1,y%3?'#381d1716':'#1b120e45')
+  for(let i=0;i<9;i++)rect(roll()*499,y,roll()*12+1,1,'#cfb0914a')
+}
 c.restore()
 for(let i=0;i<72000;i++)rect(roll()*1536,roll()*1024,1+roll()**3*4,roll()*3,roll()<.5?'#e9dbb634':'#29120f48')
 require('node:fs').writeFileSync(require('node:path').join(__dirname,'../dist/assets/loft-art.webp'),canvas.toBuffer('image/webp',89))

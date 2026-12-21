@@ -48,13 +48,21 @@ function patina(g,w,h,key) {
     stain.addColorStop(1,'#27120d00');g.fillStyle=stain;
     for(let q=0;q<6;q++)g.fillRect(x+r()*29,y-r()*10,2+r()*7,l*(.13+.86*r()));
   }
-  for(let i=0;i<70;i++){
-    const x=r()*w,y=(r()>.5?r():r()**3)*h,size=1+r()**3*17;
-    g.fillStyle=r()>.6?'#1b140d40':'#e6d6af56';
-    for(let j=0;j<16;j++)g.fillRect(x+size*r()*2,y+size*r(),r()*size*.63,r()*size*.43);
+  // Uneven peeling on the folds. Paired strokes leave a dark undercoat
+  // and a pale exposed edge. Keep the central wording comparatively clean.
+  const gate=h>w*.4;
+  for(let i=0;i<138;i++){
+    const wet=gate?i%3!==0:i%4===0;
+    const x=r()*w,y=h*(wet?1-r()**3*.58:r()**3),size=2+r()**3*21;
+    const length=gate?1.5:.8,paper=r()<.55?'#efdcb988':'#8a502667';
+    for(let j=0;j<12;j++){
+      const u=x+size*r()*length,v=y+size*r(),dx=1+size*r()*.34,dy=1+size*r()*.37;
+      g.fillStyle='#1c100c66';g.fillRect(u,v,dx,dy);
+      g.fillStyle=paper;g.fillRect(u,v+1.2,dx,dy*.75);
+    }
   }
-  for(let i=0;i<Math.round(w*h/49);i++){
-    g.fillStyle=i%2?'#27180f1c':'#efe7df23';g.fillRect(r()*w,r()*h,1+r()*2,r()*5);
+  for(let i=0;i<Math.round(w*h/130);i++){
+    g.fillStyle=i%2?'#27180f30':'#efe7df31';g.fillRect(r()*w,r()*h,1+r()*2,r()*5);
   }
   g.restore();
 }
@@ -263,10 +271,20 @@ function signFace(g,id,name,w){
       g.fillStyle=bg;g.fillRect(181,32,1174,125);
     }
     g.fillStyle='#ecd0a9';g.fillRect(0,188,w,3);g.fillRect(0,250,w,2);
-    line(g,sub,768,101,1255,59,ink,'bold');
-    line(g,name,770,224,id===1?882:1120,41,'#411710','900',undefined,5,'#48211c');
-    line(g,name,765,221,id===1?882:1120,41,ink);
-    for(let i of [116,1420])line(g,id===10?'179':'125',i,221,111,23,'#edcf9c','900','serif');
+    line(g,sub,768,101,1240,67,ink,'bold');
+    // The letters span the drop only. Keep the original street number at
+    // either return and a narrow hand-painted rule on either side of it.
+    const titleWidth=id===1?754:1040;
+    line(g,name,770,224,titleWidth,42,'#411710','900',undefined,3,'#48211c');
+    line(g,name,765,221,titleWidth,42,ink);
+    for(const i of [116,1420]){
+      line(g,id===10?'179':'125',i,221,97,22,'#edcf9c','900','serif');
+      g.fillStyle='#ebcf997d';
+      for(const y of [204,237])g.fillRect(i-56,y,112,1.8);
+      if(id===1){
+        line(g,i===116?'DELI':'GRILL',i===116?264:1272,222,127,17,'#edd8b7','bold');
+      }
+    }
     return;
   }
   if(id===0||id===14||id===12){
@@ -432,6 +450,25 @@ function dropArt(g,id){
 // Printed gutters follow the ribs of the frame. Corrosion runs down in small
 // groups from upholstery staples. The lower double-stitched edge catches dirt.
 function awningWear(g,w,id,r){
+  // The canvas is stretched over six struts. The shaded pocket under
+  // each seam widens as tension falls toward the turned-under binding.
+  const strain=seed(307+id*193);
+  for(let j=0;j<=5;j++){
+    const x=j*w/5,spread=31+strain()*32;
+    const fold=g.createLinearGradient(x-spread,0,x+spread,0);
+    fold.addColorStop(0,'#311a1400');fold.addColorStop(.36,'#2e201748');
+    fold.addColorStop(.5,'#f7e6c052');fold.addColorStop(.54,'#24150f63');
+    fold.addColorStop(1,'#25191700');
+    g.fillStyle=fold;g.fillRect(x-spread,0,spread*2,256);
+    for(let k=0;k<8;k++){
+      const start=x+(strain()-.5)*46,drift=strain()*28-14;
+      const reach=89+strain()*150,width=2+strain()*12;
+      g.beginPath();g.moveTo(start,0);
+      g.quadraticCurveTo(start+drift,reach*.62,start+drift*.8,reach);
+      g.lineTo(start+width,0);
+      g.fillStyle=k%2?'#f9ead028':'#38180935';g.fill();
+    }
+  }
   for(let j=0;j<11;j++){
     const x=1+j*(w-2)/10;
     g.fillStyle='#1e17154b';g.fillRect(x-2,0,3,256);
@@ -469,7 +506,7 @@ function awningWear(g,w,id,r){
   for(let j=0;j<139;j++){
     const x=r()*w,y=r()*228,h=r()*49+14;
     const grad=g.createRadialGradient(x,y,0,x,y,h);
-    grad.addColorStop(0,j%3?'#f3dbad26':'#32251d21');
+    grad.addColorStop(0,j%3?'#f3dbad32':'#32251d3a');
     grad.addColorStop(1,'#ccb79600');
     g.fillStyle=grad;g.fillRect(x-h,y-h,h*2,h*2);
   }
@@ -516,7 +553,8 @@ function lettering(k,cloth){
         if(cloth)dropArt(g,id);
         // Uneven seams, runoff stains and sun-faded patches.
         const exposure=g.createLinearGradient(0,0,0,256);
-        exposure.addColorStop(0,'#1c191786');exposure.addColorStop(.63,'#ffefcd21');exposure.addColorStop(1,'#2d201d3b');
+        exposure.addColorStop(0,'#170f0cb7');exposure.addColorStop(.22,'#31190d24');
+        exposure.addColorStop(.64,'#ffefcd13');exposure.addColorStop(1,'#2d201d52');
         g.fillStyle=exposure;g.fillRect(0,0,w,256);
         for(let a=0;a<96;a++){
           const x=r()*w;
@@ -788,11 +826,12 @@ function awning(k,b,id){
     for(let j=0;j<p.count;j++){
       const row=Math.floor(j/(n+1)), u=uv.getX(j),sag=Math.abs(Math.sin(u*PI*5)),fold=Math.sin(u*PI*53+id);
       const wave=Math.abs(Math.sin(25*u*PI))*(type===2||id===11?.062:.021)+.009*Math.sin(u*119+id);
-      const y=[top,top-rise*.466-sag*.086,head-sag*.015,head-fall*.6-sag*.024,head-fall-wave-sag*.033][row];
-      const depth=[.122,z*.47+.055-.021*sag,z,z+.019*fold,z+.028*fold-.03*sag][row];
+      const loose=sag*(.84+.29*Math.cos(u*18+id)+.18*Math.sin(u*41-id));
+      const y=[top,top-rise*.466-loose*.098,head-sag*.015,head-fall*.6-loose*.04,head-fall-wave-loose*.071][row];
+      const depth=[.122,z*.47+.055-.021*sag,z,z+.022*fold,z+.036*fold-.047*loose][row];
       p.setY(j,y);p.setZ(j,depth);
       uv.setY(j,[1,.69,.236,.097,0][row]);
-      const v=[.53,.89,1.12,.85,.75][row]+.066*fold-.062*sag;
+      const v=[.47,.93,1.13,.87,.73][row]+.118*fold-.091*loose;
       fabric.fill(v,3*j,3*j+3);
     }
     banner.setAttribute('color',new T.BufferAttribute(fabric,3));

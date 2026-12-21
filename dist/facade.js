@@ -45,7 +45,10 @@ function masonrySurface(k) {
  }
  const bytes=new Uint8Array(N*N*4),pack=a=>Math.min(255,Math.max(0,Math.round(a*255)));
  for(let i=0;i<N*N;i++){
-  bytes[4*i]=pack(.5+field[i]);bytes[4*i+1]=pack(.5+drip[i]);
+  // Fractured lime wash has a sharper transition than the underlying
+  // masonry tone. Retain broad dry patches between the vertical tracks.
+  const salt=field[i],seep=drip[i];
+  bytes[4*i]=pack(.45+1.19*salt+.09*seep);bytes[4*i+1]=pack(.48+seep*(1.13-.34*salt));
   bytes[4*i+2]=pack(.5+noise());bytes[4*i+3]=255;
  }
  const mask=new T.DataTexture(bytes,N,N,T.RGBAFormat);
@@ -147,10 +150,10 @@ function materials(k) {
     }
    }
    let gl=c.createLinearGradient(0,0,56,384);
-   gl.addColorStop(0,'#151519a0'); gl.addColorStop(.43,'#46444218');gl.addColorStop(1,'#130f1172');
+   gl.addColorStop(0,'#141214b8');gl.addColorStop(.37,'#36272216');gl.addColorStop(.68,'#ece1c40e');gl.addColorStop(1,'#190d0e8b');
    c.fillStyle=gl;c.fillRect(0,0,256,384);
    for(let j=0;j<6;j++){
-    c.fillStyle=pick(['#d8c89f0e','#d5e1f40b','#4a555d33']); c.fillRect(rand()*256,0,rand()*94,384);
+    c.fillStyle=pick(['#d8c89f0b','#ffe8c00d','#392f2922']); c.fillRect(rand()*256,0,rand()*94,384);
    }
    if(i===15||i===5){
     for(let j=0;j<11;j++){
@@ -165,7 +168,7 @@ function materials(k) {
     c.fillRect(rand()*255,rand()*384,rand()*3,rand()*.18+(rand()>.98?rand()*64:2));
    }
    let dark=c.createRadialGradient(124,212,82,128,210,207);
-   dark.addColorStop(0,'#110f0d00');dark.addColorStop(1,'#110f0daf');c.fillStyle=dark;c.fillRect(0,0,256,384);
+   dark.addColorStop(0,'#110f0d00');dark.addColorStop(1,'#110f0d98');c.fillStyle=dark;c.fillRect(0,0,256,384);
    c.restore();
   }
  },{roughness:.94});
@@ -198,10 +201,18 @@ function materials(k) {
   }
  },{roughness:.82,metalness:.32});
  streak=canvas(512,384,c=>{
+  // Damp patches follow the ends of the drip edge below the track.
+  // Use the original runoff sheet so this also reaches the service side.
+  for(let x of [119,388]){
+   const stain=c.createRadialGradient(x,3,6,x,3,88);
+   stain.addColorStop(0,'#34221374');stain.addColorStop(.55,'#42321928');
+   stain.addColorStop(1,'#42291600');c.fillStyle=stain;
+   c.fillRect(x-90,0,180,93);
+  }
   for(let i=0;i<1600;i++){
    const x=50+rand()*412,w=rand()*16,h=(1+rand()**4*310)*(.34+.66*Math.abs(x-256)/206);
    const g=c.createLinearGradient(x,0,x,h+28);
-   g.addColorStop(0,pick(['#23191528','#29261d31','#25180640','#bdb09d3d','#40331555']));
+   g.addColorStop(0,pick(['#23191538','#29261d51','#341e085b','#d3c7a954','#40331570']));
    g.addColorStop(1,'#201c1000'); c.fillStyle=g;
    c.fillRect(x,0,w,h+32);
   }
@@ -338,7 +349,11 @@ function elevation(k,b,tint,brick,du,dv,depth=.93,width=12,base=5){
   // the reverse plan, with pantry and hall on the other side.
   const inset=pick()*.048,u=s+.005+inset,v=s+.245-(.048-inset);
   const flip=pick()>.49,off=pick()*.025;
-  room.face([a,l,d],[A,l,d],[A,h,d],[a,h,d],flip?v:u,t+.004+off,flip?u:v,t+.222+off,[.59,.67,.88,.74]);
+  // Indirect light falls differently behind each window. A high ceiling
+  // leaves the lower wall near the sill brighter than the upper return.
+  const bounce=[.91,1.07,.68,1.32,.73,1.44,.97,1.24,.76,1.38][flat-6];
+  room.face([a,l,d],[A,l,d],[A,h,d],[a,h,d],flip?v:u,t+.004+off,flip?u:v,t+.222+off,
+    [.83*bounce,.96*bounce,.78*bounce,.58*bounce]);
   if(id<6){
    const x=(id%4)*.25,y=(3-(id>>2))*.25;
    const drop=Math.min(.93,Math.max(.119,slatDrops[id]+(pick()-.5)*.39));
@@ -366,7 +381,7 @@ function elevation(k,b,tint,brick,du,dv,depth=.93,width=12,base=5){
   for(const x of windows){
    const L=x-w/2-.106,R=x+w/2+.106;
    slab(a,L,y,l,.95,.91);
-   face.face([L,y,0],[R,y,0],[R,l,0],[L,l,0],du+L*m,dv+y*m,du+R*m,dv+l*m,[.94,.92,.43,.36]);
+   face.face([L,y,0],[R,y,0],[R,l,0],[L,l,0],du+L*m,dv+y*m,du+R*m,dv+l*m,[.95,.91,.32,.27]);
    a=R;
   }
   slab(a,half,y,l,.95,.91);
@@ -408,8 +423,12 @@ function drapes(k,a,A,l,h,r,simple){
    const z=(simple?-.406:-.471)+.046*wave;
    const points=[[x,l+.014+r()*.04+shift,z+.039],[x+side*w*t*(1-tie),l+(h-l)*.42,z-.02],[x,h,z]];
    if(p)for(let row=0;row<2;row++){
-    const [P,Q]=side<0?[p,points]:[points,p],f=j%2?.95:.43;
-    g.face(P[row],Q[row],Q[row+1],P[row+1],x,row*.74,x+w/n,(row+1)*.74,[f*.65,f,f*.94,f*.54]);
+    const [P,Q]=side<0?[p,points]:[points,p];
+    // Vary the transmission between stretched crests and gathered
+    // valleys. Darken both hems and track the textile at the tie.
+    const f=(1.02+.46*wave)*(.86+.38*t),bottom=row?1:.67,top=row?.46:1;
+    g.face(P[row],Q[row],Q[row+1],P[row+1],P[0][0],row*.74,Q[0][0],(row+1)*.74,
+      [f*.78*bottom,f*bottom,f*top,f*.78*top]);
    }
    p=points;
   }
@@ -489,7 +508,9 @@ function windowUnit(k,b,wall,x,l,h,w,frame,id,r,{mullion=false,boarded=false,air
  // Weathered timber and newer enamelled replacements share the same tracks.
  const patina=(id+Math.round(x)+b.i+16)%5;
  const painted=patina!==2;
- const color=new T.Color(frame).multiplyScalar(painted?1.46:1.92);
+ // Retain the shared base paint but separate replacement sashes from
+ // soot-blackened upper-floor joinery without another surface batch.
+ const color=new T.Color(frame).multiplyScalar(painted?[1.36,1.9,1,1.17,1.58][patina]:2.11);
  k.mesh(g.finish(),0,0,0,color,painted?'metal':'wood');
  if(id>=6&&id<12&&!boarded)drapes(k,a,A,l,h,r,!near);
  if(id>11&&!boarded&&!air&&r()<.72){
@@ -869,7 +890,7 @@ function lettering(k,b,index){
 }
 
 function brickTint([brick,hueBase]){
- return new T.Color(hueBase).multiply(brick==='brick2'?new T.Color(1.83,2.19,3.15):new T.Color(1,1.12,1.29));
+ return new T.Color(hueBase).multiply(brick==='brick2'?new T.Color(2.04,2.05,2.69):new T.Color(1.067,1.084,1.17));
 }
 
 function masonry(k,b,scheme){

@@ -236,7 +236,7 @@ export function docks(k) {
   // inset into each cell. Only the timber UVs and strip UVs interpolate.
   // Side faces carry negative U and retain metric end-grain coordinates.
   const boards=k.mats.wood.clone()
-  boards.defines={...k.mats.wood.defines,TT_POOL:1,TT_GRAIN:1}
+  boards.defines={...k.mats.wood.defines,TT_POOL:1,TT_GRAIN:1,TT_PIER:1,TT_GROUND:1}
   boards.wearMap=scuff
   boards.onBeforeCompile=shader=>{
     shader.uniforms.ttStrip={value:boards.wearMap}

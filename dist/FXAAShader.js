@@ -41,9 +41,9 @@ const FXAAShader = {
 
 		// Keep low-contrast wood pores, lettering and cloth intact. Long
 		// high-contrast edges still receive the complete directional solve.
-		float _ContrastThreshold = 0.046;
-		float _RelativeThreshold = 0.104;
-		float _SubpixelBlending = 0.648;
+		float _ContrastThreshold = 0.056;
+		float _RelativeThreshold = 0.139;
+		float _SubpixelBlending = 0.46;
 
 		vec4 Sample( sampler2D  tex2D, vec2 uv ) {
 
@@ -80,11 +80,6 @@ const FXAAShader = {
 			l.e = SampleLuminance( tex2D, texSize, uv,  1.0,  0.0 );
 			l.s = SampleLuminance( tex2D, texSize, uv,  0.0, -1.0 );
 			l.w = SampleLuminance( tex2D, texSize, uv, -1.0,  0.0 );
-
-			l.ne = SampleLuminance( tex2D, texSize, uv,  1.0,  1.0 );
-			l.nw = SampleLuminance( tex2D, texSize, uv, -1.0,  1.0 );
-			l.se = SampleLuminance( tex2D, texSize, uv,  1.0, -1.0 );
-			l.sw = SampleLuminance( tex2D, texSize, uv, -1.0, -1.0 );
 
 			l.highest = max( max( max( max( l.n, l.e ), l.s ), l.w ), l.m );
 			l.lowest = min( min( min( min( l.n, l.e ), l.s ), l.w ), l.m );
@@ -259,6 +254,11 @@ const FXAAShader = {
 
 			}
 
+			// Only resolved edges need the diagonal samples.
+			luminance.ne = SampleLuminance( tex2D, texSize, uv,  1.0,  1.0 );
+			luminance.nw = SampleLuminance( tex2D, texSize, uv, -1.0,  1.0 );
+			luminance.se = SampleLuminance( tex2D, texSize, uv,  1.0, -1.0 );
+			luminance.sw = SampleLuminance( tex2D, texSize, uv, -1.0, -1.0 );
 			float pixelBlend = DeterminePixelBlendFactor( luminance );
 			EdgeData edge = DetermineEdge( texSize, luminance );
 			float edgeBlend = DetermineEdgeBlendFactor( tex2D, texSize, luminance, edge, uv );
@@ -283,7 +283,10 @@ const FXAAShader = {
 			// Mild barrel projection in the existing resolve. No out-of-bounds
 			// samples, even on the outermost corner of a portrait viewport.
 			vec2 radial = vUv - 0.5;
-			vec2 lensUV = 0.5 + radial * (0.986 + 0.028 * dot(radial, radial));
+			// Keep the centre on the source pixel grid for labels, fine
+			// railings and wood grain. Roll into the lens at the margins.
+			float radius = dot(radial, radial);
+			vec2 lensUV = vUv - radial * (.023 * (.5-radius) * smoothstep(.07,.28,radius));
 			gl_FragColor = ApplyFXAA( tDiffuse, resolution.xy, lensUV );
 			
 		}`

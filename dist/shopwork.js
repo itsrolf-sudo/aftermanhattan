@@ -6,6 +6,38 @@ import {posters,graffiti} from './stores.js'
 const PI=Math.PI,W=0xffffff,iron=0x40372e,tin=0xb7a78e,wood=0x95704b,ivory=0xe1ccaa
 let seed=59271
 function r(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+
+// Oxidation travels down from fasteners. The lower rolled edge retains
+// water and blisters first. Print once into the existing sign plates.
+export function rolledEdge(c,w,h){
+ c.save()
+ const band=c.createLinearGradient(0,0,0,h)
+ for(const [t,col] of [[0,'#281309a0'],[.047,'#63331426'],[.22,'#ffe4b410'],
+                        [.67,'#34271806'],[.93,'#5629062c'],[1,'#281309bd']])band.addColorStop(t,col)
+ c.fillStyle=band;c.fillRect(0,0,w,h)
+ let seed=4319+17*w+113*h
+ const dot=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ const r=Math.min(w,h)*.014
+ for(const x of [r*2.6,w-r*2.6])for(const y of [r*2.6,h-r*2.6]){
+   for(let j=0;j<11;j++){
+     c.fillStyle=j%3?'#6e270f22':'#32261942'
+     c.fillRect(x+(dot()-.5)*2.8*r,y,r*.4,dot()**2*h*.53)
+   }
+   for(const [s,t,col] of [[1.48,.21,'#984721a5'],[1,0,'#251910'],[.74,-.25,'#b4a489']]){
+     c.fillStyle=col;c.beginPath();c.arc(x,y+t*r,r*s,0,2*PI);c.fill()
+   }
+   c.fillStyle='#312117';c.fillRect(x-.57*r,y-.39*r,r*1.09,r*.28)
+ }
+ for(let n=0;n<62;n++){
+   const x=w*dot(),y=n%4?h:0
+   for(let j=0;j<11;j++){
+     const a=x+r*(dot()-.5)*6,b=y+(n%4?-1:1)*r*(.4+dot()**3*5)
+     c.fillStyle=j%3?'#56301ebd':'#fad59198'
+     c.fillRect(a,b,r*dot()+.6,r*dot()+.6)
+   }
+ }
+ c.restore()
+}
 let print
 const cards={}
 const printHeight=2048
@@ -75,6 +107,17 @@ function surfaces(k){
      }
      text(m?'BROOKLYN    •    1958':'THE  LOWER  EAST  SIDE',left+69,y+191,10)
    }
+   // Age the print edges and scratch the silver emulsion behind the frames.
+   for(let i=0;i<2;i++){
+     c.save();c.translate(i*300,302);c.beginPath();c.rect(0,0,294,195);c.clip()
+     const sky=c.createLinearGradient(0,0,0,175)
+     sky.addColorStop(0,'#3f3a3a47');sky.addColorStop(.47,'#d3cbb429');sky.addColorStop(1,'#19141951')
+     c.fillStyle=sky;c.fillRect(0,0,294,175)
+     for(let j=0;j<18;j++){
+       c.fillStyle='#fce1b63d';c.fillRect((j*71+i*31)%294,j*83%131,.52,14+j%4*21)
+     }
+     c.restore()
+   }
    rect('valencia',0,510,277,102,'#cdad79')
    text('VALENCIA',14,556,46,'#98431f','bold',243)
    text('FRESH  •  FLORIDA',20,594,27,'#364532','bold',239)
@@ -116,6 +159,8 @@ function surfaces(k){
    for(let i=0;i<4700;i++){
      c.fillStyle=i%3?'#44332562':'#f9ecd249';c.fillRect(r()*1024,876+r()*147,.7+r()*4,1+15*r())
    }
+   c.save();c.translate(603,754);c.beginPath();c.rect(0,0,413,82);c.clip()
+   rolledEdge(c,413,82);c.restore()
    // Cabinet cards, scratch tickets, bakery sleeves and emergency notices
    // ride on the same print sheet as the wall signs, in the same draw.
    let serial=3549
@@ -485,11 +530,13 @@ export function coolerDoors(k,count){
      k.cyl(x-.353,2.19+s*.779,.093,.021,.106,tin,'metal')
      box(x,2.188+s*.584,-.589,.677,.033,.031,ivory,'metal')
    }
-   box(x,2.19,-.601,.669,1.815,.012,0xb0afa4,'metal')
+   // Powder coat is brightest under the chiller light. Mineral
+   // spotting accumulates on the bottom shelf and in the return.
+   box(x,2.19,-.601,.669,1.815,.012,0x979d96,'metal')
    // Vent bands at the back of each chiller bay.
    for(let n=0;n<6;n++){
      const y=1.395+n*.305
-     card(k,'coldback',x,y,-.591,.439,.098)
+     card(k,'coldback',x,y,-.591,.522,.104)
    }
    box(x,3.068,-.283,.594,.022,.06,W,k.glow(0xb9e5dd,.93))
    plane(x,2.188,.025,.649,1.783,W,k.glazing('cooler'))
@@ -871,6 +918,11 @@ export function counter(k,deli){
    box(x,1.693,-.101,.039,.072,.016,tin,'metal')
    box(x,y,-.097,.185,.093,.013,iron,'metal',tilt)
    card(k,'bakery'+i,x,y-.009*Math.sin(tilt),-.097+.009*Math.cos(tilt),.173,.082,0,0,tilt)
+ }
+ // The service channel is folded around the steel kick board.
+ for(let y of [1.161,1.589]){
+   box(0,y,.004,3.384,.009,.011,0x937e65,'metal')
+   box(0,y-.012,.002,3.384,.012,.009,0x342817,'iron')
  }
  const signHeight=deli?.4:.252
  box(0,1.382,-.002,1.41,signHeight+.018,.021,iron,'metal')

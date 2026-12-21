@@ -3,6 +3,8 @@ import {ceramic} from './ceramic.js'
 import {glazingBank} from './glazing.js'
 import {partition} from './visibility.js'
 import {roomSheets} from './flat-light.js'
+import {crevices} from './crevices.js'
+import {reliefKey} from './relief.js'
 const Y=new T.Vector3(0,1,0),white=0xffffff
 function sheet(w,h,paint) {
   const c=document.createElement('canvas')
@@ -407,6 +409,22 @@ export function createKit(scene){
     const b=batches.get(m);batches.delete(m)
     const g=new T.BufferGeometry()
     const len=3*b.vertices
+    // Static contact shading follows the mesh, independent of render
+    // resolution and view direction. Fold it into the linear pigments
+    // before compression, with no extra vertex attributes or GPU reads.
+    if(b.vertices>=16&&m.isMeshStandardMaterial&&!m.transparent&&!m.alphaTest){
+      const bake=crevices[reliefKey(b.p.subarray(0,len))]
+      if(bake?.length===4*Math.ceil(b.vertices/6)){
+        const bytes=atob(bake)
+        for(let i=0,j=0;i<b.vertices;i++,j+=3){
+          const d=((bytes.charCodeAt(i>>1)>>((i&1)*4))&15)/15
+          const occlusion=1-.61*d
+          b.c[j]*=occlusion
+          b.c[j+1]*=occlusion-.033*d
+          b.c[j+2]*=occlusion-.06*d
+        }
+      }
+    }
     g.setAttribute('position',new T.BufferAttribute(b.p.slice(0,len),3))
     if(!m.isMeshBasicMaterial)g.setAttribute('normal',new T.BufferAttribute(b.n.slice(0,len),3,true))
     // Store unit-square atlas coordinates losslessly at texel scale. Tiled

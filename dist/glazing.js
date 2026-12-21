@@ -6,7 +6,7 @@ import {roomProbe} from './room-light.js'
 // The four channels control surface deposits, reflectivity, optical thickness
 // (metres) and the fraction of unobstructed sky seen by each family of panes.
 const recipes={
-  sash:[.71,.97,.004,.93],shop:[.42,.82,.009,.85],aged:[1.1,1.03,.007,.87],
+  sash:[.73,.78,.004,.89],shop:[.59,.78,.009,.85],aged:[1.21,1.02,.007,.83],
   cooler:[.55,.49,.012,.11],pond:[.18,1.32,0,1]
 }
 const vertexShader=`

@@ -207,10 +207,16 @@ function materials(k) {
     c.strokeStyle='#e7d681';c.lineWidth=2.9;
     c.beginPath();c.moveTo(128,379);c.bezierCurveTo(128,270,153,160,121,9);c.stroke();
   },{roughness:.69,side:T.DoubleSide,alphaTest:.51});
-  const leafBlade=new T.PlaneGeometry(1,1,2,3), lp=leafBlade.attributes.position;
+  // Taper the silhouette from a single petiole to a pointed tip. The
+  // missing corners are transparent texels on every plant in the garden.
+  const leafBlade=new T.BufferGeometry(),lp=new T.BufferAttribute(new Float32Array(8*3),3);
+  const leafUV=new T.Float32BufferAttribute([.5,1,0,.72,.5,.72,1,.72,0,.36,.5,.36,1,.36,.5,0],2);
+  leafBlade.setAttribute('position',lp);
+  leafBlade.setAttribute('uv',leafUV);
+  leafBlade.setIndex([0,1,2,0,2,3,1,4,2,4,5,2,2,5,3,5,6,3,4,7,5,5,7,6]);
   for(let j=0;j<lp.count;j++){
-    let v=lp.getY(j)+.5,s=lp.getX(j);
-    lp.setXYZ(j,s*.51,v*.86,.244*Math.sin(pi*v)+Math.abs(s)*.13);
+    let v=leafUV.getY(j),s=leafUV.getX(j)-.5;
+    lp.setXYZ(j,s*.51+.096*v*v,v*.86,.244*Math.sin(pi*v)+Math.abs(s)*.13+s*(v-.52)*.31);
   }
   leafBlade.computeVertexNormals();
   // The cupped leaf shades itself along its stalk. Vertex tint also
@@ -225,11 +231,22 @@ function materials(k) {
   const blush=new Float32Array(tp.count*3);
   for(let j=0;j<tp.count;j++){
     const x=tp.getX(j),y=tp.getY(j),z=tp.getZ(j);
-    const r=1+.065*Math.sin(6*Math.atan2(x,z))*y*y,d=.8+.19*y;
-    tp.setXYZ(j,.058*r*x,.056*y*(1-.16*Math.pow(y,8)),.058*r*z);
-    blush.set([d,d*d,d*.9],j*3);
+    const lobe=Math.sin(5*Math.atan2(x,z)),r=1+.087*lobe*y*y;
+    const d=.73+.29*y+.08*lobe*(1-y*y);
+    tp.setXYZ(j,.058*r*x,.057*y*(1-.16*Math.pow(y,8)),.055*r*z);
+    // Colour breaks from green-gold at the stem to deep red at the base.
+    blush.set([d*(y>.98?.38:1),d*d*(y>.78?1.82:1),d*.82],j*3);
   }
   tomato.setAttribute('color',new T.BufferAttribute(blush,3));tomato.computeVertexNormals();
+  const calyx=new T.CircleGeometry(.032,10);
+  calyx.rotateX(-pi*.5);
+  const sep=calyx.attributes.position;
+  sep.setY(0,.057);
+  for(let j=1;j<sep.count;j++){
+    const t=j%2?1:.34;
+    sep.setXYZ(j,sep.getX(j)*t,.056-.007*t,sep.getZ(j)*t);
+  }
+  calyx.computeVertexNormals();
   // Whole repeats of U encode the attachment (loose hem, four corners,
   // ridge tent or tied curtain). This keeps the different cuts in one draw
   // and leaves the normal and diffuse UVs registered to each other.
@@ -338,6 +355,35 @@ function materials(k) {
       c.translate(512,0);c.rotate(pi/2);
     }
     c.restore();
+    // Cut panels are sewn with two parallel needle runs. Water gathers
+    // on the downhill side of the folded seam. Avoid a clean square grid.
+    c.save();c.setTransform(1,0,0,1,0,0);c.setLineDash([]);
+    for(const x of [168,342]){
+      const ridge=c.createLinearGradient(x-15,0,x+12,0);
+      ridge.addColorStop(0,'#41211200');ridge.addColorStop(.33,'#422e1a9c');
+      ridge.addColorStop(.38,'#fff9ca88');ridge.addColorStop(.62,'#be976059');
+      ridge.addColorStop(.68,'#50351cad');ridge.addColorStop(1,'#5a401d00');
+      c.fillStyle=ridge;c.fillRect(x-15,0,27,512);
+      for(let y=0;y<512;y+=3){
+        c.fillStyle=y%7?'#422c1bb6':'#fff3ba';
+        c.fillRect(x-3,y,1.1,1.8);c.fillRect(x+1,y+1,1,1.6);
+      }
+    }
+    // Eroded rings from old pools, with the heavy deposit on the rim.
+    for(let j=0;j<20;j++){
+      c.save();c.translate(50+420*f(),40+430*f());c.rotate(f());
+      c.scale(.7+f(),.25+f()*.43);
+      const r=15+f()*74,pool=c.createRadialGradient(0,0,0,0,0,r);
+      pool.addColorStop(0,'#60340b16');pool.addColorStop(.8,'#60340b1b');
+      pool.addColorStop(.93,'#3925125e');pool.addColorStop(1,'#4e301800');
+      c.fillStyle=pool;c.beginPath();
+      for(let n=0;n<43;n++){
+        const a=tau*n/43,d=r*(.91+.065*Math.sin(a*7)+.062*f());
+        c.lineTo(Math.cos(a)*d,Math.sin(a)*d)
+      }
+      c.closePath();c.fill();c.restore()
+    }
+    c.restore();
     weave.normalMap=k.mats.cloth.normalMap;
     weave.normalScale.set(.8,.8);
   }
@@ -373,7 +419,7 @@ function materials(k) {
     color:0xffc887,roughness:.19,metalness:.68,transparent:true,
     opacity:.44,depthWrite:false,emissive:0xff7824,emissiveIntensity:.95
   });
-  return {weave,pinned,solar,rug,grill,mark,leafBlade,garden,tomato,patina,litGlass}
+  return {weave,pinned,solar,rug,grill,mark,leafBlade,garden,tomato,calyx,patina,litGlass}
 
 }
 
@@ -574,8 +620,12 @@ export function rooftop(k,b) {
             const y=row===1?-H*(.17+runoff*.19):(1-row)*(H+damage)*.5;
             const x=(side<2?-1:1)*(plankWidth*.5-(bevel?0:.008));
             board.setXYZ(t,x,y,bevel?-.023:.022+damage*.26);
-            const seal=(row===2?.31+runoff*.23:row===0?.69+.18*runoff:.99)*(bevel?.43:1);
-            warp.set([seal*(row===2?.88:1),seal,seal*.94],3*t);
+            // Adjacent staves dry at different rates. The upper sapwood
+            // bleaches silver, while the persistently wet feet turn olive.
+            const salt=.5+.5*Math.cos(41*a-1.3*i);
+            const seal=(row===2?.24+runoff*.23:row===0?.82+.16*runoff:1.09)*(bevel?.41:1);
+            warp.set([seal*(row===2?.64+salt*.19:1),seal,
+              seal*(row===2?.68:row===0?1.17:.92+salt*.19)],3*t);
             woodUV.setXY(t,(j+q*.5)*plankWidth/1.4+x/2.8,
               y/2.8+Math.sin(15*a)*.27);
           }
@@ -641,16 +691,27 @@ export function rooftop(k,b) {
       const dye=localRandom(94289+i*5973+33*b.side);
       const g=new T.PlaneGeometry(w,d,nx,ny);
       const pos=g.attributes.position, colors=new Float32Array(pos.count*3), tone=new T.Color(tint);
-      const h=(u,v)=>2.96+rise*(v-.5)-.29*Math.sin(u*pi)-.25*Math.sin(v*pi)
-        +(.055*Math.sin(u*pi*8+v*.72)+.023*Math.sin(u*pi*19))*Math.sin(v*pi)
-        +(.027*Math.sin(43*v+u*4)+.062*Math.sin(24*(v-u)+i)*Math.cos(3*v)
-          -.072*Math.cos((u-.35)*10+v*3))*Math.sin(u*pi)*Math.sin(v*pi);
+      // The warp terminates on the two boltrope seams. Gather extra
+      // fabric towards each tied corner, keeping all perimeter ties fixed.
+      const h=(u,v)=>{
+        const edge=Math.sin(pi*u)*Math.sin(pi*v);
+        const x=Math.min(u,1-u),z=Math.min(v,1-v);
+        const gather=.118*Math.sin(41*(x-z)+i)*Math.exp(-5*(x*x+z*z));
+        return 2.96+rise*(v-.5)-.29*Math.sin(u*pi)-.25*Math.sin(v*pi)
+          +(.055*Math.sin(u*pi*8+v*.72)+.023*Math.sin(u*pi*19))*Math.sin(v*pi)
+          +(.027*Math.sin(43*v+u*4)+.062*Math.sin(24*(v-u)+i)*Math.cos(3*v)
+            -.072*Math.cos((u-.35)*10+v*3)+gather)*edge
+      };
       for(let y=0;y<=ny;y++)for(let x=0;x<=nx;x++){
         let u=x/nx,v=y/ny,id=y*(nx+1)+x;
         pos.setXYZ(id,w*(u-.5),h(u,v),d*(v-.5));
         let a=.85-.131*Math.sin(u*pi*19)+(id<272?r():dye())*.07;
         a*=.72+.24*Math.sin(pi*u)*Math.sin(pi*v)+.14*Math.cos(23*(v-u)+i)*Math.cos(10*u);
-        colors.set([tone.r*a,tone.g*a,tone.b*a],id*3);
+        const pocket=Math.sin(pi*u)*Math.sin(pi*v);
+        const runoff=Math.max(0,.64-Math.abs(v-.48)*3)*pocket;
+        const fade=.91+.126*Math.sin(15*v-17*u+.3*i)-.35*runoff;
+        colors.set([tone.r*a*fade,tone.g*a*fade*(1-.077*runoff),
+          tone.b*a*fade*(1-.18*runoff)],id*3);
       }
       g.computeVertexNormals();
       g.setAttribute('color',new T.BufferAttribute(colors,3));
@@ -751,7 +812,7 @@ export function rooftop(k,b) {
     function leaves(u,y,v,size,n) {
       for(let j=0;j<n;j++){
         let a=tau*j/n+r()*.7,s=size*(.62+r()*.59);
-        let c=pick([0x8db974,0xb9cb75,0xfcdfa3,0x86b381,0x9ebc7c,0xc2d8a3]);
+        let c=pick([0xa2bd7a,0xc4ce7f,0xe2c490,0x779566,0x9ebc7c,0xb9d8a3]);
         let bend=r(),twist=r();
         if(near&&food){
           const length=s*(i===0?1.34:1.03),angle=pi*.34+bend*1.02;
@@ -780,8 +841,10 @@ export function rooftop(k,b) {
         if(food&&t>2&&r()>.55){
           const color=pick([0xdc3510,0xfb521e,0xc7b341]);
           if(foreground||left&&i===0){
-            k.mesh(maps.tomato,u-.04,y-.052,v+.092,color,'plain',fine()*.31,fine()*tau);
-            rod([u-.04,y+.005,v+.092],[u,y,v],.005,0x67751c,'plain',4);
+            const turn=fine()*.31,spin=fine()*tau;
+            k.mesh(maps.tomato,u-.04,y-.052,v+.092,color,'plain',turn,spin);
+            k.mesh(maps.calyx,u-.04,y-.052,v+.092,0x60731f,'plain',turn,spin);
+            rod([u-.04,y+.004,v+.092+.055*Math.sin(turn)],[u,y,v],.005,0x67751c,'plain',4);
           }else ball(u-.04,y-.052,v+.092,.052,.047,.051,color,'plain',5);
           leaves(u-.04,y+.002,v+.092,.068,4);
         }
@@ -982,33 +1045,33 @@ export function rooftop(k,b) {
     const bevel=Math.min(.009,d*.13),bottom=.003;
     const cross=[[-d*.5,bottom,.22],[-d*.5,.079,.44],[-d*.5+bevel,.088,.78],
       [d*.5-bevel,.088,1],[d*.5,.078,.46],[d*.5,bottom,.22]];
-    for(const s of [-1,1]){
-      for(const [v,h,a] of cross){
-        const variation=.825+.116*Math.sin(id*7.32+z*13+x+s*.51);
-        const c=a*variation;
-        points.push(s*w*.5,h,v);
-        uv.push((v+.26*id+z*.62)/2.65,(s*w*.5+id*.13+x*.78)/2.65);
-        shade.push(c,c*(.98+.02*a),c*(.92+.08*a));
-      }
+    // Each strip has independent normals. Share both vertices on its
+    // diagonal, and share each set of six corners on the sawn ends.
+    function corner(s,j,end){
+      const [v,h,a]=cross[j];
+      const variation=.875+.124*Math.sin(id*7.32+z*13+x+s*.51);
+      const damp=.5+.5*Math.cos(1.7*id+2.3*z+x+s*1.68);
+      const c=a*variation*(end?.52+.19*damp:1-.17*damp);
+      points.push(s*w*.5,h,v);
+      if(end)uv.push(h+id*.11,v+x*.37);
+      else uv.push((v+.26*id+z*.62)/2.65,(s*w*.5+id*.13+x*.78)/2.65);
+      shade.push(c,c*(.977+.023*a),c*(.96+.11*a-.19*damp));
     }
     for(let j=0;j<6;j++){
-      const l=(j+1)%6;
-      index.push(j,l,l+6,j,l+6,j+6);
+      const l=(j+1)%6,b=4*j;
+      corner(-1,j,false);corner(-1,l,false);corner(1,l,false);corner(1,j,false);
+      index.push(b,b+1,b+2,b,b+2,b+3);
     }
-    index.push(0,2,1,0,3,2,0,4,3,0,5,4,6,7,8,6,8,9,6,9,10,6,10,11);
+    for(const s of [-1,1])for(let j=0;j<6;j++)corner(s,j,true);
+    index.push(24,26,25,24,27,26,24,28,27,24,29,28,
+      30,31,32,30,32,33,30,33,34,30,34,35);
     const g=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(points,3));
     g.setAttribute('color',new T.Float32BufferAttribute(shade,3));
     g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
     g.setIndex(index);
-    // Independent end faces keep the grain flat right up to the joist.
-    const flat=g.toNonIndexed();
-    for(let j=36;j<60;j++){
-      const p=flat.attributes.position;
-      flat.attributes.uv.setXY(j,p.getY(j)+id*.11,p.getZ(j)+x*.37)
-    }
-    flat.computeVertexNormals();
-    k.mesh(flat,x,0,z,tint,'wood');
+    g.computeVertexNormals();
+    k.mesh(g,x,0,z,tint,'wood');
   }
   function clothes(x,z,w){
     for(let a of [x,x+w]){
@@ -1261,12 +1324,28 @@ export function rooftop(k,b) {
       if(j===0)continue;
       const a=posts[j-1],b=edge(a);
       beam([a,-.066,b],[x,-.066,z],.152,.129,0xb29d8d,'wood');
-      rod([a,1.086,b],[x,1.086,z],.047,0xd5b091,'iron',12);
+      // Keep the survey profile under the birds. Lay the patina along
+      // the rail, with a fresh section of plating on each length.
+      const angle=Math.atan2(b-z,x-a),span=Math.hypot(x-a,z-b);
+      const guard=new T.CylinderGeometry(.047,.047,span,5,1,true);
+      const uv=guard.attributes.uv;
+      for(let t=0;t<uv.count;t++)uv.setXY(t,j*.19+uv.getY(t)*span/1.25,uv.getX(t)+.32*j);
+      delta.set(x-a,0,z-b).normalize();
+      rotation.setFromUnitVectors(axis,delta);
+      k.mesh(guard,(a+x)*.5,1.086,(b+z)*.5,j===2?0xc9dbea:0xffead2,maps.patina,rotation);
       line([a,.52,b],[x,.52,z],.076,.017,'rope',0xa9987a);
-      for(let u of [.042,.065,.091,.123]){
-        const m=a+u*(x-a),n=b+u*(z-b)
-        rod([m,1.086,n],[m+.02,1.086,n-.01],.054,0x96816a,'metal',10)
-      }
+      // A crimp under the handrail supports the low-voltage feeder.
+      // The bands and cable share an axis with the angled rail.
+      at(a,1.086,b,angle,()=>{
+        for(const m of [.092,span-.052]){
+          k.mesh(sleeve(.055,.041,12),m,0,0,0xd0a77a,'metal',0,0,pi/2);
+          box(m,-.058,0,.038,.042,.035,0x827260,'iron');
+          cyl(m,-.063,.022,.012,.014,zinc,'metal',6,pi/2);
+        }
+        line([0,-.07,0],[span,-.07,0],.107,.011,'iron',black);
+        for(const m of [.126,.143,.161,.179])
+          k.mesh(sleeve(.053,.016,10),m,0,0,0xb29076,'rope',0,0,pi/2+.074);
+      });
     }
     for(let x of [-5.79,.532]){
       const z=edge(x);
@@ -1321,15 +1400,34 @@ export function rooftop(k,b) {
       let layer=j<3?0:1;
       let u=x+(j-(layer?3.5:1))*.481;
       let v=z+r()*.053,h=.194+.187*layer;
-      const sack=new T.SphereGeometry(1,12,8),a=sack.attributes.position;
-      const shape=(x)=>Math.sign(x)*Math.pow(Math.abs(x),.62);
-      for(let j=0;j<a.count;j++){
-        let x=a.getX(j),y=a.getY(j),z=a.getZ(j);
-        a.setXYZ(j,.273*shape(x),.129*shape(y)+.026*Math.cos(z*7+x*6),.214*shape(z));
+      // Woven flood sacks. The fill spreads under load, thinning out
+      // towards the selvage and pinching flat at both sewn ends.
+      const sack=new T.BufferGeometry(),p=[],dye=[],uv=[],index=[];
+      const stations=[-1,-.93,-.73,-.29,.29,.73,.93,1];
+      const shape=t=>Math.sign(t)*Math.pow(Math.abs(t),.69);
+      for(let row=0;row<stations.length;row++){
+        const t=stations[row],fill=Math.sqrt(1-t**6);
+        for(let col=0;col<=16;col++){
+          const a=col*pi/8,s=Math.sin(a),q=Math.cos(a),seam=col%8===0;
+          const x=.252*t+.009*Math.cos(6*q+j)*t**4;
+          const z=shape(q)*(.137+.068*fill+(seam?.018:0));
+          const gather=Math.cos(t*12+q*8+j)*(.005+.018*t**4);
+          const y=shape(s)*fill*(layer?.117:.105)+gather+.009*q;
+          const light=(seam?.49:.77+.17*s+.07*Math.cos(13*t+7*q+j))*(.71+.29*fill);
+          p.push(x,Math.max(-.103,y),z);
+          dye.push(light,light*(.95+.05*s),light*(.89+.11*s));
+          uv.push(t*.45+.42*j,.123*j+col/8);
+          if(row&&col){
+            const n=row*17+col;
+            index.push(n-18,n-1,n,n-18,n,n-17);
+          }
+        }
       }
-      sack.computeVertexNormals();
-      k.mesh(sack,u,h,v,pick([0xbda27c,0xcebc93,0xb09875]),'cloth',.083*j,.05*Math.sin(j),.046*j);
-      rod([u-.253,h+.009,v-.168],[u-.223,h-.014,v+.167],.012,0xa18f68,'rope',5);
+      sack.setAttribute('position',new T.Float32BufferAttribute(p,3));
+      sack.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+      sack.setAttribute('color',new T.Float32BufferAttribute(dye,3));
+      sack.setIndex(index);sack.computeVertexNormals();
+      k.mesh(sack,u,h,v,pick([0xd6c5a1,0xd3c9b6,0xb6a48b]),'cloth',0,.044*Math.sin(j),0);
       shadow(u,.097,v,.746,.693,.74);
     }
     wall(x,.27,z,1.48,.418,.464);

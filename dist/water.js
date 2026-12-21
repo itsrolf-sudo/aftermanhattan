@@ -263,7 +263,7 @@ void main() {
   // Absorption through suspended sediment. Only the top of submerged
   // infrastructure stays visible when looking down from the quay.
   float sediment=clamp(.13*shore+.19*contact.b+.87*noise.b*noise.b,0.,1.);
-  vec3 water=mix(vec3(.0028,.028,.030),vec3(.031,.044,.013),sediment);
+  vec3 water=mix(vec3(.0024,.029,.022),vec3(.029,.045,.009),sediment);
   water*=(.42*fill+beam*vec3(.84,.96,1.23))*mix(1.,.19,shore);
   water+=vec3(.001,.005,.006)*fill*fogDepth;
   // The effective optical path shortens over the curb, the sloping
@@ -301,7 +301,7 @@ void main() {
   float nh=max(.0,dot(H,N));
   // Conserve glint energy as capillary facets fall below a pixel.
   float variance=.00029+.0016*unresolved+.00024*ttRain;
-  float glints=distribution(nh,variance)*.092+distribution(nh,.018)*.066;
+  float glints=distribution(nh,variance)*.114+distribution(nh,.018)*.037;
   // A sparse population of steeper capillary facets broadens the
   // glitter path downwind. Sample their slope separately from the
   // lower-frequency surface used for architectural reflections.

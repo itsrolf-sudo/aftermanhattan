@@ -122,7 +122,7 @@ float shafts(vec3 origin,vec3 dir,float dist,float jitter){
     float density=(.48+.86*mist+.67*grain)*humidity;
     density*=1.-.67*altitude;
     float enclosed=max(smoothstep(9.3,11.,abs(p.x)),smoothstep(18.9,20.8,p.z));
-    density+=inside*mix(29.,7.9,room)*(1.-smoothstep(2.1,6.+3.*room,sampleT))*enclosed;
+    density+=inside*mix(29.,12.6,room)*(1.-smoothstep(2.1,6.+3.*room,sampleT))*enclosed;
     lit+=ds*vis*(.013+.987*incident)*density/(1.+.011*sampleT);
   }
   float mu=max(dot(dir,sunRay),0.);
@@ -259,8 +259,8 @@ vec3 film(vec3 x){
   x=max(vec3(0.),x-.0021);
   // Preserve separation at the shoulder of the response curve. A small
   // toe carries the texture of damp iron and timber through deep shade.
-  vec3 f=(x*(2.31*x+.103))/(x*(2.303*x+.623)+.185);
-  f+=vec3(.00112,.00161,.00197)/(1.+18.*x);
+  vec3 f=(x*(2.39*x+.076))/(x*(2.383*x+.641)+.172);
+  f+=vec3(.00142,.00169,.00192)/(1.+18.*x);
   return clamp(f,0.,1.);
 }
 void main(){
@@ -284,7 +284,7 @@ void main(){
     c=mix(ttHorizon+ttFlash*vec3(.27,.32,.5),c,exp(-tau));
   }
   vec3 glow=texture2D(bright,vUv).rgb;
-  c+=glow*(.059+.063*ttRain);
+  c+=glow*(.041+.058*ttRain);
   if(immersion<=.044&&ttRain>.01&&depth<1.){
     // A thin veil of suspended spray, confined to exterior sight lines.
     float path=max(0.,min(length(ray)*z,144.)-2.4-inside*4.);
@@ -295,7 +295,7 @@ void main(){
   // As the eye adapts inside, let outdoor highlights roll off more slowly
   // than the shadows in the deep aisle.
   float hall=smoothstep(18.9,19.7,eyeMatrix[3].z);
-  c*=1.+inside*(1.72-.81*hall)*smoothstep(3.4,9.,z)/(1.+1.6*dot(c,vec3(.22,.68,.10)));
+  c*=1.+inside*(1.43-.49*hall)*smoothstep(3.4,9.,z)/(1.+1.6*dot(c,vec3(.22,.68,.10)));
   if(immersion>-.115)c=waterColour(c,ray,z,vec3(light.xy,immersion>.044?light.z:0.));
   if(wetLens<2.8&&immersion<.015){
     c=drain(c,7.,wetLens);
@@ -305,8 +305,8 @@ void main(){
   // Cool diffuse shade and a nearly neutral shoulder. Weight this with
   // the sky contribution so local lamp colours survive in the dark.
   float low=1.-smoothstep(.018,.23,luma);
-  c*=1.+vec3(-.051,.029,.104)*low*(.95-.21*inside);
-  c=mix(c,vec3(luma),.056+.137*smoothstep(.38,2.4,luma));
+  c*=1.+vec3(-.039,.027,.083)*low*(.93-.48*inside);
+  c=mix(c,vec3(luma),.026+.053*inside+.131*smoothstep(.38,2.4,luma));
   vec2 v=vUv-.5;
   c=film(c*(exposure*previousGain())*(1.-.43*dot(v,v)));
   c=pow(c,vec3(.452))+.0045*(hash-.5);
@@ -423,6 +423,11 @@ export function atmosphere(k,renderer,camera,sunRay){
   uniform.contactAtlas={value:contactField(k.walls)}
   uniform.ttProbes=lightField()
   uniform.ttRooms={value:new T.TextureLoader().load('assets/room-returns.webp')}
+  const receivers=new T.TextureLoader().load('assets/penumbra.webp')
+  receivers.generateMipmaps=false
+  receivers.minFilter=T.LinearFilter
+  uniform.ttGround={value:receivers}
+  for(const m of [k.mats.concrete,k.mats.wood,k.mats.tile])m.defines.TT_GROUND=1
   staticMaps(k,uniform)
   uniform.ttReturnGain=k.returnGain={value:1}
   uniform.housePower={value:new T.Vector3(1,1,0)}
@@ -436,9 +441,21 @@ export function atmosphere(k,renderer,camera,sunRay){
       '$1 if(dot(geometryNormal,directLight.direction)>0.&&openToKey){ $2 }')
     .replace('getDirectionalLightInfo( directionalLight, directLight );',
       'getDirectionalLightInfo( directionalLight, directLight ); directLight.color*=cloudShadow(worldPt);')
-    // The first RE_Direct in r172 is the point-light loop. A fixture on the
-    // other bank cannot contribute, so skip evaluating its BRDF entirely.
-    .replace('RE_Direct( directLight,','if(directLight.visible && dot(geometryNormal,directLight.direction)>0.) RE_Direct( directLight,')
+    // All four practicals have finite reach, quadratic decay and no
+    // shadow maps. Reject before normalization and evaluate Three's
+    // quartic cutoff in squared metres. Keep the same physical BRDF.
+    .replace(/getPointLightInfo\( pointLight,[\s\S]*?(RE_Direct\( directLight,[^;]+;)/,`{
+      vec3 delta=pointLight.position-geometryPosition;
+      float d2=dot(delta,delta);
+      float r2=pointLight.distance*pointLight.distance;
+      if(d2<r2&&dot(geometryNormal,delta)>0.){
+        float t=d2/r2;
+        directLight.direction=delta*inversesqrt(max(d2,1.e-10));
+        directLight.color=pointLight.color*(pow2(1.-t*t)/max(.01,d2));
+        directLight.visible=true;
+        $1
+      }
+    }`)
   const flatDirect=direct.replace(/#if \( NUM_POINT_LIGHTS > 0 \)[\s\S]*?(?=#if \( NUM_SPOT_LIGHTS > 0 \))/,'')
   const matSet=new Set()
   scene.traverse(a=>{
@@ -511,7 +528,7 @@ export function atmosphere(k,renderer,camera,sunRay){
           if(abs(part-4.)<.5&&!gl_FrontFacing)normal=-normal;
         #endif
         vec3 nWorld=transpose(mat3(viewMatrix))*normal;
-        #if (defined(TT_FLAT) || defined(TT_WHARF)) && defined(STREET_PACK) && !defined(TT_PLASTER)
+        #if defined(STREET_PACK) && !defined(TT_PLASTER) && !defined(TT_MASONRY)
         // On interior trim the baked wear mask already follows the
         // moulding and weave. Derive its grain from the same texel.
         float stain=clamp(.62+.53*(texelRoughness.g-.54),.2,.9);
@@ -806,9 +823,9 @@ export function atmosphere(k,renderer,camera,sunRay){
     updateSkyLight()
     const {daylight,dusk,fog}=k.weather
     const key=uniform.ttKey.value,haze=uniform.ttHorizon.value
-    sun.intensity=11.67*(1-.978*overcast*overcast)*(1-.87*fog)
+    sun.intensity=12.24*(1-.978*overcast*overcast)*(1-.87*fog)
     sun.color.setRGB(key.x,key.y*.973,key.z*.926)
-    hemi.intensity=1.69+.112*overcast+flash*2.25
+    hemi.intensity=1.54+.236*overcast+flash*2.25
     hemi.color.setRGB(.665+.182*dusk,.797-.139*dusk,1.-.28*dusk)
     scene.fog.density=.00184*fog+.00076*storm
     scene.fog.color.setRGB(haze.x+.29*flash,haze.y+.32*flash,haze.z+.42*flash)

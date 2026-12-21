@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {shell,fitDoor} from './interior.js'
+import {rolledEdge} from './shopwork.js'
 import {item} from './goods.js'
 import {posters,graffiti} from './stores.js'
 
@@ -25,6 +26,7 @@ function letterpress(k,rand){
       c.save();c.translate(x,y);c.beginPath();c.rect(0,0,w,h);c.clip()
       fill(0,0,w,h,col)
       paint()
+      if(id==='sign'||id==='blade'||id==='band')rolledEdge(c,w,h)
       // Reclaimed portions of the tile sheet have their own grain seed.
       let seed=x+y
       const grain=x<1024&&y<1893&&y>=(x>=512?1349:1621)?
@@ -55,10 +57,21 @@ function letterpress(k,rand){
       ['BAKEHOUSE','Butter croissant','Cardamom bun','Pain au chocolat','Olive oil cake','Rye toast','Egg on brioche','Sesame bagel']]
     for(let i=0;i<3;i++)panel('menu'+i,512*i,344,512,641,'#222923',()=>{
       const [name,...list]=menus[i]
-      // Variegated chalk dust, brass pinlines and a blacked-out menu.
+      // Variegated chalk dust and brass pinlines around the menu.
       for(let n=0;n<12;n++)fill(17,49*n+Math.sin(18*n)*26,481,12+n*2,'#85775a0e')
       for(let p of [12,20]){
         c.lineWidth=p===12?2:1;c.strokeStyle='#9b8357';c.strokeRect(p,p,512-2*p,641-2*p)
+      }
+      // Incandescent picture lights fade the chalk directly under
+      // their centre. Ghosts of the old prices remain at the edge.
+      const wash=c.createRadialGradient(246,35,8,246,35,455)
+      wash.addColorStop(0,'#efd39c31');wash.addColorStop(1,'#0b0a091c')
+      fill(0,0,512,641,wash)
+      for(let j=0;j<7;j++){
+        c.save();c.translate(439,170+j*57);c.rotate(Math.sin(j*4+i)*.12)
+        text(['3.75','3','4.50','5','6','4.50','4'][j],0,0,57,28,'#edead81c','italic')
+        fill(-20,17,54,1,'#edead854')
+        c.restore()
       }
       text(name,256,72,416,61,salt)
       fill(35,125,442,2,'#b48d50')
@@ -88,10 +101,13 @@ function letterpress(k,rand){
     panel('slip',1024,985,256,364,'#f8ead1',()=>{
       text('MERCER  /  NYC',128,32,225,25,dye)
       text('03.21    07:42    #087',128,65,224,17,dye)
-      for(let i=0;i<9;i++){
-        fill(24,105+17*i,30+125*rand(),4,'#49463f')
-        fill(196,105+17*i,31,4,'#49463f')
-      }
+      fill(21,89,214,2,dye)
+      ;['1   OAT LATTE','1   RYE TOAST','1   ESPRESSO','     DISCOUNT','     CASH','     CHANGE','     ORDER 087','     COUNTER','     TAKE OUT'].forEach((line,i)=>{
+        // Consume the old dash-length sample as a tiny feed-wheel skew.
+        text(line,23+rand(),105+17*i,152,12,dye,'normal','left')
+        if(i<6)text(['6.00','4.00','3.00','−0.25','15.00','2.25'][i],232,105+17*i,47,12,dye,'normal','right')
+      })
+      fill(21,255,214,2,dye)
       text('TOTAL     $ 12.75',128,278,202,23,dye)
       for(let i=0;i<59;i++)fill(37+i*3,310,rand()*3,31,dye)
     })

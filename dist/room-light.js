@@ -3,6 +3,9 @@
 // Three's WebP textures use bottom-up UVs. The face order and 25% overscan
 // match tools/bake-rooms.cjs. No scene capture or readback at runtime.
 export const roomProbe=`
+#ifdef TT_GROUND
+uniform sampler2D ttGround;
+#endif
 uniform sampler2D ttRooms;
 uniform float ttReturnGain;
 vec3 roomReturn(vec3 p,vec3 ray,float rough,float power){
@@ -68,8 +71,8 @@ export const interiorFinish=`
         float damper=billow(worldPt*vec3(1.04,.1,1.47))+.23*stain+.08*grainNoise;
         float wet=smoothstep(.63,.81,damper+.084*path+.122*smoothstep(-15.,-10.,worldPt.x));
         wet*=1.-smoothstep(.67,.98,roughnessFactor);
-        polished=falloff*(.28+.69*wet+.12*path);
-        diffuseColor.rgb*=.82-.36*wet;
+        polished=falloff*(.39+.81*wet+.1*path);
+        diffuseColor.rgb*=.68-.26*wet;
         roughnessFactor=mix(roughnessFactor,.145,.83*wet);
       #endif
       #ifdef TT_POOL
@@ -84,9 +87,9 @@ export const interiorFinish=`
             ridges=smoothstep(.0006,.0024,min(cuts.x,cuts.y)+(grainNoise-.46)*.002);
             ridges=mix(1.,ridges,falloff);
           }
-          diffuseColor.rgb*=mix(.32,1.,ridges)*(ground?.69:.93)*(1.-.18*patchWet);
-          polished=falloff*(ground?.81:.57)*(.32+.9*patchWet)*ridges;
-          roughnessFactor=mix(roughnessFactor,ground?.16:.28,(.48+.44*patchWet)*ridges);
+          diffuseColor.rgb*=mix(.32,1.,ridges)*(ground?.49:.82)*(1.-.21*patchWet);
+          polished=falloff*(ground?.93:.71)*(.48+.84*patchWet)*ridges;
+          roughnessFactor=mix(roughnessFactor,ground?.16:.28,(.58+.4*patchWet)*ridges);
         }
       #endif
     }
@@ -94,6 +97,45 @@ export const interiorFinish=`
 `
 
 export const interiorSheen=`
+  #ifdef TT_GROUND
+    // Same receiver grid as tools/courtyard.cpp. The three channels
+    // separate contact, window access and filtered fixture irradiance.
+    float poolEnergy=0.;
+    float plane=-1.;
+    vec2 groundUV=vec2(0.);
+    #ifdef TT_TILE
+      if(abs(worldPt.y-1.)<.012){
+        plane=worldPt.x<0.?4.:(worldPt.z< -40.?6.:5.);
+        groundUV=vec2((abs(worldPt.x)-10.)/11.,.5+(worldPt.z+bay)/12.);
+      }
+    #elif defined(TT_PIER)
+      if(abs(worldPt.y-1.)<.036&&abs(worldPt.x+5.)<4.99&&abs(worldPt.z-3.)<4.99){
+        plane=7.;
+        groundUV=(worldPt.xz+vec2(10.,2.))*.1;
+      }
+    #else
+      if(inHouse){
+        float level=(worldPt.y-1.65)/3.95;
+        if(abs(level-round(level))<.0026){
+          plane=round(level);
+          groundUV=(worldPt.xz+vec2(8.5,-19.))/vec2(17.,13.);
+        }
+      }
+    #endif
+    if(plane>=0.&&facingUp>.42){
+      vec2 origin=vec2(mod(plane,2.),floor(.5*plane));
+      vec3 hit=textureLod(ttGround,(origin+clamp(groundUV,.002,.998))*vec2(.5,.25),0.).rgb;
+      float contactLight=1.-.78*hit.r;
+      mottled*=contactLight;
+      if(plane<7.){
+        poolEnergy=hit.b*hit.b*(inHouse?housePower.x:1.);
+        irradiance*=.62+.81*hit.g;
+        irradiance+=vec3(1.74,2.09,2.54)*hit.g*hit.g;
+        sheen+=vec3(.084,.04,.014)*poolEnergy*spec;
+      }
+      sheen*=contactLight;
+    }
+  #endif
   #ifdef TT_SILVER
     // The convex loss-prevention mirror sees the aisles, not the sky.
     if(inMarket&&worldPt.y>2.95&&worldPt.x< -16.&&worldPt.z> -1.8){

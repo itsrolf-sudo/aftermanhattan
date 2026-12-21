@@ -15,10 +15,10 @@ function printworks(k){
   const detail=[[1024,0,512,338],[1024,338,256,166],[1280,338,256,166],
     ...Array.from({length:8},(_,i)=>[1024+i%4*128,504+(i>>2)*62,128,62]),
     [1024,628,512,396]]
-  return function print(id,x,y,z,w,h,ry=0,rx=0,rz=0,tint=white){
+  return function print(id,x,y,z,w,h,ry=0,rx=0,rz=0,tint=white,surface){
     const [u,v,a,b]=id>=42?detail[id-42]:id<8?[(id%2)*512,(id>>1)*144,512,144]:id<10?[(id-8)*512,800,512,224]:[(id-10)*32,576,32,224]
-    const g=new T.PlaneGeometry(w,h),uv=g.attributes.uv
-    for(let j=0;j<4;j++)uv.setXY(j,(u+2+(a-4)*uv.getX(j))/1536,1-(v+2+(b-4)*(1-uv.getY(j)))/1024)
+    const g=surface||new T.PlaneGeometry(w,h),uv=g.attributes.uv
+    for(let j=0;j<uv.count;j++)uv.setXY(j,(u+2+(a-4)*uv.getX(j))/1536,1-(v+2+(b-4)*(1-uv.getY(j)))/1024)
     k.mesh(g,x,y,z,tint,map,rx,ry,rz)
   }
 }
@@ -54,9 +54,10 @@ export function refugeLoft(k,r){
       const sag=.016*(1-cos(a))*(1-v)+.025*v*sin(10*u)
       p.setXYZ(i,(u-.5)*w*(.8+v*.25)+.028*sin(4*v),-v*h-sag,
         (.047+.012*v)*sin(t)+.015*v*cos(9*v-t))
-      const s=(.79+.2*sin(t))*(u===0||u===1||v>.995?.66:1)
-      colors.set([s,s,s],i*3)
-      uv.setX(i,u*w/h)
+      const hem=u===0||u===1||v>.995
+      const s=(.79+.35*sin(t))*(hem?.56:1)*(.87+.13*sin(v*PI+.22))
+      colors.set([s,s*(hem?.75:.92),s*(hem?.48:.89)],i*3)
+      uv.setX(i,u*w/.47)
     }
     g.setAttribute('color',new T.BufferAttribute(colors,3))
     g.computeVertexNormals()
@@ -86,9 +87,12 @@ export function refugeLoft(k,r){
         // layers separated as the hanging edge turns the corner.
         const f=j<8?.034+.009*sin(u*16+j*.3):j===8?.031:j===9?.01:-.076
         p.setXYZ(i,x,h+f,z+(j>7?.038:.006))
-        uv.setXY(i,x*2,j*.174)
-        const s=(j===9||j===2||i%(nx+1)===1||i%(nx+1)===7)
-        rgb.set(s?[.115,.14,.15]:j===1||j===8?[.65,.112,.046]:[1,.81,.55],i*3)
+        // Run the border across the apron. Measure the return along
+        // the sheet rather than projecting it onto the mattress.
+        const warp=j<=7?.118*j:j===8?.884:j===9?.965:1.104
+        uv.setXY(i,warp/1.104,.05+u*.79)
+        const s=(.94+5*fold)*(j===9?.71:1)
+        rgb.set([s,s*.98,s*.86],i*3)
         continue
       }
       p.setXYZ(i,x,h,z)
@@ -98,7 +102,8 @@ export function refugeLoft(k,r){
     }
     g.setAttribute('color',new T.BufferAttribute(rgb,3))
     g.computeVertexNormals()
-    k.mesh(g,0,y,0,tint,'cloth')
+    if(throwRug)print(53,0,y,0,1,1,0,0,0,tint,g)
+    else k.mesh(g,0,y,0,tint,'cloth')
   }
   function cushion(x,y,z,w,h,d,tint){
     const g=new T.SphereGeometry(1,10,7)
@@ -160,7 +165,7 @@ export function refugeLoft(k,r){
         cushion(-.775,y+.244,-.01,.428,.165,.733,0xf4e6cf)
         const color=y<1?shade:choose([0xd7b288,0x818e93,0xb48d78]),phase=n()*9
         cover(y+.172,color,phase)
-        if(y<1||x<0)cover(y+.172,y<1?0xdca675:0xadb99b,phase,true)
+        if(y<1||x<0)cover(y+.172,y<1?0xffe7cf:0xc7deef,phase,true)
         box(0,y+.143,.452,2.009,.008,.007,mid,'cloth')
         box(.661,y-.053,.462,.209,.058,.009,bronze,'metal')
         print(45+Math.floor(phase*.87),.661,y-.053,.468,.193,.052)
@@ -664,8 +669,24 @@ export function refugeLoft(k,r){
     mat(5.916,-10.328,2.599,1.307,red)
     // The centre bench lines up with the motor schematic on the wall.
     table(4.533,-7.842,3.916,1.065,.85)
-    paper(3.614,.85,-7.975,9,.217)
-    paper(3.192,.85,-7.846,8,-.137)
+    // A heavily creased chart lies between the bench lamp, spare parts
+    // and thermos. Keep folded edges above the plank seams.
+    at(3.594,.85,-8.03,.068,()=>{
+      shadow(0,.002,0,1.42,.812,.46)
+      const sheet=new T.PlaneGeometry(1.122,.56,16,8)
+      const p=sheet.attributes.position,ink=new Float32Array(p.count*3)
+      for(let i=0;i<p.count;i++){
+        const j=i%17,t=Math.floor(i/17)
+        const lift=.007*(1+cos(PI*j/2))+.003*(1+cos(PI*t/2))
+        p.setZ(i,.001+lift+.019*Math.exp(-.85*(j+8-t)))
+        const shade=(j%4===2?.78:1)*(t%4===2?.86:1)
+        ink.set([shade,shade,shade],i*3)
+      }
+      sheet.setAttribute('color',new T.BufferAttribute(ink,3))
+      sheet.computeVertexNormals()
+      print(42,0,0,0,1,1,0,-H,0,white,sheet)
+    })
+    paper(3.025,.85,-7.526,8,-.137)
     lamp(2.812,.85,-8.035)
     trunk(5.81,-8.003,.85,.963,.58,.419,0x966433,5)
     roll(4.61,.85,-7.633,.7,0x94836d)
@@ -756,7 +777,7 @@ export function refugeLoft(k,r){
   function checkers(x,y,z){
     at(x,y,z,.083,()=>{
       box(0,.016,0,.588,.032,.588,0x915432,'wood')
-      for(let j=0;j<8;j++)for(let i=j%2;i<8;i+=2)box(.067*(i-3.5),.033,.067*(j-3.5),.067,.002,.067,ivory,'plain')
+      for(let j=0;j<8;j++)for(let i=j%2;i<8;i+=2)plane(.067*(i-3.5),.033,.067*(j-3.5),.067,.067,ivory,'plain',-H)
       for(const [i,j,s] of [[1,0],[2,1],[6,1],[3,2],[4,3],[1,4],[7,2],[0,7,1],[0,5,1],[6,7,1],[4,5,1],[5,6,1],[3,4,1],[1,6,1],[6,3,1]]){
         cyl(.067*(i-3.5),.04,.067*(j-3.5),.028,.016,s?black:red,'metal',9)
       }

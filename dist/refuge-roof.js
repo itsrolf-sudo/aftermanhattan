@@ -18,6 +18,18 @@ export function refugeRoof(k,r){
       ctx.fillStyle=ctx.strokeStyle=i===5?'#252324':'#eddcb4'
       ctx.strokeRect(7,7,498,74);ctx.fillRect(18,42,6,6);ctx.fillRect(488,42,6,6)
       ctx.font='bold 42px sans-serif';ctx.textAlign='center';ctx.fillText(name,256,60,435)
+      // Chipped rolled edges and a runoff line below each screw.
+      for(const x of [21,491]){
+        ctx.fillStyle='#613216a0';ctx.fillRect(x-2,44,4,36)
+        ctx.fillStyle='#2b1b13';ctx.beginPath();ctx.arc(x,44,7,0,2*pi);ctx.fill()
+        ctx.fillStyle='#b0a18b';ctx.beginPath();ctx.arc(x,43,5,0,2*pi);ctx.fill()
+        ctx.fillStyle='#49362a';ctx.fillRect(x-4,42,8,2)
+      }
+      for(let j=0;j<157;j++){
+        const x=(j*173+i*97)%512,y=(j*79+i*47)%14
+        ctx.fillStyle=j%3?'#a45b2ba6':'#cec4a094'
+        ctx.fillRect(x,j%2?y:87-y,1+j%8,1+j%4)
+      }
       ctx.restore()
     })
   })
@@ -425,11 +437,16 @@ export function refugeRoof(k,r){
       }
       const sail=new T.PlaneGeometry(a*2,b*2,35,22)
       sail.rotateX(-pi/2)
-      const v=sail.attributes.position
+      const v=sail.attributes.position,dye=new Float32Array(v.count*3)
       for(let i=0;i<v.count;i++){
         const x=v.getX(i),z=v.getZ(i),sag=(1-x*x/(a*a))
-        v.setY(i,2.983-sag*(.396-.118*z*z/(b*b)+.051*Math.sin(x*10+z)+.047*Math.cos(z*14+x*.35)))
+        const seam=Math.exp(-190*(Math.abs(x)-.84)**2)
+        const fold=Math.sin(x*10+z)+.84*Math.cos(z*14+x*.35)
+        const damp=.89-.15*fold-.23*seam-.18*(z/b)**6
+        v.setY(i,2.983-sag*(.396-.118*z*z/(b*b)+.051*fold-.047*seam))
+        dye.set([damp,damp*(.94-.11*seam),damp*.89],i*3)
       }
+      sail.setAttribute('color',new T.BufferAttribute(dye,3))
       sail.computeVertexNormals()
       const cloth=k.mats.cloth.clone(),gust={value:0},clock={value:0}
       cloth.side=T.DoubleSide
@@ -446,6 +463,26 @@ export function refugeRoof(k,r){
       k.lights.at(-1).control='lights'
       box(0,.022,0,5.27,.043,3.79,zinc,'timber')
       floor(0,.044,0,5.27,3.79,'wood')
+      // Sun-faded cushion covers with a compressed edge under the back
+      // rail. Keep a common footprint and sitting height for every seat.
+      function cover(x,y,z,w,h,d,color,angle=0){
+        const g=new T.BoxGeometry(w,h,d,4,3,3),p=g.attributes.position
+        const tone=new Float32Array(p.count*3),point=new T.Vector3(),core=new T.Vector3()
+        const r=.052,hi=new T.Vector3(w/2-r,h/2-r,d/2-r),lo=hi.clone().negate()
+        for(let j=0;j<p.count;j++){
+          point.fromBufferAttribute(p,j)
+          core.copy(point).clamp(lo,hi)
+          point.sub(core).normalize().multiplyScalar(r).add(core)
+          const u=point.x/w,t=point.y/h,k=point.z/d
+          const wear=.74+.23*t+.17*k+.11*Math.sin(u*17+3*x)
+          const pull=.032*Math.cos(u*pi)
+          p.setXYZ(j,point.x,point.y+t*pull*Math.cos(k*pi),point.z+k*pull*Math.cos(t*pi))
+          tone.set([wear,wear*(.98+.11*t),wear*(.92+.16*t)],j*3)
+        }
+        g.setAttribute('color',new T.BufferAttribute(tone,3))
+        g.computeVertexNormals()
+        mesh(g,x,y,z,color,'cloth',angle)
+      }
       for(const s of sides){
         at(1.989*s,0,0,-s*pi/2,()=>{
           wall(0,.44,0,2.27,.796,.734)
@@ -455,8 +492,8 @@ export function refugeRoof(k,r){
             box(t*.894,.6,-.28,.103,.87,.078,pine,'wood',-.096)
             box(t*1.076,.534,0,.114,.425,.663,pine,'wood')
             box(t*1.076,.775,0,.18,.062,.716,pine,'wood')
-            box(t*.5,.472,.025,.98,.169,.613,t<0?0xa99165:0x9a7d55,'cloth')
-            box(t*.5,.732,-.231,.98,.393,.188,0x967054,'cloth',-.12)
+            cover(t*.5,.472,.025,.98,.169,.613,t<0?0xa99165:0x9a7d55)
+            cover(t*.5,.732,-.231,.98,.393,.188,0x967054,-.12)
           }
           box(0,.342,0,2.225,.117,.716,pine,'wood')
           for(let i=0;i<3;i++)box(0,.589+i*.172,-.342,2.21,.154,.056,pine,'wood',-.072)
