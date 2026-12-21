@@ -1,0 +1,441 @@
+{
+  "baselineCommit": "5c462a24300e0f84334f3859d93315e94e1aced7",
+  "environment": "4 threads on ANGLE / Mesa llvmpipe, software rendering, Node 24. CPU wall time including gl.finish. Simulation at 60 Hz. No physical phone, desktop GPU, browser compositor or audio processing in timing.",
+  "procedure": "The five starts use 48 frames each after 10 warm-up frames, alternating the two builds in the same harness. Underwater is a separate 48-frame route after descending via C. Index 5 did not exist in version 19.",
+  "scope": "The paired run preceded the final underwater-only visibility refinements and replacement of the spray geometry. The underwater route includes those refinements. Results describe this run only.",
+  "before": {
+    "settings": {
+      "width": 576,
+      "height": 324,
+      "quality": 1,
+      "warmup": 10,
+      "frames": 48,
+      "hz": 60,
+      "which": "01234",
+      "views": [
+        [
+          -4.8,
+          1,
+          4,
+          0.183,
+          -0.016
+        ],
+        [
+          -8.395,
+          17.689,
+          10.64,
+          -0.297,
+          -0.17
+        ],
+        [
+          -13.045,
+          1,
+          -5.48,
+          -1.516,
+          -0.106
+        ],
+        [
+          11.973,
+          1,
+          -57.483,
+          -1.858,
+          -0.148
+        ],
+        [
+          -5.79,
+          1.65,
+          20.11,
+          3.86,
+          0.002
+        ]
+      ],
+      "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1)",
+      "lpThreads": "4",
+      "timer": "EXT_disjoint_timer_query_webgl2"
+    },
+    "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1)",
+    "weather": {
+      "name": "dynamic",
+      "rain": 0.39,
+      "storm": 0.46
+    },
+    "glChecks": 296,
+    "resources": {
+      "geometries": 467,
+      "textures": 146
+    },
+    "programs": 80,
+    "samplerPeak": 13,
+    "buildMs": 10176,
+    "assetsMs": 1807,
+    "overall": {
+      "name": "all",
+      "avgMs": 167.911,
+      "controlsMs": 0.252,
+      "submitMs": 164.056,
+      "finishMs": 3.855,
+      "processMs": 421.757,
+      "p95Ms": 323.178,
+      "maxMs": 625.633,
+      "calls": 207.892,
+      "triangles": 214643.042,
+      "passes": 7.313,
+      "simMeters": 5.224,
+      "elapsedMs": 166.376,
+      "validQueries": 240
+    },
+    "views": [
+      {
+        "name": "dock",
+        "avgMs": 247.633,
+        "controlsMs": 0.315,
+        "submitMs": 243.322,
+        "finishMs": 4.312,
+        "processMs": 557.444,
+        "p95Ms": 395.25,
+        "maxMs": 625.633,
+        "calls": 304.438,
+        "triangles": 295719.542,
+        "passes": 7.583,
+        "simMeters": 1.333,
+        "elapsedMs": 245.399,
+        "validQueries": 48
+      },
+      {
+        "name": "roof",
+        "avgMs": 200.981,
+        "controlsMs": 0.224,
+        "submitMs": 196.907,
+        "finishMs": 4.074,
+        "processMs": 551.738,
+        "p95Ms": 306.638,
+        "maxMs": 392.165,
+        "calls": 294.542,
+        "triangles": 372663.083,
+        "passes": 7.042,
+        "simMeters": 0.641,
+        "elapsedMs": 199.442,
+        "validQueries": 48
+      },
+      {
+        "name": "bodega",
+        "avgMs": 187.184,
+        "controlsMs": 0.217,
+        "submitMs": 182.943,
+        "finishMs": 4.241,
+        "processMs": 429.143,
+        "p95Ms": 288.76,
+        "maxMs": 338.959,
+        "calls": 252.625,
+        "triangles": 232946.229,
+        "passes": 7.521,
+        "simMeters": 0.584,
+        "elapsedMs": 185.891,
+        "validQueries": 48
+      },
+      {
+        "name": "cafe",
+        "avgMs": 83.712,
+        "controlsMs": 0.227,
+        "submitMs": 80.218,
+        "finishMs": 3.494,
+        "processMs": 241.312,
+        "p95Ms": 109.564,
+        "maxMs": 158.116,
+        "calls": 56.563,
+        "triangles": 48465.917,
+        "passes": 6.875,
+        "simMeters": 1.333,
+        "elapsedMs": 82.471,
+        "validQueries": 48
+      },
+      {
+        "name": "shelter",
+        "avgMs": 120.044,
+        "controlsMs": 0.276,
+        "submitMs": 116.889,
+        "finishMs": 3.156,
+        "processMs": 329.15,
+        "p95Ms": 150.288,
+        "maxMs": 381.595,
+        "calls": 131.292,
+        "triangles": 123420.438,
+        "passes": 7.542,
+        "simMeters": 1.333,
+        "elapsedMs": 118.678,
+        "validQueries": 48
+      }
+    ]
+  },
+  "after": {
+    "settings": {
+      "width": 576,
+      "height": 324,
+      "quality": 1,
+      "warmup": 10,
+      "frames": 48,
+      "hz": 60,
+      "which": "01234",
+      "views": [
+        [
+          -4.8,
+          1,
+          4,
+          0.183,
+          -0.016
+        ],
+        [
+          -8.395,
+          17.689,
+          10.64,
+          -0.297,
+          -0.17
+        ],
+        [
+          -13.045,
+          1,
+          -5.48,
+          -1.516,
+          -0.106
+        ],
+        [
+          11.973,
+          1,
+          -57.483,
+          -1.858,
+          -0.148
+        ],
+        [
+          -5.79,
+          1.65,
+          20.11,
+          3.86,
+          0.002
+        ]
+      ],
+      "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1)",
+      "lpThreads": "4",
+      "timer": "EXT_disjoint_timer_query_webgl2"
+    },
+    "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1)",
+    "weather": {
+      "name": "dynamic",
+      "rain": 0.39,
+      "storm": 0.46
+    },
+    "glChecks": 296,
+    "resources": {
+      "geometries": 467,
+      "textures": 147
+    },
+    "programs": 80,
+    "samplerPeak": 13,
+    "buildMs": 11027,
+    "assetsMs": 1996,
+    "overall": {
+      "name": "all",
+      "avgMs": 152.529,
+      "controlsMs": 0.239,
+      "submitMs": 148.967,
+      "finishMs": 3.563,
+      "processMs": 424.827,
+      "p95Ms": 252.625,
+      "maxMs": 399.322,
+      "calls": 207.375,
+      "triangles": 213796.575,
+      "passes": 7.313,
+      "simMeters": 5.224,
+      "elapsedMs": 151.082,
+      "validQueries": 240
+    },
+    "views": [
+      {
+        "name": "dock",
+        "avgMs": 185.674,
+        "controlsMs": 0.351,
+        "submitMs": 181.947,
+        "finishMs": 3.727,
+        "processMs": 525.496,
+        "p95Ms": 256.587,
+        "maxMs": 288.202,
+        "calls": 304.438,
+        "triangles": 294105.375,
+        "passes": 7.583,
+        "simMeters": 1.333,
+        "elapsedMs": 183.204,
+        "validQueries": 48
+      },
+      {
+        "name": "roof",
+        "avgMs": 178.179,
+        "controlsMs": 0.278,
+        "submitMs": 174.417,
+        "finishMs": 3.762,
+        "processMs": 571.913,
+        "p95Ms": 303.191,
+        "maxMs": 389.405,
+        "calls": 293.521,
+        "triangles": 370913.917,
+        "passes": 7.042,
+        "simMeters": 0.641,
+        "elapsedMs": 176.934,
+        "validQueries": 48
+      },
+      {
+        "name": "bodega",
+        "avgMs": 180.931,
+        "controlsMs": 0.208,
+        "submitMs": 177.031,
+        "finishMs": 3.899,
+        "processMs": 434.066,
+        "p95Ms": 245.047,
+        "maxMs": 350.771,
+        "calls": 252.625,
+        "triangles": 232099.104,
+        "passes": 7.521,
+        "simMeters": 0.584,
+        "elapsedMs": 179.55,
+        "validQueries": 48
+      },
+      {
+        "name": "cafe",
+        "avgMs": 85.521,
+        "controlsMs": 0.167,
+        "submitMs": 82.42,
+        "finishMs": 3.1,
+        "processMs": 243.745,
+        "p95Ms": 123.489,
+        "maxMs": 130.821,
+        "calls": 56,
+        "triangles": 48459.917,
+        "passes": 6.875,
+        "simMeters": 1.333,
+        "elapsedMs": 84.259,
+        "validQueries": 48
+      },
+      {
+        "name": "shelter",
+        "avgMs": 132.343,
+        "controlsMs": 0.192,
+        "submitMs": 129.017,
+        "finishMs": 3.326,
+        "processMs": 348.912,
+        "p95Ms": 172.56,
+        "maxMs": 399.322,
+        "calls": 130.292,
+        "triangles": 123404.563,
+        "passes": 7.542,
+        "simMeters": 1.333,
+        "elapsedMs": 131.463,
+        "validQueries": 48
+      }
+    ]
+  },
+  "underwater": {
+    "settings": {
+      "width": 576,
+      "height": 324,
+      "quality": 1,
+      "warmup": 10,
+      "frames": 48,
+      "hz": 60,
+      "which": "5",
+      "views": [
+        [
+          -4.8,
+          1,
+          4,
+          0.183,
+          -0.016
+        ],
+        [
+          -8.395,
+          17.689,
+          10.64,
+          -0.297,
+          -0.17
+        ],
+        [
+          -13.045,
+          1,
+          -5.48,
+          -1.516,
+          -0.106
+        ],
+        [
+          11.973,
+          1,
+          -57.483,
+          -1.858,
+          -0.148
+        ],
+        [
+          -5.79,
+          1.65,
+          20.11,
+          3.86,
+          0.002
+        ],
+        [
+          -2.15,
+          -1.27,
+          -3.85,
+          0.24,
+          -0.27
+        ]
+      ],
+      "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1)",
+      "lpThreads": "4",
+      "timer": "EXT_disjoint_timer_query_webgl2"
+    },
+    "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1)",
+    "weather": {
+      "name": "dynamic",
+      "rain": 0.39,
+      "storm": 0.46
+    },
+    "glChecks": 60,
+    "resources": {
+      "geometries": 403,
+      "textures": 128
+    },
+    "programs": 68,
+    "samplerPeak": 13,
+    "buildMs": 11821,
+    "assetsMs": 2032,
+    "overall": {
+      "name": "all",
+      "avgMs": 182.342,
+      "controlsMs": 0.189,
+      "submitMs": 180.025,
+      "finishMs": 2.317,
+      "processMs": 427.919,
+      "p95Ms": 313.455,
+      "maxMs": 381.64,
+      "calls": 229.563,
+      "triangles": 218387,
+      "passes": 6.917,
+      "simMeters": 1.125,
+      "elapsedMs": 180.524,
+      "validQueries": 48
+    },
+    "views": [
+      {
+        "name": "dive",
+        "avgMs": 182.342,
+        "controlsMs": 0.189,
+        "submitMs": 180.025,
+        "finishMs": 2.317,
+        "processMs": 427.919,
+        "p95Ms": 313.455,
+        "maxMs": 381.64,
+        "calls": 229.563,
+        "triangles": 218387,
+        "passes": 6.917,
+        "simMeters": 1.125,
+        "elapsedMs": 180.524,
+        "validQueries": 48
+      }
+    ]
+  }
+}

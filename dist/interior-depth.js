@@ -1,0 +1,89 @@
+import * as T from 'three'
+
+// Populate depth with large, solid surfaces before shading cloth, worn
+// metal and reflected room light. One position-only draw shares the main
+// depth attachment. No extra scene pass, colour target or proxy boxes.
+// Only include the original triangles from rigid, front-sided materials.
+export function interiorDepth(k,camera){
+  const positions=[],cells=[],apartments=k.sections.filter(s=>s.flat)
+  for(const b of k.partitions){
+    const mesh=b.mesh,m=mesh.material
+    const flat=!!mesh.parent.flat
+    // The plank shader only changes UVs and relief. Its actual outline,
+    // including the gaps between planks, is rigid. Omit the floating
+    // walkway, leaf and film animations and any replaceable index sets.
+    const street=mesh.parent.name==='Walks'||mesh.parent.name.startsWith('Tenements ')
+    if((!b.house&&!flat&&!street)||m.side!==T.FrontSide||m.transparent||m.alphaTest||!m.depthWrite||
+       !m.isMeshStandardMaterial||m===k.mats.film||
+       (m.onBeforeCompile!==T.Material.prototype.onBeforeCompile&&!m.wearMap))continue
+    const p=mesh.geometry.attributes.position.array
+    for(const c of b.groups){
+      if(c.simple||c.limitDistance<(flat?58:35))continue
+      const ranges=[]
+      let mask=0
+      for(let j=0;j<c.runs.length;j+=2){
+        const source=c.runs[j+1],first=positions.length/3
+        for(let i=0;i<source.length;i+=3){
+          const a=3*source[i],b=3*source[i+1],d=3*source[i+2]
+          const x=p[b]-p[a],y=p[b+1]-p[a+1],z=p[b+2]-p[a+2]
+          const u=p[d]-p[a],v=p[d+1]-p[a+1],w=p[d+2]-p[a+2]
+          // Skip fasteners, foliage and narrow fittings below 72 cm².
+          if((y*w-z*v)**2+(z*u-x*w)**2+(x*v-y*u)**2<(street?.0036:flat?.0016:.00020736))continue
+          positions.push(p[a],p[a+1],p[a+2],p[b],p[b+1],p[b+2],p[d],p[d+1],p[d+2])
+        }
+        if(positions.length/3===first)continue
+        mask|=c.runs[j]
+        ranges.push(c.runs[j],first,positions.length/3)
+      }
+      if(mask)cells.push({mesh,c,ranges,mask,flat,street,state:-1})
+    }
+  }
+  const g=new T.BufferGeometry()
+  const p=new T.Float32BufferAttribute(positions,3)
+  p.onUpload(function(){this.array=null})
+  const indices=p.count<65536?new Uint16Array(p.count):new Uint32Array(p.count)
+  g.setAttribute('position',p)
+  g.setIndex(new T.BufferAttribute(indices,1).setUsage(T.DynamicDrawUsage))
+  g.computeBoundingSphere()
+  const depth=new T.Mesh(g,new T.MeshBasicMaterial({colorWrite:false,fog:false}))
+  depth.name='Opaque coverage'
+  depth.layers.set(1)
+  depth.renderOrder=-24
+  depth.matrixAutoUpdate=false
+  depth.visible=false
+  k.scene.add(depth)
+  function update(){
+    const eye=camera.position
+    const flat=eye.y>1.16&&eye.y<4.75&&Math.abs(eye.x)>10.22&&Math.abs(eye.x)<20.72
+    const street=eye.y>.15&&eye.y<5&&Math.abs(eye.x)<10.22&&eye.z<18.8&&eye.z> -100
+    if(!street&&!flat&&(eye.y<1.62||eye.y>17.45||Math.abs(eye.x)>8.36||eye.z<19.34||eye.z>31.66))return
+    if(flat){
+      let inside=false
+      for(const s of apartments)if(s.userData.bounds.containsPoint(eye))inside=true
+      if(!inside)return
+    }
+    let dirty=false
+    for(const job of cells){
+      const {mesh,c,mask}=job
+      const bits=job.street===street&&job.flat===flat&&mesh.parent.visible&&mesh.visible&&
+        mesh.material.visible&&c.state>0&&(!street||Math.abs(eye.z-c.z)<19+c.r)?c.state&mask:0
+      if(job.state!==bits){dirty=true;job.state=bits}
+    }
+    if(dirty){
+      let n=0
+      for(const {state,ranges} of cells)if(state){
+        for(let j=0;j<ranges.length;j+=3)if(state&ranges[j]){
+          for(let i=ranges[j+1];i<ranges[j+2];i++)indices[n++]=i
+        }
+      }
+      g.setDrawRange(0,n)
+      if(n){
+        g.index.clearUpdateRanges()
+        g.index.addUpdateRange(0,n)
+        g.index.needsUpdate=true
+      }
+    }
+    depth.visible=g.drawRange.count>0
+  }
+  return {depth,update}
+}

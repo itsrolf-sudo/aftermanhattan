@@ -1,0 +1,830 @@
+import * as T from 'three'
+
+const {sin,cos,abs,PI}=Math,H=PI/2,white=0xffffff
+const brass=0xc99752,cast=0x292421,steel=0xb7b1a8,oak=0xb68963,ivory=0xe4d4b1,ink=0x243633
+const both=[-1,1]
+
+// The denser wool and goat hide patterns are baked offline. They share
+// the same texture manager as the streets and need no per-room CPU baking.
+function textiles(k){
+  const loader=new T.TextureLoader()
+  function load(name,colour=true){
+    const map=loader.load('assets/hall-'+name+'.webp')
+    map.anisotropy=4
+    if(colour)map.colorSpace=T.SRGBColorSpace
+    return map
+  }
+  const rug=k.mats.pile
+  const hide=new T.MeshStandardMaterial({map:load('saddle'),roughness:.51,
+    normalMap:load('saddle-n',false),normalScale:new T.Vector2(.45,.45),
+    roughnessMap:k.mats.metal.roughnessMap})
+  hide.defines.TT_HIDE=1
+  return {rug,hide}
+}
+// Kitchen labels, stores stencil, station bulletins and books share a sheet.
+function printing(k){
+  const sheet=k.canvas(1024,512,c=>{
+    c.fillStyle='#cdba87';c.fillRect(0,0,1024,512)
+    const swatches=['#903826','#506343','#203c43','#834924','#304347','#a27236','#753629','#60493f']
+    const words=['TOMATOES','GARDEN PEAS','SEA SALT','PINTO BEANS','OLIVE OIL','OATS','SARDINES','DRY CIDER']
+    for(let i=0;i<8;i++){
+      const x=i%4*256,y=(i>>2)*128
+      c.fillStyle=swatches[i];c.fillRect(x,y,256,128)
+      c.strokeStyle='#e8c387';c.lineWidth=3;c.strokeRect(x+6,y+8,244,112)
+      c.fillStyle='#fff0bc';c.textAlign='center';c.font='bold 15px serif';c.fillText('•    DELANCEY    •',x+128,y+34)
+      c.font='bold 39px serif';c.fillText(words[i],x+128,y+79,228)
+      c.font='bold 13px monospace';c.fillText(i===4||i===7?'NET VOL     17 fl oz   /   500 mL':'NET WT    14oz   /   397 g',x+128,y+107)
+      for(const a of [x+28,x+228]){
+        c.fillStyle='#bf915a'
+        c.beginPath();c.arc(a,y+28,11,0,2*PI);c.fill()
+        c.fillStyle='#391d12';c.font='bold 13px serif';c.fillText('D',a,y+32)
+      }
+    }
+    c.save();c.translate(0,256);c.scale(1,.75);c.translate(0,-256)
+    c.textAlign='left'
+    c.fillStyle='#252822';c.fillRect(0,256,512,256)
+    c.fillStyle='#d4c69f';c.font='bold 60px monospace';c.fillText('NYC  •  B-14',31,332)
+    c.font='bold 39px monospace';c.fillText('SHELTER    UNIT',32,395,448)
+    c.font='24px monospace';c.fillText('EAST RIVER   /   ORCHARD',33,458)
+    c.fillStyle='#5e2a1d';c.font='bold 49px serif';c.fillText('Kitchen  rota',536,319)
+    c.font='italic 27px serif'
+    ;['6am    Boil water, start bread','Noon   Roof crew eats first','5pm    Soup for twenty','             Save a bowl for Kit'].forEach((line,i)=>c.fillText(line,536,357+i*40))
+    c.restore()
+    const titles=['THE EAST RIVER','THE BOROUGHS','WILD HERBS','SEED SAVING','ORCHARD STREET','FIELD NOTES','THE NIGHT FERRY','TIDE TABLES']
+    for(let i=0;i<8;i++){
+      const x=256*(i%4),y=448+32*(i>>2)
+      c.fillStyle=swatches[(3+i)%8];c.fillRect(x,y,256,32)
+      c.fillStyle='#e1c08a';c.font='bold 21px serif';c.fillText(titles[i],x+128,y+23,194)
+      for(let p of [11,16,239,244])c.fillRect(x+p,y+2,2,28)
+    }
+  },{roughness:.75})
+  return (i,x,y,z,w,h,rz=0,radius=0)=>{
+    const g=new T.PlaneGeometry(w,h,radius?6:1),uv=g.attributes.uv,p=g.attributes.position
+    const X=i<8?(i%4)*.25:i<10?(i-8)*.5:(i-10)%4*.25
+    const Y=i<8?(i>>2)*.25:i<10?.5:.875+((i-10)>>2)*.0625
+    const W=i===8||i===9?.5:.25,D=i<8?.25:i<10?.375:.0625
+    for(let j=0;j<uv.count;j++){
+      if(radius){
+        const a=p.getX(j)/radius
+        p.setXYZ(j,sin(a)*radius,p.getY(j),cos(a)*radius)
+      }
+      uv.setXY(j,X+.003+uv.getX(j)*(W-.006),1-Y-.003-(1-uv.getY(j))*(D-.006))
+    }
+    if(radius)g.computeVertexNormals()
+    k.mesh(g,x,y,z,white,sheet,0,0,rz)
+  }
+}
+
+// A small bank of independently rising plumes, rendered in the stove
+// opening. Use one double-sided draw for the grate, flames and flying ash.
+function combustion(k,light,lit){
+  const g=new T.PlaneGeometry(.573,.495)
+  const time={value:0}
+  const m=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,side:T.DoubleSide,
+    uniforms:{clock:time},
+    vertexShader:`varying vec2 v;
+      void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 v;uniform float clock;
+      float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711,.00583))));}
+      float noise(vec2 p){
+        vec2 q=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+        return mix(mix(hash(q),hash(q+vec2(1.,0.)),f.x),
+          mix(hash(q+vec2(0.,1.)),hash(q+1.),f.x),f.y);
+      }
+      void main(){
+        vec2 flow=v*vec2(7.,4.)-vec2(0.,clock*3.8);
+        // Convective distortion inside the stove opening, without a second
+        // scene grab. The charred log silhouettes ripple in the hot air.
+        float distortion=noise(flow+noise(flow*2.1)*.91)-.5;
+        float x=v.x+distortion*(.07+v.y*.34);
+        float density=.0;
+        for(int i=0;i<5;i++){
+          float j=float(i),t=clock*(3.6+.213*j)+j*2.41;
+          float dx=(x-.163-j*.17-.034*sin(2.*t-v.y*11.));
+          float reach=.49+.21*sin(t)+.15*cos(1.9*t);
+          density=max(density,1.-length(vec2(dx/.156,v.y/reach))+.32*distortion);
+        }
+        float gas=smoothstep(.01,.23,density);
+        float split=abs(v.y-.196+.22*(v.x-.51)+.012*distortion);
+        float wood=(1.-smoothstep(.056,.077,split))*smoothstep(.02,.31,v.x)*(1.-smoothstep(.83,.93,v.x));
+        float crack=pow(max(0.,sin(79.*v.x+noise(v*vec2(4.,29.))*7.)),7.);
+        float coals=(1.-smoothstep(.02,.22,v.y))*(.5+noise(4.*flow));
+        float edge=smoothstep(0.,.096,min(v.x,1.-v.x))*smoothstep(0.,.08,1.-v.y);
+        vec3 c=vec3(2.7,.295,.035)*gas+vec3(9.,3.4,.175)*max(0.,density-.14)*2.;
+        c+=vec3(1.9,.185,.017)*coals;
+        vec2 p=vec2(v.x*17.+.4*sin(clock*3.+v.y*6.),v.y*8.-clock*5.);
+        p.x+=.32*distortion;
+        float spark=step(.917,hash(floor(p)))*(1.-smoothstep(.03,.13,length(fract(p)-.5)));
+        float smoke=smoothstep(.31,.8,v.y)*(.45+.55*distortion)*(1.-v.y);
+        vec3 ember=vec3(.127,.021,.005)+vec3(2.91,.36,.019)*(crack+.24)*(.52+distortion+.6*gas);
+        c=mix(c,ember,wood);
+        c+=vec3(5.,1.14,.16)*spark+smoke*vec3(.86,.72,.56);
+        gl_FragColor=vec4(c,edge*clamp(gas+smoke+coals+spark+wood,0.,1.));
+      }`
+  })
+  const flame=new T.Mesh(g,m)
+  flame.position.copy(k.world(0,.73,.209));flame.rotation.y=k.yaw()
+  flame.name='Orchard House flame bed'
+  k.scene.add(flame)
+  k.tick((t,dt,wind,feet)=>{
+    flame.visible=lit()&&flame.position.distanceToSquared(feet)<26*26
+    time.value=t
+    light.intensity=8.7+.83*sin(14.15*t)+.51*cos(19.34*t)+.41*sin(7.4*t)
+  })
+}
+
+
+export function refugeHall(k,r){
+  const {box,rod,beam,mesh,at,cyl,ball,shadow,plane,wall}=k
+  let seed=84175
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  const {rug,hide}=textiles(k),print=printing(k)
+  const time={value:0},heat={value:0}
+  let lamp,table
+  k.tick(t=>{
+    time.value=t;heat.value=Number(r.cooker)
+    lamp.intensity=1.17+.036*sin(9.3*t)+.044*cos(17.2*t)
+    table.intensity=1.58+.083*sin(11.1*t)+.026*cos(15.9*t)
+  })
+  // The wick stays planted. The hotter blue base and narrower yellow tip
+  // bend by different amounts, with a different phase at each candle.
+  const wick=new T.ShaderMaterial({
+    uniforms:{clock:time},transparent:true,depthWrite:false,
+    vertexShader:`uniform float clock;varying vec2 wax;
+      void main(){
+        float sway=sin(clock*7.1+position.x*8.)+.36*cos(clock*12.7+position.z*15.);
+        wax=vec2(uv.y,sway);
+        vec3 p=position;
+        p.xy+=vec2(.0051,.0033)*sway*uv.y*uv.y;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      }`,
+    fragmentShader:`varying vec2 wax;
+      void main(){
+        vec3 flame=mix(vec3(.14,.24,.72),vec3(5.8,2.1,.21),smoothstep(.03,.31,wax.x));
+        gl_FragColor=vec4(flame*(1.+.128*wax.y),.95);
+      }`
+  })
+  // Steam from soup and coffee shares one camera-facing draw across the
+  // tables. The cooker's plumes follow its switch, the mugs are separate.
+  const vapour=new T.ShaderMaterial({
+    uniforms:{clock:time,heat},transparent:true,depthWrite:false,
+    vertexShader:`uniform float clock,heat;varying vec3 q;varying float strength;
+      void main(){
+        q=vec3(uv,clock*1.41+position.z+2.1*position.x);
+        strength=(color.b>.5?heat:1.)*color.g;
+        vec4 p=modelViewMatrix*vec4(position,1.);
+        p.x+=(uv.x-.5)*color.r;
+        p.y+=uv.y*color.g;
+        gl_Position=projectionMatrix*p;
+      }`,
+    fragmentShader:`varying vec3 q;varying float strength;
+      void main(){
+        float a=q.y*9.-q.z;
+        float x=q.x-.5+.072*sin(a)+.057*sin(q.y*8.+q.z*.83);
+        float y=q.y;
+        float w=sin(31.*x+5.*a)*.22+sin(21.*x-1.4*q.z+5.*y)*.22+.56;
+        float mist=exp(-x*x*(64.-41.*y))*w*smoothstep(.02,.27,y)*(1.-y);
+        gl_FragColor=vec4(1.25,1.07,.91,mist*strength*.79);
+      }`
+  })
+  function steam(x,y,z,w,h,switched=false){
+    const g=new T.PlaneGeometry(.01,.01)
+    mesh(g,x,y,z,new T.Color(w,h,+switched),vapour)
+  }
+  // Soft goods are modelled around rounded seams, with creases following
+  // the displaced surfaces. The apron of the blanket drops off the seat.
+  function cushion(x,y,z,w,h,d,tint,material=hide,rx=0,ry=0,rz=0){
+    const tufts=material===hide&&h>.69&&h<.72
+    const g=tufts?new T.BoxGeometry(w,h,d,8,8,4):new T.BoxGeometry(w,h,d,6,4,5)
+    const p=g.attributes.position,a=new Float32Array(p.count*3)
+    const radius=.34*Math.min(w,h,d)
+    const v=new T.Vector3(),core=new T.Vector3(),lim=new T.Vector3(w/2-radius,h/2-radius,d/2-radius),lo=lim.clone().negate()
+    for(let i=0;i<p.count;i++){
+      v.fromBufferAttribute(p,i);core.copy(v).clamp(lo,lim)
+      v.sub(core).normalize().multiplyScalar(radius).add(core)
+      const u=v.x/w,s=v.y/h,t=v.z/d
+      const crease=sin(27*u+4*s-2*t)+.39*sin(34*t-24*s)
+      const dent=tufts&&t>0?Math.exp(-178*((abs(u)-.25)**2+s*s)):0
+      const wear=.86+.22*s+.058*crease+.12*abs(u*2)**6-.51*dent
+      a.set([wear,wear*(1+.12*s),wear*(1+.17*s)],3*i)
+      v.y+=h*s*(.145*cos(u*PI)*cos(t*PI)+.042*crease)
+      v.z+=d*t*(.166*cos(u*PI)*cos(s*PI)+.041*crease)-.032*dent
+      p.setXYZ(i,v.x,v.y,v.z)
+    }
+    g.setAttribute('color',new T.BufferAttribute(a,3));g.computeVertexNormals()
+    mesh(g,x,y,z,tint,material,rx,ry,rz)
+  }
+  function mug(x,y,z,c=ivory,liquid=0x3b2718){
+    cyl(x,y+.049,z,.039,.098,c,'metal',10,0,0,0,.045)
+    cyl(x,y+.099,z,.041,.002,liquid,'plain',10)
+    cyl(x,y+.094,z,.0456,.006,ink,'metal',10)
+    mesh(new T.TorusGeometry(.027,.005,4,8,3.62),x+.038,y+.054,z,c,'metal',0,0,-1.81)
+    shadow(x,y,z,.13,.125,.59)
+  }
+  function candle(x,y,z,h){
+    cyl(x,y+.009,z,.076,.018,brass,'metal',10)
+    cyl(x,y+.019+h*.5,z,.041,h,0xffe2ae,'plain',10)
+    for(let i=0;i<5;i++){
+      const a=i*1.79,l=h*(.19+.5*rand())
+      cyl(x+.04*sin(a),y+.017+h-l*.5,z+.04*cos(a),.005,l,ivory,'plain',4)
+    }
+    cyl(x,y+h+.027,z,.003,.021,cast,'plain',5)
+    ball(x,y+h+.053,z,.009,.026,.009,white,wick,7)
+    k.halo(x,y+h+.05,z,.17,.26)
+    shadow(x,y,z,.2,.21,.63)
+  }
+  function sofa(x,z,yaw,pieces){
+    at(x,0,z,yaw,()=>{
+      const w=.716*pieces+.382
+      wall(0,.37,0,w,.74,.96)
+      shadow(0,.012,0,w*1.31,1.38,.83)
+      for(const side of both){
+        for(const end of both)cyl(side*(w/2-.125),.092,.335*end,.038,.161,oak,'wood',7,0,0,0,.052)
+        const X=side*(w/2-.099)
+        cushion(X,.44,0,.21,.49,.93,0x72422a)
+        cyl(X,.674,0,.114,.895,0x79462f,hide,12,H)
+        // A filled end cap and rolled hide seam hide the cut edges.
+        cyl(X,.674,.454,.096,.018,0x663320,hide,14,H)
+        mesh(new T.TorusGeometry(.099,.005,3,14),X,.674,.463,0x432316,'rope')
+        for(let i=0;i<5;i++)ball(X,.287+i*.074,.462,.008,.008,.005,brass,'metal',5)
+        for(let i=-2;i<=2;i++){
+          const a=i*.945
+          cyl(X+.077*sin(a),.674+.077*cos(a),.465,.008,.005,brass,'metal',6,H)
+        }
+      }
+      cushion(0,.226,0,w-.21,.207,.895,0x65391e)
+      for(let i=0;i<pieces;i++){
+        const u=(i-(pieces-1)/2)*.716
+        cushion(u,.393,.071,.706,.19,.715,0x75442c,hide,0,.028*sin(i),-.018*cos(i))
+        cushion(u,.692,-.316,.746,.71,.253,0x825038,hide,-.152,.023*sin(i),.024*cos(i))
+        for(const s of both){
+          const seam=new T.CatmullRomCurve3([-.3,-.17,0,.17,.3].map(xx=>new T.Vector3(xx,.393+s*.071,.427+.025*cos(PI*xx/.706))))
+          mesh(new T.TubeGeometry(seam,6,.0045,3,false),u,0,0,0x562f1f,'rope')
+          ball(u+s*.185,.71,-.196,.017,.017,.012,0x663b25,hide,6)
+        }
+      }
+      if(pieces===3){
+        cushion(-.803,.691,-.022,.435,.433,.163,0xbba888,'cloth',-.32,.47,.13)
+        cushion(-.554,.633,.028,.439,.309,.171,0x86684a,'cloth',-.43,.03,-.07)
+        cushion(.023,.711,-.021,.429,.448,.181,0xb49a7b,rug,-.25,-.21,.19)
+        const wrap=new T.CatmullRomCurve3([[.823,-.47],[1.04,-.464],[1.085,-.347],[1.065,-.227],[.91,-.157],[.61,-.119],[.525,-.078],[.508,.11],[.5,.31],[.477,.435],[.363,.46],[.175,.472]].map(([y,z])=>new T.Vector3(0,y,z)))
+        const blanket=new T.PlaneGeometry(1,1,20,26),b=blanket.attributes.position
+        for(let j=0;j<b.count;j++){
+          const u=b.getX(j)+.5,v=.5-b.getY(j)
+          const {y,z}=wrap.getPointAt(v)
+          const fold=.013*sin(22*u+3*v)+.009*cos(37*u-5*v)
+          b.setXYZ(j,.698+.606*(u-.5)+.072*sin(v*5),y+fold+.017*sin(3*u+v),z+fold*(.6+.4*v)+.007)
+        }
+        blanket.computeVertexNormals()
+        mesh(blanket,0,0,0,0xd6b698,rug)
+        for(let i=0;i<=20;i++){
+          const j=26*21+i,x=b.getX(j),y=b.getY(j),z=b.getZ(j)
+          rod([x,y,z],[x+.004,y-.044+rand()*.022,z+.003],.003,ivory,'rope',3)
+        }
+      }else{
+        // The grey striped wool throw follows the reclined back and rolls
+        // onto the seat. Its narrowed sides bunch against the cushions.
+        const wrap=new T.CatmullRomCurve3([[.217,-.515],[.543,-.474],[.95,-.51],[1.074,-.46],[1.088,-.29],[1.003,-.217],[.72,-.146],[.521,-.073],[.502,.182]].map(([y,z])=>new T.Vector3(0,y,z)))
+        const g=new T.PlaneGeometry(1,1,18,18)
+        const p=g.attributes.position,uv=g.attributes.uv,a=new Float32Array(p.count*3)
+        for(let j=0;j<p.count;j++){
+          const u=p.getX(j)+.5,v=.5-p.getY(j),{y,z}=wrap.getPointAt(v)
+          const wave=.018*sin(29*u+4*v)+.008*cos(44*u-8*v)
+          const shade=(j%19===1||j%19===16||j%19===17?.43:1)*(.81+7*wave)
+          a.set([shade,shade,shade],3*j)
+          p.setXYZ(j,-.106+.409*(u-.5)+.032*sin(5*v),y+wave,z+wave)
+          uv.setXY(j,u,v*3.7)
+        }
+        g.setAttribute('color',new T.BufferAttribute(a,3));g.computeVertexNormals()
+        mesh(g,0,0,0,0xcdbc9e,'cloth')
+        for(let j=0;j<=18;j++){
+          const x=p.getX(j),y=p.getY(j),z=p.getZ(j)
+          rod([x,y,z],[x+.006,y-.073+.016*sin(j),z],.004,0xaf9977,'rope',3)
+        }
+      }
+      r.seat(0,.49,.101)
+    })
+  }
+  function caseTable(){
+    at(4.421,0,-3.445,.064,()=>{
+      wall(0,.237,0,1.327,.49,.652)
+      shadow(0,.012,0,1.75,1.03,.86)
+      box(0,.224,0,1.3,.383,.631,0x596043,'metal')
+      box(0,.435,0,1.325,.066,.653,0x69694e,'metal')
+      for(const s of both){
+        box(.473*s,.245,0,.042,.46,.664,0x464029,'iron')
+        for(const t of both){
+          box(.449*s,.362,.337*t,.116,.125,.024,0x403829,'metal')
+          box(.449*s,.36,.355*t,.082,.067,.022,brass,'metal')
+          box(.593*s,.228,.323*t,.037,.39,.023,cast,'iron')
+        }
+        for(let i=-2;i<=2;i++)box(.655*s,.205,i*.098,.025,.225,.041,0x646346,'metal')
+      }
+      print(8,0,.216,.318,.435,.184)
+      box(0,.477,0,1.161,.025,.59,oak,'wood')
+      for(let i=0;i<3;i++){
+        at(.225,.491+i*.045,-.079,.4-.21*i,()=>{
+          for(const s of [0,.04])box(0,.002+s,0,.225,.004,.287,[ink,0x694136,0x503524][i],'cloth')
+          box(.004,.021,0,.213,.034,.277,ivory,'plain')
+          box(-.11,.022,0,.013,.044,.287,ink,'cloth')
+          at(-.117,.021,0,-H,()=>print(11+i,0,0,0,.22,.026))
+          if(i===2)box(.049,.021,.15,.024,.002,.059,0x964432,'cloth')
+        })
+      }
+      mug(-.228,.49,.139,0x6a816c)
+      steam(-.228,.586,.139,.148,.249)
+      // Brass storm-light cage on the recovered footlocker.
+      candle(-.414,.49,-.1,.19)
+      for(const y of [.524,.784]){
+        mesh(new T.TorusGeometry(.076,.005,4,14),-.414,y,-.1,brass,'metal',H)
+      }
+      for(const side of both){
+        rod([-.414+.076*side,.51,-.1],[-.414+.076*side,.796,-.1],.005,cast,'metal')
+        cyl(-.414+.077*side,.755,-.1,.012,.022,brass,'metal',6,0,0,H)
+      }
+      cyl(-.414,.798,-.1,.085,.026,0x664429,'metal',12,0,0,0,.045)
+      cyl(-.414,.816,-.1,.038,.019,cast,'metal',10)
+      mesh(new T.TorusGeometry(.085,.004,4,14,PI),-.414,.755,-.1,brass,'metal',-.54)
+      mesh(new T.TorusGeometry(.043,.0015,3,14),-.247,.491,-.134,0x563523,'wood',-H)
+      k.light(-.414,.787,-.1,0xff9839,1.17,2.87);lamp=k.lights.at(-1)
+    })
+  }
+  function stove(){
+    at(7.888,0,-4.47,-H,()=>{
+      wall(0,.586,0,.986,1.181,.809)
+      wall(0,4.42,-.153,.189,6.89,.19)
+      box(-.298,.026,.148,2.101,.05,1.07,0x524639,'concrete')
+      shadow(0,.051,0,1.37,1.11,.86)
+      for(const s of both){
+        for(const t of both)box(.312*s,.209,.21*t,.082,.321,.083,cast,'iron',0,0,s*.083)
+        box(.375*s,.7,0,.105,.647,.554,0x35322f,'metal')
+      }
+      for(const y of [.355,1.046])box(0,y,0,.924,.081,.668,0x31302a,'metal')
+      box(0,.692,-.244,.689,.617,.064,0x160d0a,'iron')
+      for(const s of both){
+        box(s*.354,.705,.298,.089,.683,.059,cast,'metal')
+        box(s*.303,.701,.312,.021,.511,.026,brass,'iron')
+        box(0,.705+.277*s,.297,.657,.061,.063,cast,'metal')
+        cyl(-.391,.717+.19*s,.334,.018,.093,brass,'metal',8)
+        rod([.357,.71+s*.052,.319],[.357,.71+s*.052,.379],.011,brass,'metal')
+      }
+      cyl(.357,.71,.378,.021,.147,oak,'wood')
+      // Cast door jamb with smoky reveal, grate and adjustable ash drawer.
+      for(const s of both){
+        box(.31*s,.711,.204,.018,.52,.164,0x171311,'iron')
+        box(.358*s,.37,.302,.028,.036,.051,brass,'metal')
+        cyl(.305*s,1.046,.345,.014,.021,brass,'metal',8,H)
+      }
+      box(0,.306,.137,.573,.069,.42,0x282522,'metal')
+      box(0,.306,.371,.16,.023,.053,0x584129,'metal')
+      for(let j=-5;j<=5;j++)box(j*.039,.428,.324,.021,.021,.009,0x161412,'iron')
+      for(let i=-3;i<=3;i++)box(i*.075,.493,.252,.019,.105,.029,cast,'iron')
+      box(0,.505,.254,.574,.019,.041,cast,'iron')
+      for(let j=0;j<4;j++)cyl(.015,.455+j*.04,.093-j*.049,.062,.518,0x391f13,'wood',8,0,0,H+(j-1)*.126)
+      for(const h of [1.084,1.175,1.238])box(0,h,0,.844-(h-1)*1.87,.088,.492,cast,'metal')
+      cyl(0,4.552,-.136,.086,6.664,0x423a31,'metal',12)
+      for(let h=1.326;h<7.89;h+=1.28)cyl(0,h,-.136,.103,.062,0x685442,'iron',12)
+      // Enamel kettle on the edge of the cast-iron warming plate.
+      at(.048,1.282,.089,.23,()=>{
+        cyl(0,.081,0,.123,.16,0x57534a,'metal',14,0,0,0,.098)
+        for(const y of [.012,.155])mesh(new T.TorusGeometry(y<.1?.124:.101,.005,4,14),0,y,0,brass,'metal',H)
+        cyl(0,.173,0,.094,.024,steel,'metal',14,0,0,0,.049)
+        cyl(0,.198,0,.021,.026,cast,'metal',8)
+        rod([-.084,.041,0],[-.145,.106,0],.026,steel,'metal',8)
+        rod([-.145,.106,0],[-.192,.158,0],.019,steel,'metal',8)
+        cyl(-.193,.16,0,.013,.006,cast,'plain',7,0,0,.72)
+        mesh(new T.TorusGeometry(.116,.011,5,16,PI),0,.114,0,cast,'metal')
+        for(const side of both)rod([side*.109,.114,0],[side*.092,.103,0],.017,brass,'metal')
+      })
+      // Dry split firewood stacked in a bent angle-iron carrier.
+      for(let s of both){
+        rod([-.989+s*.326,.049,.244],[-.989+s*.326,.686,.244],.018,cast,'metal')
+        box(-.989,.076,s*.214,.677,.048,.081,cast,'metal')
+      }
+      for(let j=0;j<15;j++){
+        const x=-1.229+j%4*.158+.016*(j%2),y=.175+Math.floor(j/4)*.148,z=(rand()-.5)*.105
+        cyl(x,y,z,.079,.562,0x764a2b,'wood',8,H)
+        cyl(x,y,z+.282,.074,.004,0xd8af76,'timber',8,H)
+      }
+      wall(-.99,.35,0,.72,.7,.676)
+      k.light(.027,.773,.47,0xff8227,9,5.81)
+      const light=k.lights.at(-1)
+      light.control='fire'
+      combustion(k,light,()=>r.fire)
+      r.use(0,.766,.324,()=>r.fire?'Bank the fire':'Light the fire',()=>{
+        r.fire=!r.fire
+        return r.fire?'The chimney is drawing.':'The embers settle.'
+      },2.25,'fire')
+    })
+  }
+  function lounge(){
+    box(4.255,.004,-3.358,4.565,.008,3.75,0x472212,'cloth')
+    const carpet=new T.PlaneGeometry(4.57,3.76,18,12),p=carpet.attributes.position
+    for(let i=0;i<p.count;i++){
+      const edge=Math.max(abs(p.getX(i))/2.285,abs(p.getY(i))/1.88)**8
+      p.setZ(i,.002*edge*(1+sin(i*1.27)))
+    }
+    carpet.computeVertexNormals()
+    mesh(carpet,4.255,.009,-3.358,white,rug,-H)
+    for(const s of both)for(let i=0;i<124;i++){
+      const z=-5.217+i*.03
+      plane(4.255+s*2.317,.0065+rand()*.001,z,.083+rand()*.041,.016+rand()*.012,i%5?0xbbae8f:0x8a7857,'rope',-H,0,rand()*.24-.12)
+    }
+    sofa(4.43,-5.089,.03,3)
+    sofa(2.584,-2.694,1.942,1)
+    caseTable()
+    stove()
+    // The residents keep a salvaged lending library under the sill.
+    at(7.953,0,-2.038,-H,()=>{
+      wall(0,.411,0,1.727,.824,.452)
+      shadow(0,.004,0,2.241,.94,.84)
+      for(const s of both){
+        box(.83*s,.412,0,.056,.806,.422,oak,'timber')
+        box(.83*s,.48,.211,.061,.631,.023,cast,'iron')
+        for(const h of [.188,.729])cyl(.83*s,h,.232,.013,.014,brass,'metal',6,H)
+      }
+      box(0,.423,-.209,1.618,.721,.033,0x533722,'wood')
+      for(const y of [.092,.438,.805])box(0,y,0,1.726,.048,.452,oak,'wood')
+      const jackets=[0x7d3520,0x29383a,0x594339,0xa07f4f,0x40522f,0x3d5162,0x634032]
+      for(const y of [.117,.463]){
+        for(let x=-.795;x<.35;){
+          const w=.023+rand()*.046,h=.191+rand()*.099,z=.12+rand()*.063
+          const tint=jackets[Math.floor(rand()*jackets.length)]
+          box(x+w/2,y+h/2,z-.101,w,h,.207,tint,'cloth')
+          print(10+Math.floor((x+1)*97)%8,x+w/2,y+h*.553,z+.0015,h*.739,Math.min(.031,w*.86),H)
+          box(x+w/2,y+.029,z+.003,w,.005,.003,brass,'metal')
+          x+=w+.004
+        }
+        for(let j=0;j<(y>.3?4:6);j++){
+          at(.607,y+j*.042,.026,rand()*.23-.115,()=>{
+            for(const side of [0,.038])box(0,.002+side,0,.277,.004,.213,jackets[j],'cloth')
+            box(0,.021,0,.269,.034,.209,ivory,'plain')
+          })
+        }
+      }
+      plant(-.487,.83,.037,1.092)
+      // Tendrils trail out over the edge of the shelf, clear of the spines.
+      for(let i=0;i<3;i++){
+        let p=[-.487,1.04,.026]
+        for(let j=0;j<8-i;j++){
+          const q=[-.526-i*.106+.06*sin(i*1.78+j*.71),1.045-j*.081,.259+.033*cos(j*.51)+.023*i]
+          rod(p,q,.002,0x455333,'plain',3)
+          plane(...q,.10,.127,j%3===1?0x85a960:0xb4bb60,'leaf',.18,i*.74-1,.48*sin(i+j))
+          p=q
+        }
+      }
+      shadow(-.487,.83,.037,.522,.408,.61)
+      candle(.021,.83,.107,.17)
+      candle(.142,.83,.018,.111)
+      // A small transistor radio, with cloth grille and brass tuning dial.
+      box(.552,.966,0,.37,.27,.126,0x905935,'wood')
+      box(.512,.952,.069,.242,.175,.012,0x593f2d,'cloth')
+      for(let i=0;i<19;i++)box(.401+.012*i,.95,.077,.004,.166,.006,0x866346,'wood')
+      plane(.512,1.066,.064,.244,.036,cast,'metal')
+      plane(.512,1.062,.065,.223,.004,0xe49141,r.bulb)
+      for(let i=0;i<=20;i++)plane(.407+.0105*i,1.069,.066,.0016,i%4?.006:.013,ivory,'plain')
+      plane(.549,1.066,.067,.004,.029,0xdf5d2a,'plain')
+      for(const y of [.915,1.014]){
+        cyl(.682,y,.083,.031,.045,brass,'metal',10,H)
+        plane(.682,y+.016,.106,.003,.019,cast,'metal')
+      }
+      rod([.687,1.079,0],[.434,1.533,.016],.004,steel,'metal')
+    })
+    // Fire irons on a stand by the stove.
+    at(7.694,0,-3.288,-H,()=>{
+      wall(0,.338,0,.255,.676,.257)
+      shadow(0,.003,0,.497,.449,.79)
+      cyl(0,.021,0,.141,.042,cast,'iron',12)
+      rod([0,0,0],[0,.667,0],.017,cast,'metal')
+      rod([-.123,.654,0],[.123,.654,0],.012,brass,'metal')
+      for(const s of both){
+        mesh(new T.TorusGeometry(.023,.006,4,8),.102*s,.64,0,cast,'metal',0,H)
+        rod([.102*s,.109,0],[.102*s,.628,0],.009,cast,'metal')
+        cyl(.102*s,.54,0,.017,.131,oak,'wood')
+      }
+      box(.102,.141,.018,.109,.152,.011,cast,'metal',-.211)
+      rod([-.102,.105,0],[-.054,.153,.012],.009,cast,'metal')
+    })
+  }
+
+
+  function drinkingTap(x,y,z){
+    cyl(x,y+.145,z,.018,.279,brass,'metal')
+    cyl(x,y+.025,z,.037,.047,steel,'metal')
+    mesh(new T.TorusGeometry(.113,.018,6,16,PI),x+.113,y+.284,z,brass,'metal')
+    cyl(x+.226,y+.261,z,.019,.071,brass,'metal')
+    cyl(x+.226,y+.234,z,.023,.02,ink,'metal')
+    for(const s of both){
+      rod([x,y+.094,z],[x+.072*s,y+.094,z+.019],.012,steel,'metal')
+      ball(x+.072*s,y+.094,z+.021,.016,.017,.016,s>0?0xc54b32:0x5484a6,'plain')
+    }
+    mug(x+.221,y+.011,z+.016,ivory,0x95a4a1)
+    const jet=new T.Mesh(new T.CylinderGeometry(.006,.004,.118,6),new T.MeshStandardMaterial({
+      color:0x9eced2,roughness:.08,transparent:true,opacity:.76,depthWrite:false
+    }))
+    jet.visible=false
+    jet.position.copy(k.world(x+.226,y+.166,z))
+    k.scene.add(jet)
+    const outlet=jet.position.y+.059
+    let age=Infinity
+    k.tick((t,dt)=>{
+      if(age>1.42)return
+      age+=dt
+      const p=age
+      jet.visible=p>=0&&p<1.42&&r.pump
+      if(!jet.visible)return
+      jet.scale.y=Math.min(1,p*8)
+      jet.position.y=outlet-.059*jet.scale.y
+      jet.scale.x=jet.scale.z=Math.min(1,(1.42-p)*9)*(1+.1*sin(p*53))
+    })
+    r.use(x+.11,y+.192,z+.028,'Drink filtered water',()=>{
+      if(!r.pump)return 'Start the rooftop water filter first.'
+      age=0
+      return 'A cool drink from the cistern.'
+    },1.94,'water')
+  }
+  function hotplate(){
+    at(-.925,.927,.427,0,()=>{
+      box(0,.056,0,.55,.112,.514,0x5f5d55,'metal')
+      box(0,.117,0,.534,.018,.494,0x222324,'metal')
+      for(const s of both)cyl(s*.19,.057,.275,.046,.042,cast,'metal',10,H)
+      box(.005,.063,.264,.19,.06,.017,ink,'metal')
+      for(let i=0;i<6;i++)box(.13,.042+i*.006,.263,.043,.002,.002,cast)
+      shadow(0,.002,0,.871,.679,.61)
+      const indicator=new T.MeshBasicMaterial({color:0xffffff})
+      const face=new T.Mesh(new T.BoxGeometry(.118,.009,.005),indicator)
+      face.position.copy(k.world(0,.062,.275));face.rotation.y=k.yaw();k.scene.add(face)
+      cyl(0,.242,0,.168,.229,steel,'metal',16)
+      cyl(0,.358,0,.176,.018,ivory,'metal',16)
+      cyl(0,.368,0,.165,.005,0xbf5e26,'plain',16)
+      for(let i=0;i<17;i++){
+        const a=rand()*2*PI,m=rand()*.149
+        ball(m*cos(a),.368,m*sin(a),.012,.007,.009,[0xdfaa40,0x8b390f,0x5b7533][i%3],'plain',5)
+      }
+      for(const s of both){
+        for(const t of both)rod([s*.159,.294,t*.048],[s*.211,.294,t*.048],.008,brass,'metal')
+        rod([s*.211,.294,-.053],[s*.211,.294,.053],.011,cast,'metal')
+      }
+      rod([.071,.353,-.03],[.17,.601,.001],.011,oak,'wood')
+      steam(0,.373,0,.358,.51,true)
+      k.tick((t,dt,wind,feet)=>{
+        const near=face.position.distanceToSquared(feet)<24**2
+        face.visible=near
+        if(r.cooker)indicator.color.setRGB(4.1,.623,.081)
+        else indicator.color.setRGB(.13,.21,.174)
+      })
+      r.use(0,.19,.202,()=>r.cooker?'Turn off cooker':'Heat the soup',()=>{
+        r.cooker=!r.cooker
+        return r.cooker?'The soup begins to simmer.':'Cooker switched off.'
+      },1.96,'cooker')
+    })
+  }
+  function kitchen(){
+    at(-8.349,0,-3.375,H,()=>{
+      wall(0,.455,.375,4.643,.91,.755)
+      shadow(0,.003,.416,5.34,1.41,.85)
+      box(0,.437,.354,4.48,.823,.655,0x654a36,'wood')
+      for(const x of [-2.263,2.263])box(x,.446,.382,.081,.883,.718,0x7e5539,'timber')
+      for(let i=0;i<9;i++){
+        const x=(i-4)*.491
+        const shade=[0x708178,0x785439,0x966747,0x3e5250][i%4]
+        if(i===4||i===7){
+          for(let j=0;j<4;j++){
+            const y=.17+j*.192
+            box(x,y,.696,.479,.183,.049,shade,'timber')
+            box(x,y+.039,.74,.221,.022,.053,0xa09872,'metal')
+          }
+        }else{
+          box(x,.455,.689,.466,.752,.041,shade,'timber')
+          for(const s of both){
+            box(x+.19*s,.455,.716,.069,.752,.026,shade,'timber')
+            box(x,.455+.339*s,.715,.321,.073,.026,shade,'wood')
+          }
+          cyl(x+.18,.655,.751,.021,.044,brass,'metal',7,H)
+        }
+      }
+      box(0,.887,.381,4.636,.08,.766,0xe2c298,'wood')
+      for(let j=0;j<5;j++)for(let i=0;i<18;i++){
+        box((i-8.5)*.253+.063*(j%2),.987+j*.119,.016,.248,.115,.028,
+          [0xc1b39c,0xd7d8c7,0xafa795,0xcfc0a6][(j*5+i)%4],'metal')
+      }
+      for(let x of [-2.035,-1.025,0,1.021,2.038]){
+        box(x,1.85,.051,.035,1.879,.046,cast,'iron')
+        for(let y of [1.613,2.237]){
+          beam([x,y-.253,.074],[x,y,.296],.022,.022,0x85684c,'iron')
+          box(x,y-.026,.205,.038,.038,.329,cast,'iron')
+        }
+      }
+      for(let y of [1.626,2.25]){
+        box(0,y,.204,4.59,.059,.358,0xbb8e64,'timber')
+        shadow(0,y+.03,.185,4.641,.501,.59)
+        for(let j=0;j<23;j++){
+          const x=(j-11)*.184,kind=(j+(y>2?4:0))%8
+          if(rand()<.08||y>2&&j===22)continue
+          const rad=.046+rand()*.021,h=.127+rand()*.135
+          at(x,y+.03,.198+rand()*.058,rand()*.31-.155,()=>{
+            if(kind===4||kind===7){
+              const color=kind===4?0x5b3422:0x30492e
+              cyl(0,.113,0,.05,.226,color,'metal',8)
+              cyl(0,.245,0,.05,.038,color,'metal',8,0,0,0,.022)
+              cyl(0,.313,0,.021,.098,color,'metal',8)
+              cyl(0,.36,0,.024,.028,brass,'metal',8)
+              print(kind,0,.127,0,.129,.111,0,.051)
+            }else{
+              const color=[0x8e4823,0x776335,0xada18b,0x8d4439,0x484836,0xb7844b][j%6]
+              cyl(0,h*.5,0,rad,h,color,'metal',10)
+              // Rolled can seams are hollow collars. A single inset disk
+              // seals each end and a curved lithograph wraps the body.
+              const lip=new T.CylinderGeometry(rad+.002,rad+.002,.007,10,1,true)
+              for(const a of [.0035,h-.0035])mesh(lip,0,a,0,steel,'metal')
+              print(kind,0,h*.495,0,rad*2.57,h*.716,0,rad+.0018)
+            }
+          })
+        }
+      }
+      for(const x of [-1.472,.374]){
+        box(x,1.566,.318,1.19,.042,.046,0x544439,'metal')
+        box(x,1.542,.33,1.16,.014,.024,white,r.bulb)
+      }
+      k.light(-.494,1.46,.472,0xffc17d,5.12,4.43);k.lights.at(-1).control='lights'
+      rod([-2.28,2.119,.439],[2.283,2.119,.439],.015,brass,'metal')
+      for(const s of both)rod([s*2.28,2.119,.034],[s*2.28,2.119,.439],.019,cast,'iron')
+      for(const [i,x] of [-2.014,-1.635,-1.147,-.844,-.597,-.303,-.057,.383,.732,1.072].entries()){
+        const size=i%3===0?.11:.087
+        mesh(new T.TorusGeometry(.036,.006,4,9),x,2.116,.438,brass,'metal',0,H)
+        rod([x,2.087,.452],[x,1.845,.473],i>6?.012:.014,oak,'wood')
+        if(i>2&&i<=6){
+          ball(x,1.799,.473,.044,.061,.012,steel,'metal',7)
+        }else{
+          cyl(x,1.832,.463,size,.062,i%3?0x6b4227:cast,'metal',12,H)
+          cyl(x,1.832,.496,size-.011,.004,i%3?0xb27647:0x4a4744,'metal',12,H)
+        }
+      }
+      print(9,1.684,1.934,.078,.698,.385)
+      hotplate()
+      drinkingTap(.835,.927,.356)
+      box(.1,.942,.503,.528,.03,.344,0xd2ae7a,'wood')
+      for(let j=0;j<5;j++){
+        const x=j*.059-.061,z=.452+cos(j*2.1)*.033
+        ball(x,.984,z,.031,.028,.031,j%2?0x862111:0xb33f28,'plain',7)
+        if(j%2===0)ball(x,1.011,z,.009,.004,.008,0x587132,'plain',5)
+      }
+      box(.124,.963,.579,.237,.008,.048,steel,'metal',0,.082)
+      box(-.066,.969,.596,.156,.024,.037,0x654425,'wood',0,.082)
+      cyl(-1.59,1.031,.305,.094,.208,0x8f5031,'metal',9)
+      for(let i=0;i<7;i++){
+        const x=-1.59+.145*sin(3.17*i+.5),h=1.238+rand()*.119,z=.305+cos(i*2.41)*.111
+        rod([-1.59,1.012,.305],[x,h,z],.008,oak,'wood')
+        ball(x,h,z,.022,.042,.014,oak,'wood',6)
+      }
+      for(let j=0;j<4;j++)mug(1.468+j*.17,.927,.397+rand()*.11,j%2?0x475d56:ivory)
+      // The hand pump has a slatted drip tray, two disused filter
+      // cartridges and a collector beneath the drinking cup.
+      for(const x of [1.452,1.704]){
+        cyl(x,1.09,.167,.075,.326,0x72796d,'metal',10)
+        for(const h of [.943,1.243])cyl(x,h,.167,.081,.023,steel,'metal',10)
+        print(14,x,1.082,.167,.114,.021,0,.079)
+      }
+      rod([1.452,1.264,.167],[1.704,1.264,.167],.013,steel,'metal')
+      rod([1.452,1.264,.167],[1.221,1.264,.167],.012,steel,'metal')
+      rod([1.221,1.264,.167],[1.221,.929,.167],.012,steel,'metal')
+      box(1.078,.93,.382,.264,.006,.217,0x373b35,'metal')
+      for(let j=0;j<11;j++)box(.966+.022*j,.935,.382,.008,.006,.21,steel,'metal')
+      shadow(.92,.928,.388,.681,.494,.49)
+      for(let j=0;j<4;j++)cyl(-2.08,.939+j*.026,.486,.145,.026,ivory,'metal',12,0,0,0,.159)
+      // A trailing potted vine on the end of the pantry shelving.
+      plant(2.089,2.279,.246,.81)
+      for(const s of both){
+        box(s*2.29,1.876,.129,.037,1.885,.216,0x7f684c,'timber')
+        for(let i=0;i<9;i++)cyl(s*2.287,1.187+.186*i,.244,.013,.017,brass,'metal',6,H)
+      }
+      // Two proofing sacks beside the dry plates. A striped towel hangs
+      // in uneven pleats on the rail beneath the worn chopping board.
+      for(let j=0;j<2;j++){
+        cushion(-2.117+j*.253,1.112,.178,.227,.353,.204,0xcdb790,'cloth')
+        cyl(-2.117+j*.253,1.292,.178,.058,.068,0xb59d70,'cloth',7,0,0,0,.073)
+      }
+      rod([-.587,.777,.77],[-.246,.777,.77],.014,brass,'metal')
+      for(const x of [-.587,-.246])rod([x,.777,.711],[x,.777,.773],.012,brass,'metal')
+      const linen=new T.PlaneGeometry(.292,.362,18,4),p=linen.attributes.position
+      const rgb=new Float32Array(p.count*3)
+      for(let i=0;i<p.count;i++){
+        const j=i%19,u=j/18,v=Math.floor(i/19)/4
+        p.setXYZ(i,p.getX(i)+.006*sin(u*6+v*2),-.361*v+v*.013*cos(u*7),.012*cos(u*19+v)+.022*v)
+        const border=j===1||j===3||j===15||j===17
+        rgb.set(border?[.4,.09,.07]:[1,.95,.84],3*i)
+      }
+      linen.setAttribute('color',new T.BufferAttribute(rgb,3));linen.computeVertexNormals()
+      mesh(linen,-.411,.789,.782,ivory,'cloth')
+    })
+  }
+  function plant(x,y,z,s){
+    cyl(x,y+.098*s,z,.091*s,.196*s,0x964423,'concrete',9,0,0,0,.142*s)
+    cyl(x,y+.189*s,z,.136*s,.026*s,0x3d2819,'plain',9)
+    for(let i=0;i<8;i++){
+      let p=[x,y+.19*s,z]
+      const a=i*2.41
+      for(let j=1;j<6;j++){
+        const l=j*.063*s
+        const q=[x+sin(a)*l,y+.184*s+l*(2.17-j*.199),z+cos(a)*l]
+        rod(p,q,.0035*s,0x436527,'plain',3)
+        plane(q[0],q[1],q[2],.114*s,.168*s,0xacc474,'leaf',rand()-.53,a,j*.28)
+        p=q
+      }
+    }
+  }
+
+
+  function seat(x,z,yaw,color,sit){
+    at(x,0,z,yaw,()=>{
+      shadow(0,.012,0,.79,.79,.73)
+      wall(0,.407,0,.457,.81,.488)
+      box(0,.437,0,.442,.047,.436,color,'wood')
+      for(const s of both){
+        for(const t of both){
+          rod([s*.203,.002,t*.205],[s*.159,.44,t*.162],.016,0x686257,'metal')
+          cyl(s*.202,.016,t*.204,.02,.032,cast)
+        }
+        rod([s*.16,.42,-.164],[s*.187,.895,-.258],.016,0x686257,'metal')
+        rod([s*.183,.182,-.186],[s*.183,.182,.186],.012,cast,'metal')
+        for(let j=0;j<2;j++)cyl(s*.167,.68+.158*j,-.263-.029*j,.012,.009,brass,'metal',6,H-.193)
+      }
+      for(let j=0;j<2;j++)box(0,.68+.158*j,-.234-.029*j,.431,.117,.044,color,'wood',-.193)
+      if(sit)r.seat(0,.462,.035)
+    })
+  }
+  function dining(){
+    at(-4.08,0,-3.33,0,()=>{
+      wall(0,.393,0,2.76,.787,1.16)
+      shadow(0,.006,0,3.27,1.92,.73)
+      for(const s of both){
+        for(const t of both){
+          box(s*1.118,.362,t*.414,.124,.724,.123,oak,'timber')
+          shadow(s*1.118,.006,t*.414,.43,.43,.84)
+          cyl(s*1.187,.223,t*.414,.022,.02,brass,'metal',6,0,0,H)
+          beam([s*1.118,.257,t*.414],[s*.781,.72,t*.414],.074,.071,oak,'timber')
+        }
+        box(s*1.118,.216,0,.073,.09,1,oak,'wood')
+        box(0,.643,s*.414,2.17,.132,.061,oak,'wood')
+      }
+      box(0,.219,0,2.29,.113,.09,oak,'timber')
+      for(let j=0;j<5;j++){
+        const z=.232*(j-2)
+        box(0,.754,z,2.76,.076,.23,[oak,0xb48b71,0xac805e,oak,0xc28c59][j],'wood')
+        for(const s of both)cyl(1.117*s,.792,z,.009,.003,cast,'iron',6)
+      }
+      seat(-.92,-.869,.127,0x56716b)
+      seat(.024,-.986,.037,oak)
+      seat(.95,-1.04,-.115,0x815c42,true)
+      seat(-.708,1.04,PI+.171,0x6a4b32)
+      seat(.448,.84,PI-.04,0x65684c)
+      const places=[[-.93,-.34],[.974,-.314],[-.75,.351]]
+      for(let i=0;i<places.length;i++){
+        const [x,z]=places[i]
+        at(x,.793,z,i===2?PI:rand()*.17,()=>{
+          shadow(0,.002,0,.41,.39)
+          cyl(0,.011,0,.122,.022,ivory,'metal',16,0,0,0,.155)
+          cyl(0,.029,0,.054,.018,ink,'metal',14)
+          cyl(0,.064,0,.055,.073,ivory,'metal',14,0,0,0,.1)
+          cyl(0,.099,0,.09,.004,0x954f29,'plain',14)
+          for(let j=0;j<7;j++)ball(.069*sin(j*2.86),.101,.051*cos(j*4.22),.013,.007,.015,[0xc68944,0xee9a39,0x677335][j%3],'plain',5)
+          box(.22,.006,0,.102,.011,.216,0xae9e81,'cloth',0,.071)
+          rod([.204,.016,-.094],[.228,.016,.059],.007,steel,'metal')
+          ball(.231,.019,.071,.018,.006,.032,steel,'metal',7)
+          mug(-.182,.001,.119,i===2?ink:ivory)
+          if(i===1)steam(-.182,.1,.119,.131,.196)
+          if(i!==2)steam(0,.106,0,.191,.226,true)
+          if(i===1)r.use(0,.121,0,'Taste the soup',()=>r.cooker?'Hot tomato soup with lentils.':'The soup has gone cold.',1.9,'water')
+        })
+      }
+      box(.487,.812,.28,.465,.037,.326,0xdfa965,'wood',0,-.13)
+      ball(.517,.881,.29,.159,.061,.097,0xaf6628,'plain',10)
+      for(let j=0;j<5;j++)ball(.413+.046*j,.929,.286,.012,.008,.056,0xe1af76,'plain',6)
+      candle(.105,.794,-.037,.159)
+      candle(.249,.794,.097,.09)
+      k.light(.105,1.096,-.037,0xffa247,1.58,3.2);table=k.lights.at(-1)
+      cyl(-.258,.905,.083,.061,.221,0x737e62,'metal',10,0,0,0,.046)
+      cyl(-.258,1.042,.083,.027,.06,0x67847a,'metal',10)
+      for(let j=0;j<12;j++){
+        const a=j*2.38,x=-.258+.123*sin(a),z=.083+.105*cos(a),h=1.195+rand()*.174
+        rod([-.258,1.059,.083],[x,h,z],.0025,0x898653,'plain',4)
+        ball(x,h,z,.02,.024,.022,j%3?0xc58b37:ivory,'plain',5)
+        plane(x*.55-.126,h-.092,z,.05,.093,0xb4ae83,'leaf',.06,a,1)
+      }
+      at(-1.112,0,0,0,()=>{
+        cyl(0,3.004,0,.011,1.514,cast,'metal')
+        cyl(0,3.738,0,.073,.029,brass,'metal',10)
+        cyl(0,2.314,0,.052,.146,brass,'metal',10)
+        cyl(0,2.184,0,.247,.154,0x5d5142,'metal',20,0,0,0,.078)
+        cyl(0,2.102,0,.253,.018,brass,'metal',20)
+        cyl(0,2.091,0,.226,.006,white,r.bulb,16)
+        ball(0,2.073,0,.059,.068,.059,white,r.bulb)
+        k.light(0,1.95,0,0xffc47a,4.51,5.01)
+        k.lights.at(-1).control='lights'
+      })
+    })
+  }
+  k.stage('Refuge hearth',34)
+  at(0,1.65,0,0,()=>{lounge();kitchen();dining()})
+}

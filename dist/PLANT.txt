@@ -1,0 +1,36 @@
+After Manhattan
+Mechanical and electrical sounds in audio/plant.mp3
+
+Source recordings from Freesound, released under CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Edited to mono, filtered, trimmed, normalized and encoded into an MP3 sprite.
+Selected 50 Hz motors and fluorescent fixtures were retuned for 60 Hz power.
+Sustained takes use phase-matched edit points and in-game crossfades.
+
+Large Refrigerator compressor hum 1 by FOSSarts
+https://freesound.org/people/FOSSarts/sounds/740110/
+
+Foley_Object_Fridge_Motor_Humming_Loop_Mono_NTG4.wav by Nox_Sound
+https://freesound.org/people/Nox_Sound/sounds/556369/
+
+Ventilation Ouput, Large, Rich by HECKFRICKER
+https://freesound.org/people/HECKFRICKER/sounds/723701/
+
+Large Rattling Ventilation Unit, 3 Perspectives by HECKFRICKER
+https://freesound.org/people/HECKFRICKER/sounds/754556/
+
+Foley_Mechanism_Light_Buzz_Short_Loop_Mono_DR05.wav by Nox_Sound
+https://freesound.org/people/Nox_Sound/sounds/553075/
+
+Faulty Fluorescent Light Starter & Hum.wav by EverydaySounds
+https://freesound.org/people/EverydaySounds/sounds/125064/
+
+Electrical Relays, Very Large, Close and by CHallSmith
+https://freesound.org/people/CHallSmith/sounds/870770/
+
+Water pump by lartti
+https://freesound.org/people/lartti/sounds/863989/
+
+Portable generator at Silver City, Yukon by SoundsLikeYukon
+https://freesound.org/people/SoundsLikeYukon/sounds/795951/

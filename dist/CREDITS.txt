@@ -1,0 +1,40 @@
+After Manhattan
+A fictional interpretation of the Lower East Side.
+
+Three.js 0.172.0 and FXAAShader from the same release
+https://threejs.org
+See THREE-LICENSE.txt for the MIT license.
+
+Scanned surface textures by Poly Haven contributors, CC0
+The surface WebPs use diffuse, OpenGL normal and packed ambient occlusion, roughness and metalness maps.
+https://polyhaven.com/a/brick_wall_006
+https://polyhaven.com/a/red_bricks_04
+https://polyhaven.com/a/wood_planks_grey
+https://polyhaven.com/a/rough_wood
+https://polyhaven.com/a/rusty_metal_04
+https://polyhaven.com/a/concrete_wall_007
+https://polyhaven.com/a/tarred_gravel
+
+The street reflection atlas (canyon.webp) is rendered from this game.
+The Manhattan frontage sheets, relief and glass masks are original artwork
+baked with tools/frontages.cjs. The skyline uses compressed sightlines.
+The irradiance field (irradiance.webp) is computed from the district geometry
+and powered fixtures. Cotton duck and worn enamel maps are generated for
+this game. The source distribution includes the generators under tools.
+Additional textures, geometry and shader effects are built at runtime.
+
+Interface fonts are bundled as Latin WOFF2 subsets from Fontsource.
+Libre Baskerville, Orbitron, Sora and IBM Plex Mono are distributed under the SIL Open Font
+License 1.1. Copyright notices and licenses are in the fonts folder.
+
+The Web Audio engine mixes edited location recordings and foley.
+DISTRICT.txt, FOLEY.txt, LITTER.txt, PASSAGE.txt, PLANT.txt, WATER.txt and WEATHER.txt
+list the takes, contributors, changes and license terms for each bank.
+
+Two wind and thunder sources are licensed under CC BY 3.0
+https://creativecommons.org/licenses/by/3.0/
+Wind Loop by AntumDeluge from a recording by Jonathan Shaw (InspectorJ)
+https://opengameart.org/content/wind-loop
+Thunder, Very Close, Rain, 01.wav by InspectorJ (www.jshaw.co.uk)
+https://opengameart.org/content/thunder-very-close-rain-01
+Both excerpts were edited, retimed, filtered and mixed into the game.

@@ -1,0 +1,85 @@
+import * as T from 'three'
+
+// World sheets are immutable once the district has finished painting.
+// Keep their GPU storage (including anisotropy and mip levels) for the
+// entire session. Only geometry is evicted on the low tier. Context loss
+// always starts a new world via the reload path in main.js.
+function releasePixels(texture){
+  const image=texture.image
+  if(!image?.width||!image.height)return
+  // Keep size metadata for tools and UV transforms. The renderer has
+  // finished texImage and mip generation when it invokes onUpdate.
+  texture.onUpdate=null
+  texture.image={width:image.width,height:image.height}
+  if(texture.isCanvasTexture&&image.getContext){
+    image.width=1
+    image.height=1
+  }
+}
+
+export function staticMaps(k,shared){
+  const unique=new Set(),aliased=new Set(),sources=new Set()
+  function record(t){
+    if(!t?.isTexture||unique.has(t)||t.onUpdate||t.isRenderTargetTexture||t.isDepthTexture)return
+    if(sources.has(t.source))aliased.add(t.source)
+    sources.add(t.source)
+    unique.add(t)
+  }
+  // Explicit whitelist. Never retire the weather/cover fields read by the
+  // CPU, animation palettes, live cameras or framebuffer copies.
+  k.scene.traverse(o=>{
+    const m=o.material
+    if(!m)return
+    record(m.map)
+    record(m.flatSheet)
+    record(m.normalMap)
+    record(m.roughnessMap)
+    record(m.alphaMap)
+    record(m.wearMap)
+    record(m.uniforms?.blockFaces?.value)
+    record(m.uniforms?.fronts?.value)
+    record(m.uniforms?.relief?.value)
+  })
+  for(const key of ['ttProbes','ttRooms','contactAtlas'])record(shared[key]?.value)
+  for(const t of unique)if(!aliased.has(t.source))t.onUpdate=releasePixels
+
+  // Only fixed, permanently resident batches. Visibility, parcel tests
+  // and the light cache all use precomputed bounds and element runs.
+  // Keep indices, mutable positions and every evictable room CPU-side.
+  for(const {mesh} of k.partitions){
+    if(mesh.parent.silhouette||mesh.parent.userData.range!==Infinity)continue
+    for(const a of Object.values(mesh.geometry.attributes)){
+      if(a.usage===T.StaticDrawUsage&&!a.isInterleavedBufferAttribute)a.onUpload(dropArray)
+    }
+  }
+}
+
+function dropArray(){
+  // Pigeon perches bind to the suspension cables on the first tick.
+  // Recheck usage after binding and before giving up the CPU buffer.
+  if(this.usage===T.StaticDrawUsage)this.array=null
+}
+
+// Water consumes the opaque scene at order -90. Only once it has
+// finished, glazing (-7) takes a new snapshot that includes the waves.
+// Reuse storage, never the pixels. No copy from the mirror or CCTV.
+export function sceneCopy(){
+  const sampler={value:null}
+  function release(){
+    sampler.value?.dispose()
+    sampler.value=null
+  }
+  function capture(renderer,target){
+    const {width,height,texture}=target
+    let copy=sampler.value
+    if(!copy||copy.image.width!==width||copy.image.height!==height||copy.type!==texture.type){
+      release()
+      copy=sampler.value=new T.FramebufferTexture(width,height)
+      copy.minFilter=copy.magFilter=T.LinearFilter
+      copy.type=texture.type
+      copy.needsUpdate=true
+    }
+    renderer.copyFramebufferToTexture(copy)
+  }
+  return {sampler,release,capture}
+}

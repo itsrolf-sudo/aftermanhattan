@@ -1,0 +1,109 @@
+// Node 24+. Bake from the same geometry as the game, before the renderer
+// shortens draw ranges. Cell centres and vertical bands are in metres.
+import {registerHooks} from 'node:module'
+import {writeFileSync} from 'node:fs'
+import * as T from '../dist/three.module.min.js'
+const three=new URL('../dist/three.module.min.js',import.meta.url).href
+registerHooks({resolve(name,context,next){return next(name==='three'?three:name,context)}})
+const ctx=new Proxy({measureText:()=>({width:67}),getImageData:()=>({data:new Uint8ClampedArray(1024*1024*4)})}, {get:(o,k)=>o[k]||(()=>ctx)})
+global.Path2D=class {}
+global.document={createElement:()=>({getContext:()=>ctx}),createElementNS:()=>({addEventListener:()=>{}})}
+const {createKit}=await import('../dist/kit.js')
+const {district}=await import('../dist/city.js')
+const k=createKit(new T.Scene())
+district(k);k.batch()
+const {floor,min,max,abs}=Math
+const W=960,H=2320,N=W*H
+const flags=new Uint8Array(N),height=new Float32Array(N)
+function rect(x,z,w,h,surface,y){
+  for(let j=Math.round((z+102-h)*20);j<Math.round((z+102+h)*20);j++)
+    for(let i=Math.round((x+24-w)*20);i<Math.round((x+24+w)*20);i++){
+      const n=j*W+i
+      flags[n]=surface; height[n]=y
+    }
+}
+for(const f of k.floors)if(f.y===1||f.y>1.46&&f.y<1.47&&f.z===-33)
+  rect(f.x,f.z,f.dx,f.dz,f.type==='tile'?2:1,f.y)
+for(let i=0;i<304;i++){
+  const x=(i+.5)/20-7.6
+  rect(x,-33,.025,.8,1,1+.466*min(1,(7.6-abs(x))/3.8))
+}
+for(const d of k.doors)if(d.glass){
+  const p=d.root.position
+  const lobby=p.z< -10&&p.x<0
+  rect(p.x,p.z-.5*d.w*Math.sin(d.angle),.115,d.w*.5,lobby?4:3,lobby?1:1.023)
+}
+// Conservative projected triangle/voxel overlap. Unlike broad player
+// colliders this admits the space under tables, racks and chair seats.
+function tri(a,b,c){
+  const lo=min(a.y,b.y,c.y),hi=max(a.y,b.y,c.y)
+  if(hi<1.033||lo>2.42)return
+  let x0=max(0,floor((min(a.x,b.x,c.x)+24)*20)),x1=min(W-1,floor((max(a.x,b.x,c.x)+24)*20))
+  let z0=max(0,floor((min(a.z,b.z,c.z)+102)*20)),z1=min(H-1,floor((max(a.z,b.z,c.z)+102)*20))
+  if(x1<x0||z1<z0)return
+  const X=b.x-a.x,Z=b.z-a.z,U=c.x-a.x,V=c.z-a.z,D=X*V-U*Z
+  const sy=D!==0?((b.y-a.y)*V-(c.y-a.y)*Z)/D:0,sz=D!==0?(X*(c.y-a.y)-U*(b.y-a.y))/D:0
+  const dy=(abs(sy)+abs(sz))*.025
+  for(let j=z0;j<=z1;j++)for(let i=x0;i<=x1;i++){
+    const n=j*W+i,y=height[n]
+    if(!y||hi<y+.033||lo>y+.93||(flags[n]&32))continue
+    const x=(i+.5)/20-24-a.x,z=(j+.5)/20-102-a.z
+    const r=x*V-z*U,t=z*X-x*Z
+    const low=min(D,0),high=max(D,0)
+    if(r<low-.025*(abs(V)+abs(U))||r>high+.025*(abs(V)+abs(U)))continue
+    if(t<low-.025*(abs(X)+abs(Z))||t>high+.025*(abs(X)+abs(Z)))continue
+    if(r+t<low-.025*(abs(V-Z)+abs(X-U))||r+t>high+.025*(abs(V-Z)+abs(X-U)))continue
+    const h=a.y+x*sy+z*sz
+    if(D!==0&&h+dy<y+.033)continue
+    const m=D===0?lo:max(lo,h-dy)
+    if(m<y+.144)flags[n]=32
+    else if(m<y+.93)flags[n]|=m<y+.29?24:8
+  }
+}
+const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3()
+for(const group of k.sections)if(group.name.startsWith('Inside ')||group.name.startsWith('Tenements ')||group.name==='Walks'){
+  for(const mesh of group.children){
+    const g=mesh.geometry
+    if(!g||!g.index||mesh.material.alphaTest>0||mesh.material.transparent)continue
+    const p=g.attributes.position,idx=g.index.array
+    for(let i=0;i<idx.length;i+=3)tri(a.fromBufferAttribute(p,idx[i]),b.fromBufferAttribute(p,idx[i+1]),c.fromBufferAttribute(p,idx[i+2]))
+  }
+}
+// Remove sealed voids in closed cabinets, kiosks and storage crates.
+// The two separated waterfronts and rear walks each have a seed.
+const seen=new Uint8Array(N),queue=new Int32Array(N)
+let count=0
+function visit(i){
+  if(!seen[i]&&height[i]&&!(flags[i]&32)){seen[i]=1;queue[count++]=i}
+}
+for(const x of [-22,-8.8,8.8,22])for(const z of [-94,-68,-55,-34,-15,1,7])visit(floor((z+102)*20)*W+floor((x+24)*20))
+for(let j=0;j<count;j++){
+  const i=queue[j]
+  visit(i+1);visit(i-1);visit(i+W);visit(i-W)
+}
+for(let i=0;i<N;i++)if(height[i]&&!seen[i])flags[i]=32
+// Distinguish solid shelter from an exposed drop into the canal.
+const field=new Uint8Array(N)
+for(let i=0;i<N;i++){
+  if(!height[i]||flags[i]&32)continue
+  let near=16,wall=16
+  for(let z=-15;z<=15;z++)for(let x=-15;x<=15;x++){
+    const q=i+x+z*W
+    if(flags[q]&32)wall=min(wall,max(abs(z),abs(x)))
+    if(!height[q]||flags[q]&32)near=min(near,max(abs(z),abs(x)))
+  }
+  field[i]=(min(near,15)<<4)|((flags[i]-1)&3)|(flags[i]&24?8:0)|(flags[i]&16||wall<=6?4:0)
+}
+// Delta runs from the preceding row. Long deck edges are almost free.
+const bytes=[]
+function emit(x){while(x>127){bytes.push(128|(x&127));x>>=7}bytes.push(x)}
+let end=0
+for(let i=0;i<N;){
+  if(field[i]===(field[i-W]||0)){i++;continue}
+  let j=i+1
+  while(j<N&&field[j]===field[i])j++
+  emit(i-end);emit(j-i);bytes.push(field[i]);i=end=j
+}
+const data=Buffer.from(bytes).toString('base64')
+console.log('Field chars',data.length, 'valid cells',field.filter(x=>x>0).length)
+writeFileSync(new URL('../dist/rat-field.js',import.meta.url),"// Generated by tools/bake-rat-routes.mjs from the live district meshes.\nexport const field='"+data+"'\n")

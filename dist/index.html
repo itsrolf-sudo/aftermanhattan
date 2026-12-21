@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>After Manhattan</title>
+<meta name="description" content="Walk the timber docks, visit the bodega, and climb to the rooftops of a flooded Lower East Side. An interactive first-person 3D environment.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080F14">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23080F14' d='M0 10 10 0H40V30L30 40H0Z'/%3E%3Cpath fill='%2348E9F5' d='M9 9H33L30 13H22L20 35L18 13H6ZM5 26H14L15 28H5ZM26 26H35V28H25Z'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/libre-baskerville.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/sora.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="interface.css">
+<link rel="stylesheet" href="title.css">
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="view" tabindex="-1" aria-label="After Manhattan, first-person exploration of the flooded Lower East Side. Press H for controls."></canvas>
+<div id="hud" hidden>
+  <output class="glass" id="meter" aria-live="off" hidden></output>
+  <div id="notice" class="glass" role="status" aria-atomic="true"></div>
+  <svg id="marker" viewBox="-16 -16 32 32" aria-hidden="true" hidden>
+    <path d="M-5-8 0-13 5-8M-8 5-13 0-8-5M8 5 13 0 8-5M-5 8 0 13 5 8" fill="none" stroke="currentColor" stroke-width="1.6"/>
+    <circle r="2.5" fill="currentColor"/>
+  </svg>
+  <button class="glass" id="hint" aria-live="polite" disabled></button>
+  <div id="touch" hidden>
+    <div id="stick" role="group" aria-label="Drag to move"><i></i></div>
+    <button class="glass" id="diveTouch" aria-label="Hold to dive" hidden></button>
+    <button class="glass" id="jumpTouch" aria-label="Jump or mantle"></button>
+    <button class="glass" id="helpTouch" aria-label="Controls and settings"></button>
+  </div>
+</div>
+<div id="menu" role="dialog" aria-label="After Manhattan. Viewpoints, controls and settings" aria-modal="true" tabindex="-1" hidden>
+  <div id="panel-position"></div>
+  <div id="announcement" class="sr-only" role="status"></div>
+</div>
+<div id="load" aria-label="After Manhattan">
+  <div class="title-stage">
+    <h1 class="sr-only">After Manhattan</h1>
+    <div id="title-art"></div>
+    <div class="haze" aria-hidden="true"></div>
+    <div class="reader" aria-hidden="true"></div>
+    <div class="title-actions" hidden>
+      <button id="begin" class="glass" aria-label="Explore the Lower East Side">
+        Explore
+        <svg viewBox="0 0 26 24" width="24" height="22" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><path d="m4 5 7 7-7 7m9-14 7 7-7 7"/></svg>
+      </button>
+      <button id="guide" aria-label="Viewpoints, controls and settings" aria-keyshortcuts="H">Controls</button>
+    </div>
+    <div id="recovery" hidden>
+      <div id="diagnosis" role="alert"></div>
+      <button id="retry" class="glass">Reload game</button>
+    </div>
+    <div id="load-message" role="status" class="sr-only">Loading the waterfront</div>
+  </div>
+  <div class="black-in" aria-hidden="true"></div>
+</div>
+<script type="module" src="boot.js"></script>
+</body>
+</html>

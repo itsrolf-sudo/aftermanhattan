@@ -1,0 +1,31 @@
+After Manhattan
+Weather recordings and edits for audio/weather-air.mp3 and audio/weather.mp3
+
+The wind beds combine separate takes with filtered turbulence shaped by the recordings. Rustling leaves use staggered, pitch-shifted fragments. The rain and thunder layers use edited excerpts, EQ, stereo reflections, fades and level adjustment. All edits were mixed and encoded for this game.
+
+Creative Commons Attribution 3.0 Unported
+https://creativecommons.org/licenses/by/3.0/
+
+Wind Loop by AntumDeluge, derived from a recording by Jonathan Shaw (InspectorJ)
+https://opengameart.org/content/wind-loop
+https://freesound.org/people/InspectorJ/sounds/376415/
+Used in both wind beds. Edited, filtered, retimed and layered.
+
+"Thunder, Very Close, Rain, 01.wav" by InspectorJ (www.jshaw.co.uk)
+https://opengameart.org/content/thunder-very-close-rain-01
+Used in the second thunder variant. Edited, retimed, filtered and layered with additional reflections.
+
+Creative Commons CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Mild Wind Background Noise by Bashar3A, Bashar from Skirmish.io (https://skirmish.io/bashar)
+https://opengameart.org/content/mild-wind-background-noise
+
+20 Rustles of dry leaves by qubodup
+https://opengameart.org/content/20-rustles-dry-leaves
+
+rain and thunders by kindland
+https://opengameart.org/content/rain-and-thunders
+
+Rain + Long Thunder by WuxiaScrub
+https://opengameart.org/content/rain-long-thunder

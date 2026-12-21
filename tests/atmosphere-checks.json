@@ -1,0 +1,4173 @@
+{
+  "matrix": {
+    "width": 288,
+    "height": 162,
+    "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1)",
+    "pairs": {
+      "mode-time": 40,
+      "mode-view": 56,
+      "mode-q": 24,
+      "time-view": 35,
+      "q-time": 15,
+      "q-view": 21
+    },
+    "stability": [
+      {
+        "label": "q0-zenith-cloudy-day",
+        "counts": [
+          {
+            "textures": 125,
+            "geometries": 316,
+            "programs": 60
+          },
+          {
+            "textures": 125,
+            "geometries": 316,
+            "programs": 60
+          },
+          {
+            "textures": 125,
+            "geometries": 316,
+            "programs": 60
+          },
+          {
+            "textures": 125,
+            "geometries": 316,
+            "programs": 60
+          },
+          {
+            "textures": 125,
+            "geometries": 316,
+            "programs": 60
+          }
+        ],
+        "deltas": [
+          0.08196159122085048,
+          0.2177426268861454,
+          0.08303326474622771,
+          0.20856910150891633
+        ]
+      },
+      {
+        "label": "q1-zenith-cloudy-day",
+        "counts": [
+          {
+            "textures": 126,
+            "geometries": 321,
+            "programs": 60
+          },
+          {
+            "textures": 126,
+            "geometries": 321,
+            "programs": 60
+          },
+          {
+            "textures": 126,
+            "geometries": 321,
+            "programs": 60
+          },
+          {
+            "textures": 126,
+            "geometries": 321,
+            "programs": 60
+          },
+          {
+            "textures": 126,
+            "geometries": 321,
+            "programs": 60
+          }
+        ],
+        "deltas": [
+          0.13170867626886146,
+          0.13252314814814814,
+          0.1313085848193873,
+          0.12963677411979882
+        ]
+      },
+      {
+        "label": "q2-zenith-cloudy-day",
+        "counts": [
+          {
+            "textures": 127,
+            "geometries": 326,
+            "programs": 60
+          },
+          {
+            "textures": 127,
+            "geometries": 326,
+            "programs": 60
+          },
+          {
+            "textures": 127,
+            "geometries": 326,
+            "programs": 60
+          },
+          {
+            "textures": 127,
+            "geometries": 326,
+            "programs": 60
+          },
+          {
+            "textures": 127,
+            "geometries": 326,
+            "programs": 60
+          }
+        ],
+        "deltas": [
+          0.10885345221764975,
+          0.10940357796067672,
+          0.10419524462734339,
+          0.1059742226794696
+        ]
+      }
+    ],
+    "glChecks": 1717,
+    "peakWeatherStep": {
+      "cloud": 0.005120427364172231,
+      "growth": 0.004684723284691494,
+      "fog": 0.005144515941628347,
+      "rain": 0.008091852149750056,
+      "storm": 0.007114569420714423,
+      "wind": 0.003398052377067029,
+      "wet": 0.003561656466868013,
+      "puddles": 0.0012256668304257978,
+      "runoff": 0.004360187217882006,
+      "daylight": 0.018768045024191493
+    },
+    "rssMaxKiB": 2991104,
+    "ok": true,
+    "count": 840,
+    "luminance": {
+      "q0-dock-dynamic-cycle": [
+        56.155,
+        30.29
+      ],
+      "q0-roof-dynamic-cycle": [
+        67.385,
+        32.964
+      ],
+      "q0-bodega-dynamic-cycle": [
+        75.439,
+        51.687
+      ],
+      "q0-cafe-dynamic-cycle": [
+        41.323,
+        36.409
+      ],
+      "q0-horizon-dynamic-cycle": [
+        73.921,
+        36.01
+      ],
+      "q0-sun-dynamic-cycle": [
+        100.313,
+        12.545
+      ],
+      "q0-zenith-dynamic-cycle": [
+        90.012,
+        5.54
+      ],
+      "q0-dock-dynamic-dawn": [
+        62.703,
+        35.345
+      ],
+      "q0-roof-dynamic-dawn": [
+        77.343,
+        46.457
+      ],
+      "q0-bodega-dynamic-dawn": [
+        76.751,
+        53.052
+      ],
+      "q0-cafe-dynamic-dawn": [
+        39.967,
+        34.466
+      ],
+      "q0-horizon-dynamic-dawn": [
+        91.018,
+        44.238
+      ],
+      "q0-sun-dynamic-dawn": [
+        122.494,
+        51.594
+      ],
+      "q0-zenith-dynamic-dawn": [
+        94.892,
+        15.352
+      ],
+      "q0-dock-dynamic-sunset": [
+        51.523,
+        33.226
+      ],
+      "q0-roof-dynamic-sunset": [
+        65.151,
+        42.353
+      ],
+      "q0-bodega-dynamic-sunset": [
+        72.252,
+        50.501
+      ],
+      "q0-cafe-dynamic-sunset": [
+        38.871,
+        34.809
+      ],
+      "q0-horizon-dynamic-sunset": [
+        74.459,
+        41.98
+      ],
+      "q0-sun-dynamic-sunset": [
+        112.091,
+        56.44
+      ],
+      "q0-zenith-dynamic-sunset": [
+        78.906,
+        12.322
+      ],
+      "q0-dock-dynamic-night": [
+        18.9,
+        19.272
+      ],
+      "q0-roof-dynamic-night": [
+        32.279,
+        30.596
+      ],
+      "q0-bodega-dynamic-night": [
+        56.705,
+        49.577
+      ],
+      "q0-cafe-dynamic-night": [
+        28.715,
+        31.675
+      ],
+      "q0-horizon-dynamic-night": [
+        35.188,
+        33.615
+      ],
+      "q0-sun-dynamic-night": [
+        60.907,
+        14.476
+      ],
+      "q0-zenith-dynamic-night": [
+        57.039,
+        9.03
+      ],
+      "q0-dock-dynamic-day": [
+        54.02,
+        26.521
+      ],
+      "q0-roof-dynamic-day": [
+        66.213,
+        29.949
+      ],
+      "q0-bodega-dynamic-day": [
+        75.019,
+        51.974
+      ],
+      "q0-cafe-dynamic-day": [
+        40.245,
+        35.671
+      ],
+      "q0-horizon-dynamic-day": [
+        71.088,
+        29.711
+      ],
+      "q0-sun-dynamic-day": [
+        84.248,
+        8.457
+      ],
+      "q0-zenith-dynamic-day": [
+        77.149,
+        5.124
+      ],
+      "q0-dock-rain-cycle": [
+        64.298,
+        34.026
+      ],
+      "q0-roof-rain-cycle": [
+        75.588,
+        37.564
+      ],
+      "q0-bodega-rain-cycle": [
+        78.19,
+        52.87
+      ],
+      "q0-cafe-rain-cycle": [
+        42.557,
+        36.801
+      ],
+      "q0-horizon-rain-cycle": [
+        86.155,
+        43.414
+      ],
+      "q0-sun-rain-cycle": [
+        123.139,
+        16.874
+      ],
+      "q0-zenith-rain-cycle": [
+        119.784,
+        18.247
+      ],
+      "q0-dock-rain-dawn": [
+        53.278,
+        30.722
+      ],
+      "q0-roof-rain-dawn": [
+        66.954,
+        38.042
+      ],
+      "q0-bodega-rain-dawn": [
+        72.19,
+        51.185
+      ],
+      "q0-cafe-rain-dawn": [
+        36.854,
+        33.337
+      ],
+      "q0-horizon-rain-dawn": [
+        78.06,
+        37.513
+      ],
+      "q0-sun-rain-dawn": [
+        96.0,
+        34.878
+      ],
+      "q0-zenith-rain-dawn": [
+        108.742,
+        12.072
+      ],
+      "q0-dock-rain-sunset": [
+        53.729,
+        31.568
+      ],
+      "q0-roof-rain-sunset": [
+        67.608,
+        37.227
+      ],
+      "q0-bodega-rain-sunset": [
+        71.155,
+        50.622
+      ],
+      "q0-cafe-rain-sunset": [
+        36.664,
+        33.216
+      ],
+      "q0-horizon-rain-sunset": [
+        77.743,
+        36.499
+      ],
+      "q0-sun-rain-sunset": [
+        95.789,
+        37.567
+      ],
+      "q0-zenith-rain-sunset": [
+        112.676,
+        12.924
+      ],
+      "q0-dock-rain-night": [
+        18.851,
+        15.177
+      ],
+      "q0-roof-rain-night": [
+        31.633,
+        26.918
+      ],
+      "q0-bodega-rain-night": [
+        56.563,
+        49.021
+      ],
+      "q0-cafe-rain-night": [
+        28.555,
+        31.736
+      ],
+      "q0-horizon-rain-night": [
+        32.417,
+        27.042
+      ],
+      "q0-sun-rain-night": [
+        47.743,
+        4.974
+      ],
+      "q0-zenith-rain-night": [
+        45.795,
+        4.32
+      ],
+      "q0-dock-rain-day": [
+        64.886,
+        34.138
+      ],
+      "q0-roof-rain-day": [
+        76.648,
+        38.876
+      ],
+      "q0-bodega-rain-day": [
+        78.438,
+        53.041
+      ],
+      "q0-cafe-rain-day": [
+        42.554,
+        36.81
+      ],
+      "q0-horizon-rain-day": [
+        84.285,
+        41.443
+      ],
+      "q0-sun-rain-day": [
+        116.113,
+        15.208
+      ],
+      "q0-zenith-rain-day": [
+        109.447,
+        14.027
+      ],
+      "q0-dock-storm-cycle": [
+        55.918,
+        27.955
+      ],
+      "q0-roof-storm-cycle": [
+        69.646,
+        31.238
+      ],
+      "q0-bodega-storm-cycle": [
+        75.417,
+        52.263
+      ],
+      "q0-cafe-storm-cycle": [
+        40.38,
+        35.552
+      ],
+      "q0-horizon-storm-cycle": [
+        74.554,
+        30.41
+      ],
+      "q0-sun-storm-cycle": [
+        87.774,
+        11.462
+      ],
+      "q0-zenith-storm-cycle": [
+        78.166,
+        4.427
+      ],
+      "q0-dock-storm-dawn": [
+        46.353,
+        24.754
+      ],
+      "q0-roof-storm-dawn": [
+        61.687,
+        30.119
+      ],
+      "q0-bodega-storm-dawn": [
+        69.863,
+        50.583
+      ],
+      "q0-cafe-storm-dawn": [
+        35.458,
+        32.726
+      ],
+      "q0-horizon-storm-dawn": [
+        66.625,
+        23.398
+      ],
+      "q0-sun-storm-dawn": [
+        76.545,
+        18.063
+      ],
+      "q0-zenith-storm-dawn": [
+        70.78,
+        4.092
+      ],
+      "q0-dock-storm-sunset": [
+        45.602,
+        24.445
+      ],
+      "q0-roof-storm-sunset": [
+        60.143,
+        29.646
+      ],
+      "q0-bodega-storm-sunset": [
+        68.789,
+        50.075
+      ],
+      "q0-cafe-storm-sunset": [
+        35.069,
+        32.694
+      ],
+      "q0-horizon-storm-sunset": [
+        64.274,
+        22.947
+      ],
+      "q0-sun-storm-sunset": [
+        74.597,
+        20.56
+      ],
+      "q0-zenith-storm-sunset": [
+        70.568,
+        3.85
+      ],
+      "q0-dock-storm-night": [
+        17.606,
+        13.862
+      ],
+      "q0-roof-storm-night": [
+        31.16,
+        25.781
+      ],
+      "q0-bodega-storm-night": [
+        56.186,
+        48.828
+      ],
+      "q0-cafe-storm-night": [
+        28.399,
+        31.844
+      ],
+      "q0-horizon-storm-night": [
+        30.924,
+        25.003
+      ],
+      "q0-sun-storm-night": [
+        36.825,
+        2.893
+      ],
+      "q0-zenith-storm-night": [
+        33.948,
+        1.185
+      ],
+      "q0-dock-storm-day": [
+        56.608,
+        28.106
+      ],
+      "q0-roof-storm-day": [
+        69.687,
+        31.279
+      ],
+      "q0-bodega-storm-day": [
+        75.659,
+        52.462
+      ],
+      "q0-cafe-storm-day": [
+        40.38,
+        35.55
+      ],
+      "q0-horizon-storm-day": [
+        74.823,
+        30.503
+      ],
+      "q0-sun-storm-day": [
+        87.496,
+        9.49
+      ],
+      "q0-zenith-storm-day": [
+        78.82,
+        5.185
+      ],
+      "q0-dock-clear-cycle": [
+        89.477,
+        57.0
+      ],
+      "q0-roof-clear-cycle": [
+        90.962,
+        47.602
+      ],
+      "q0-bodega-clear-cycle": [
+        83.14,
+        54.609
+      ],
+      "q0-cafe-clear-cycle": [
+        46.907,
+        41.001
+      ],
+      "q0-horizon-clear-cycle": [
+        102.834,
+        58.673
+      ],
+      "q0-sun-clear-cycle": [
+        143.758,
+        30.6
+      ],
+      "q0-zenith-clear-cycle": [
+        99.509,
+        13.358
+      ],
+      "q0-dock-clear-dawn": [
+        47.98,
+        31.528
+      ],
+      "q0-roof-clear-dawn": [
+        66.074,
+        44.888
+      ],
+      "q0-bodega-clear-dawn": [
+        72.376,
+        50.733
+      ],
+      "q0-cafe-clear-dawn": [
+        39.175,
+        35.21
+      ],
+      "q0-horizon-clear-dawn": [
+        74.238,
+        42.603
+      ],
+      "q0-sun-clear-dawn": [
+        110.563,
+        53.599
+      ],
+      "q0-zenith-clear-dawn": [
+        71.74,
+        9.201
+      ],
+      "q0-dock-clear-sunset": [
+        49.373,
+        33.569
+      ],
+      "q0-roof-clear-sunset": [
+        63.189,
+        42.339
+      ],
+      "q0-bodega-clear-sunset": [
+        71.563,
+        50.318
+      ],
+      "q0-cafe-clear-sunset": [
+        38.719,
+        34.933
+      ],
+      "q0-horizon-clear-sunset": [
+        71.759,
+        41.891
+      ],
+      "q0-sun-clear-sunset": [
+        110.407,
+        56.836
+      ],
+      "q0-zenith-clear-sunset": [
+        73.731,
+        9.195
+      ],
+      "q0-dock-clear-night": [
+        17.487,
+        15.42
+      ],
+      "q0-roof-clear-night": [
+        30.849,
+        27.053
+      ],
+      "q0-bodega-clear-night": [
+        57.738,
+        49.505
+      ],
+      "q0-cafe-clear-night": [
+        28.907,
+        31.718
+      ],
+      "q0-horizon-clear-night": [
+        27.161,
+        24.692
+      ],
+      "q0-sun-clear-night": [
+        39.27,
+        21.34
+      ],
+      "q0-zenith-clear-night": [
+        22.908,
+        9.534
+      ],
+      "q0-dock-clear-day": [
+        94.398,
+        55.325
+      ],
+      "q0-roof-clear-day": [
+        95.541,
+        51.783
+      ],
+      "q0-bodega-clear-day": [
+        84.09,
+        55.283
+      ],
+      "q0-cafe-clear-day": [
+        46.923,
+        40.994
+      ],
+      "q0-horizon-clear-day": [
+        103.072,
+        53.517
+      ],
+      "q0-sun-clear-day": [
+        141.157,
+        29.593
+      ],
+      "q0-zenith-clear-day": [
+        102.928,
+        18.768
+      ],
+      "q0-dock-overcast-cycle": [
+        60.679,
+        34.781
+      ],
+      "q0-roof-overcast-cycle": [
+        68.789,
+        36.184
+      ],
+      "q0-bodega-overcast-cycle": [
+        75.961,
+        51.708
+      ],
+      "q0-cafe-overcast-cycle": [
+        41.379,
+        36.32
+      ],
+      "q0-horizon-overcast-cycle": [
+        75.918,
+        42.385
+      ],
+      "q0-sun-overcast-cycle": [
+        108.578,
+        19.481
+      ],
+      "q0-zenith-overcast-cycle": [
+        95.168,
+        9.181
+      ],
+      "q0-dock-overcast-dawn": [
+        45.462,
+        28.293
+      ],
+      "q0-roof-overcast-dawn": [
+        58.385,
+        35.727
+      ],
+      "q0-bodega-overcast-dawn": [
+        69.185,
+        49.89
+      ],
+      "q0-cafe-overcast-dawn": [
+        35.832,
+        32.956
+      ],
+      "q0-horizon-overcast-dawn": [
+        66.225,
+        34.787
+      ],
+      "q0-sun-overcast-dawn": [
+        83.84,
+        33.961
+      ],
+      "q0-zenith-overcast-dawn": [
+        95.424,
+        8.544
+      ],
+      "q0-dock-overcast-sunset": [
+        45.834,
+        28.725
+      ],
+      "q0-roof-overcast-sunset": [
+        57.552,
+        34.968
+      ],
+      "q0-bodega-overcast-sunset": [
+        68.27,
+        49.312
+      ],
+      "q0-cafe-overcast-sunset": [
+        35.49,
+        32.853
+      ],
+      "q0-horizon-overcast-sunset": [
+        65.061,
+        33.614
+      ],
+      "q0-sun-overcast-sunset": [
+        82.179,
+        35.97
+      ],
+      "q0-zenith-overcast-sunset": [
+        94.804,
+        8.684
+      ],
+      "q0-dock-overcast-night": [
+        16.052,
+        15.021
+      ],
+      "q0-roof-overcast-night": [
+        28.671,
+        28.2
+      ],
+      "q0-bodega-overcast-night": [
+        55.763,
+        49.335
+      ],
+      "q0-cafe-overcast-night": [
+        28.043,
+        31.396
+      ],
+      "q0-horizon-overcast-night": [
+        28.113,
+        27.476
+      ],
+      "q0-sun-overcast-night": [
+        43.931,
+        5.531
+      ],
+      "q0-zenith-overcast-night": [
+        41.202,
+        3.994
+      ],
+      "q0-dock-overcast-day": [
+        61.452,
+        37.389
+      ],
+      "q0-roof-overcast-day": [
+        69.965,
+        39.169
+      ],
+      "q0-bodega-overcast-day": [
+        75.828,
+        51.612
+      ],
+      "q0-cafe-overcast-day": [
+        42.143,
+        37.332
+      ],
+      "q0-horizon-overcast-day": [
+        76.541,
+        43.625
+      ],
+      "q0-sun-overcast-day": [
+        106.634,
+        18.937
+      ],
+      "q0-zenith-overcast-day": [
+        102.324,
+        16.036
+      ],
+      "q0-dock-fog-cycle": [
+        110.924,
+        49.096
+      ],
+      "q0-roof-fog-cycle": [
+        114.564,
+        50.514
+      ],
+      "q0-bodega-fog-cycle": [
+        89.947,
+        64.286
+      ],
+      "q0-cafe-fog-cycle": [
+        48.362,
+        38.569
+      ],
+      "q0-horizon-fog-cycle": [
+        135.577,
+        49.064
+      ],
+      "q0-sun-fog-cycle": [
+        174.114,
+        15.615
+      ],
+      "q0-zenith-fog-cycle": [
+        149.604,
+        9.126
+      ],
+      "q0-dock-fog-dawn": [
+        87.677,
+        42.044
+      ],
+      "q0-roof-fog-dawn": [
+        98.225,
+        47.447
+      ],
+      "q0-bodega-fog-dawn": [
+        82.95,
+        61.317
+      ],
+      "q0-cafe-fog-dawn": [
+        40.545,
+        33.302
+      ],
+      "q0-horizon-fog-dawn": [
+        122.49,
+        38.755
+      ],
+      "q0-sun-fog-dawn": [
+        135.875,
+        35.178
+      ],
+      "q0-zenith-fog-dawn": [
+        139.227,
+        11.38
+      ],
+      "q0-dock-fog-sunset": [
+        85.994,
+        40.249
+      ],
+      "q0-roof-fog-sunset": [
+        94.041,
+        45.846
+      ],
+      "q0-bodega-fog-sunset": [
+        81.741,
+        60.44
+      ],
+      "q0-cafe-fog-sunset": [
+        39.453,
+        32.91
+      ],
+      "q0-horizon-fog-sunset": [
+        114.097,
+        40.236
+      ],
+      "q0-sun-fog-sunset": [
+        125.789,
+        37.031
+      ],
+      "q0-zenith-fog-sunset": [
+        135.765,
+        11.844
+      ],
+      "q0-dock-fog-night": [
+        30.148,
+        17.154
+      ],
+      "q0-roof-fog-night": [
+        43.835,
+        26.01
+      ],
+      "q0-bodega-fog-night": [
+        60.567,
+        48.332
+      ],
+      "q0-cafe-fog-night": [
+        29.405,
+        30.964
+      ],
+      "q0-horizon-fog-night": [
+        47.218,
+        25.102
+      ],
+      "q0-sun-fog-night": [
+        59.912,
+        10.338
+      ],
+      "q0-zenith-fog-night": [
+        50.901,
+        5.427
+      ],
+      "q0-dock-fog-day": [
+        105.614,
+        45.844
+      ],
+      "q0-roof-fog-day": [
+        109.266,
+        50.218
+      ],
+      "q0-bodega-fog-day": [
+        89.797,
+        64.532
+      ],
+      "q0-cafe-fog-day": [
+        47.235,
+        37.551
+      ],
+      "q0-horizon-fog-day": [
+        128.133,
+        46.444
+      ],
+      "q0-sun-fog-day": [
+        160.797,
+        13.912
+      ],
+      "q0-zenith-fog-day": [
+        144.467,
+        7.408
+      ],
+      "q0-dock-scattered-cycle": [
+        91.95,
+        60.272
+      ],
+      "q0-roof-scattered-cycle": [
+        94.314,
+        52.192
+      ],
+      "q0-bodega-scattered-cycle": [
+        83.128,
+        54.749
+      ],
+      "q0-cafe-scattered-cycle": [
+        46.66,
+        40.753
+      ],
+      "q0-horizon-scattered-cycle": [
+        109.553,
+        64.929
+      ],
+      "q0-sun-scattered-cycle": [
+        155.675,
+        37.754
+      ],
+      "q0-zenith-scattered-cycle": [
+        109.457,
+        27.918
+      ],
+      "q0-dock-scattered-dawn": [
+        50.224,
+        37.242
+      ],
+      "q0-roof-scattered-dawn": [
+        68.917,
+        49.782
+      ],
+      "q0-bodega-scattered-dawn": [
+        72.269,
+        50.742
+      ],
+      "q0-cafe-scattered-dawn": [
+        38.979,
+        35.057
+      ],
+      "q0-horizon-scattered-dawn": [
+        81.545,
+        53.044
+      ],
+      "q0-sun-scattered-dawn": [
+        119.089,
+        58.874
+      ],
+      "q0-zenith-scattered-dawn": [
+        85.038,
+        30.934
+      ],
+      "q0-dock-scattered-sunset": [
+        50.836,
+        37.727
+      ],
+      "q0-roof-scattered-sunset": [
+        65.51,
+        47.091
+      ],
+      "q0-bodega-scattered-sunset": [
+        71.45,
+        50.332
+      ],
+      "q0-cafe-scattered-sunset": [
+        38.566,
+        34.795
+      ],
+      "q0-horizon-scattered-sunset": [
+        77.796,
+        51.103
+      ],
+      "q0-sun-scattered-sunset": [
+        112.469,
+        61.39
+      ],
+      "q0-zenith-scattered-sunset": [
+        89.525,
+        32.621
+      ],
+      "q0-dock-scattered-night": [
+        18.553,
+        16.906
+      ],
+      "q0-roof-scattered-night": [
+        32.911,
+        28.318
+      ],
+      "q0-bodega-scattered-night": [
+        57.784,
+        49.529
+      ],
+      "q0-cafe-scattered-night": [
+        28.857,
+        31.692
+      ],
+      "q0-horizon-scattered-night": [
+        30.545,
+        27.32
+      ],
+      "q0-sun-scattered-night": [
+        51.617,
+        28.28
+      ],
+      "q0-zenith-scattered-night": [
+        30.279,
+        18.564
+      ],
+      "q0-dock-scattered-day": [
+        81.54,
+        51.526
+      ],
+      "q0-roof-scattered-day": [
+        88.199,
+        51.307
+      ],
+      "q0-bodega-scattered-day": [
+        81.627,
+        53.809
+      ],
+      "q0-cafe-scattered-day": [
+        46.645,
+        40.763
+      ],
+      "q0-horizon-scattered-day": [
+        96.473,
+        56.421
+      ],
+      "q0-sun-scattered-day": [
+        142.845,
+        37.656
+      ],
+      "q0-zenith-scattered-day": [
+        105.984,
+        30.117
+      ],
+      "q0-dock-cloudy-cycle": [
+        71.116,
+        51.536
+      ],
+      "q0-roof-cloudy-cycle": [
+        80.778,
+        51.431
+      ],
+      "q0-bodega-cloudy-cycle": [
+        79.03,
+        52.723
+      ],
+      "q0-cafe-cloudy-cycle": [
+        44.408,
+        38.161
+      ],
+      "q0-horizon-cloudy-cycle": [
+        95.919,
+        65.651
+      ],
+      "q0-sun-cloudy-cycle": [
+        161.389,
+        32.533
+      ],
+      "q0-zenith-cloudy-cycle": [
+        146.473,
+        38.908
+      ],
+      "q0-dock-cloudy-dawn": [
+        54.576,
+        42.216
+      ],
+      "q0-roof-cloudy-dawn": [
+        69.649,
+        51.29
+      ],
+      "q0-bodega-cloudy-dawn": [
+        72.185,
+        50.773
+      ],
+      "q0-cafe-cloudy-dawn": [
+        37.952,
+        34.069
+      ],
+      "q0-horizon-cloudy-dawn": [
+        86.941,
+        60.857
+      ],
+      "q0-sun-cloudy-dawn": [
+        116.068,
+        60.962
+      ],
+      "q0-zenith-cloudy-dawn": [
+        139.283,
+        36.949
+      ],
+      "q0-dock-cloudy-sunset": [
+        54.626,
+        42.743
+      ],
+      "q0-roof-cloudy-sunset": [
+        68.488,
+        49.85
+      ],
+      "q0-bodega-cloudy-sunset": [
+        70.968,
+        50.135
+      ],
+      "q0-cafe-cloudy-sunset": [
+        37.64,
+        33.879
+      ],
+      "q0-horizon-cloudy-sunset": [
+        88.336,
+        61.815
+      ],
+      "q0-sun-cloudy-sunset": [
+        118.005,
+        64.977
+      ],
+      "q0-zenith-cloudy-sunset": [
+        145.951,
+        38.772
+      ],
+      "q0-dock-cloudy-night": [
+        20.696,
+        20.294
+      ],
+      "q0-roof-cloudy-night": [
+        35.11,
+        30.086
+      ],
+      "q0-bodega-cloudy-night": [
+        57.379,
+        49.294
+      ],
+      "q0-cafe-cloudy-night": [
+        28.638,
+        31.613
+      ],
+      "q0-horizon-cloudy-night": [
+        38.468,
+        33.595
+      ],
+      "q0-sun-cloudy-night": [
+        64.542,
+        23.886
+      ],
+      "q0-zenith-cloudy-night": [
+        53.294,
+        17.227
+      ],
+      "q0-dock-cloudy-day": [
+        94.463,
+        57.357
+      ],
+      "q0-roof-cloudy-day": [
+        98.728,
+        58.873
+      ],
+      "q0-bodega-cloudy-day": [
+        82.788,
+        54.832
+      ],
+      "q0-cafe-cloudy-day": [
+        45.184,
+        39.203
+      ],
+      "q0-horizon-cloudy-day": [
+        111.755,
+        66.223
+      ],
+      "q0-sun-cloudy-day": [
+        180.716,
+        29.716
+      ],
+      "q0-zenith-cloudy-day": [
+        150.3,
+        34.887
+      ],
+      "q1-dock-dynamic-cycle": [
+        95.837,
+        56.119
+      ],
+      "q1-roof-dynamic-cycle": [
+        95.989,
+        47.587
+      ],
+      "q1-bodega-dynamic-cycle": [
+        88.542,
+        55.362
+      ],
+      "q1-cafe-dynamic-cycle": [
+        48.21,
+        41.25
+      ],
+      "q1-horizon-dynamic-cycle": [
+        109.153,
+        57.912
+      ],
+      "q1-sun-dynamic-cycle": [
+        147.458,
+        28.223
+      ],
+      "q1-zenith-dynamic-cycle": [
+        107.472,
+        14.26
+      ],
+      "q1-dock-dynamic-dawn": [
+        53.275,
+        32.593
+      ],
+      "q1-roof-dynamic-dawn": [
+        71.841,
+        44.794
+      ],
+      "q1-bodega-dynamic-dawn": [
+        76.654,
+        50.716
+      ],
+      "q1-cafe-dynamic-dawn": [
+        40.404,
+        35.623
+      ],
+      "q1-horizon-dynamic-dawn": [
+        81.552,
+        41.77
+      ],
+      "q1-sun-dynamic-dawn": [
+        114.995,
+        51.807
+      ],
+      "q1-zenith-dynamic-dawn": [
+        81.328,
+        14.239
+      ],
+      "q1-dock-dynamic-sunset": [
+        44.189,
+        24.87
+      ],
+      "q1-roof-dynamic-sunset": [
+        57.057,
+        30.831
+      ],
+      "q1-bodega-dynamic-sunset": [
+        69.788,
+        48.883
+      ],
+      "q1-cafe-dynamic-sunset": [
+        35.965,
+        33.6
+      ],
+      "q1-horizon-dynamic-sunset": [
+        60.276,
+        25.622
+      ],
+      "q1-sun-dynamic-sunset": [
+        75.038,
+        26.572
+      ],
+      "q1-zenith-dynamic-sunset": [
+        79.654,
+        6.467
+      ],
+      "q1-dock-dynamic-night": [
+        18.493,
+        19.09
+      ],
+      "q1-roof-dynamic-night": [
+        32.217,
+        30.986
+      ],
+      "q1-bodega-dynamic-night": [
+        57.499,
+        49.352
+      ],
+      "q1-cafe-dynamic-night": [
+        29.236,
+        32.162
+      ],
+      "q1-horizon-dynamic-night": [
+        34.914,
+        33.709
+      ],
+      "q1-sun-dynamic-night": [
+        59.284,
+        13.141
+      ],
+      "q1-zenith-dynamic-night": [
+        55.858,
+        10.018
+      ],
+      "q1-dock-dynamic-day": [
+        96.197,
+        53.294
+      ],
+      "q1-roof-dynamic-day": [
+        97.346,
+        50.662
+      ],
+      "q1-bodega-dynamic-day": [
+        88.322,
+        55.013
+      ],
+      "q1-cafe-dynamic-day": [
+        47.97,
+        41.375
+      ],
+      "q1-horizon-dynamic-day": [
+        105.073,
+        52.663
+      ],
+      "q1-sun-dynamic-day": [
+        144.401,
+        27.855
+      ],
+      "q1-zenith-dynamic-day": [
+        106.039,
+        16.683
+      ],
+      "q1-dock-rain-cycle": [
+        64.446,
+        38.642
+      ],
+      "q1-roof-rain-cycle": [
+        75.431,
+        38.565
+      ],
+      "q1-bodega-rain-cycle": [
+        80.248,
+        51.965
+      ],
+      "q1-cafe-rain-cycle": [
+        43.478,
+        37.405
+      ],
+      "q1-horizon-rain-cycle": [
+        85.611,
+        44.159
+      ],
+      "q1-sun-rain-cycle": [
+        118.237,
+        17.193
+      ],
+      "q1-zenith-rain-cycle": [
+        110.375,
+        14.65
+      ],
+      "q1-dock-rain-dawn": [
+        52.399,
+        31.599
+      ],
+      "q1-roof-rain-dawn": [
+        67.267,
+        38.24
+      ],
+      "q1-bodega-rain-dawn": [
+        73.765,
+        50.372
+      ],
+      "q1-cafe-rain-dawn": [
+        37.662,
+        33.973
+      ],
+      "q1-horizon-rain-dawn": [
+        79.192,
+        39.301
+      ],
+      "q1-sun-rain-dawn": [
+        98.148,
+        37.116
+      ],
+      "q1-zenith-rain-dawn": [
+        115.875,
+        16.079
+      ],
+      "q1-dock-rain-sunset": [
+        53.883,
+        31.988
+      ],
+      "q1-roof-rain-sunset": [
+        68.012,
+        37.215
+      ],
+      "q1-bodega-rain-sunset": [
+        73.297,
+        50.224
+      ],
+      "q1-cafe-rain-sunset": [
+        37.372,
+        33.88
+      ],
+      "q1-horizon-rain-sunset": [
+        79.852,
+        37.537
+      ],
+      "q1-sun-rain-sunset": [
+        97.548,
+        38.777
+      ],
+      "q1-zenith-rain-sunset": [
+        117.548,
+        14.657
+      ],
+      "q1-dock-rain-night": [
+        18.279,
+        15.363
+      ],
+      "q1-roof-rain-night": [
+        31.822,
+        27.417
+      ],
+      "q1-bodega-rain-night": [
+        57.371,
+        48.993
+      ],
+      "q1-cafe-rain-night": [
+        29.089,
+        32.248
+      ],
+      "q1-horizon-rain-night": [
+        32.384,
+        27.606
+      ],
+      "q1-sun-rain-night": [
+        48.32,
+        6.491
+      ],
+      "q1-zenith-rain-night": [
+        46.281,
+        4.992
+      ],
+      "q1-dock-rain-day": [
+        64.89,
+        33.825
+      ],
+      "q1-roof-rain-day": [
+        77.16,
+        39.144
+      ],
+      "q1-bodega-rain-day": [
+        81.152,
+        52.502
+      ],
+      "q1-cafe-rain-day": [
+        43.599,
+        37.386
+      ],
+      "q1-horizon-rain-day": [
+        86.938,
+        42.362
+      ],
+      "q1-sun-rain-day": [
+        122.724,
+        16.204
+      ],
+      "q1-zenith-rain-day": [
+        123.58,
+        18.422
+      ],
+      "q1-dock-storm-cycle": [
+        57.179,
+        28.42
+      ],
+      "q1-roof-storm-cycle": [
+        70.479,
+        31.243
+      ],
+      "q1-bodega-storm-cycle": [
+        77.508,
+        51.894
+      ],
+      "q1-cafe-storm-cycle": [
+        41.156,
+        36.1
+      ],
+      "q1-horizon-storm-cycle": [
+        75.975,
+        30.145
+      ],
+      "q1-sun-storm-cycle": [
+        88.971,
+        11.525
+      ],
+      "q1-zenith-storm-cycle": [
+        81.436,
+        6.772
+      ],
+      "q1-dock-storm-dawn": [
+        47.722,
+        24.942
+      ],
+      "q1-roof-storm-dawn": [
+        61.7,
+        29.881
+      ],
+      "q1-bodega-storm-dawn": [
+        72.097,
+        50.623
+      ],
+      "q1-cafe-storm-dawn": [
+        35.966,
+        33.396
+      ],
+      "q1-horizon-storm-dawn": [
+        66.462,
+        23.323
+      ],
+      "q1-sun-storm-dawn": [
+        76.89,
+        18.158
+      ],
+      "q1-zenith-storm-dawn": [
+        72.992,
+        5.75
+      ],
+      "q1-dock-storm-sunset": [
+        46.71,
+        24.951
+      ],
+      "q1-roof-storm-sunset": [
+        60.938,
+        29.728
+      ],
+      "q1-bodega-storm-sunset": [
+        70.404,
+        49.786
+      ],
+      "q1-cafe-storm-sunset": [
+        35.666,
+        33.324
+      ],
+      "q1-horizon-storm-sunset": [
+        64.745,
+        22.656
+      ],
+      "q1-sun-storm-sunset": [
+        75.092,
+        20.597
+      ],
+      "q1-zenith-storm-sunset": [
+        71.858,
+        4.848
+      ],
+      "q1-dock-storm-night": [
+        17.663,
+        14.047
+      ],
+      "q1-roof-storm-night": [
+        31.518,
+        25.835
+      ],
+      "q1-bodega-storm-night": [
+        57.027,
+        48.805
+      ],
+      "q1-cafe-storm-night": [
+        28.9,
+        32.331
+      ],
+      "q1-horizon-storm-night": [
+        31.105,
+        24.646
+      ],
+      "q1-sun-storm-night": [
+        37.296,
+        2.934
+      ],
+      "q1-zenith-storm-night": [
+        34.535,
+        1.789
+      ],
+      "q1-dock-storm-day": [
+        56.409,
+        28.2
+      ],
+      "q1-roof-storm-day": [
+        69.842,
+        31.212
+      ],
+      "q1-bodega-storm-day": [
+        77.591,
+        51.915
+      ],
+      "q1-cafe-storm-day": [
+        41.294,
+        36.052
+      ],
+      "q1-horizon-storm-day": [
+        75.241,
+        30.6
+      ],
+      "q1-sun-storm-day": [
+        87.689,
+        9.637
+      ],
+      "q1-zenith-storm-day": [
+        79.86,
+        5.191
+      ],
+      "q1-dock-clear-cycle": [
+        90.598,
+        56.698
+      ],
+      "q1-roof-clear-cycle": [
+        91.747,
+        48.293
+      ],
+      "q1-bodega-clear-cycle": [
+        86.727,
+        54.144
+      ],
+      "q1-cafe-clear-cycle": [
+        47.751,
+        41.547
+      ],
+      "q1-horizon-clear-cycle": [
+        103.327,
+        58.865
+      ],
+      "q1-sun-clear-cycle": [
+        143.462,
+        30.382
+      ],
+      "q1-zenith-clear-cycle": [
+        102.935,
+        19.819
+      ],
+      "q1-dock-clear-dawn": [
+        48.419,
+        32.227
+      ],
+      "q1-roof-clear-dawn": [
+        67.059,
+        45.684
+      ],
+      "q1-bodega-clear-dawn": [
+        75.264,
+        50.406
+      ],
+      "q1-cafe-clear-dawn": [
+        40.005,
+        35.934
+      ],
+      "q1-horizon-clear-dawn": [
+        74.283,
+        42.418
+      ],
+      "q1-sun-clear-dawn": [
+        111.39,
+        53.848
+      ],
+      "q1-zenith-clear-dawn": [
+        76.785,
+        19.953
+      ],
+      "q1-dock-clear-sunset": [
+        49.642,
+        33.939
+      ],
+      "q1-roof-clear-sunset": [
+        64.385,
+        43.119
+      ],
+      "q1-bodega-clear-sunset": [
+        74.304,
+        49.951
+      ],
+      "q1-cafe-clear-sunset": [
+        39.587,
+        35.653
+      ],
+      "q1-horizon-clear-sunset": [
+        72.079,
+        42.018
+      ],
+      "q1-sun-clear-sunset": [
+        110.856,
+        56.945
+      ],
+      "q1-zenith-clear-sunset": [
+        78.539,
+        17.593
+      ],
+      "q1-dock-clear-night": [
+        17.71,
+        15.573
+      ],
+      "q1-roof-clear-night": [
+        31.651,
+        27.494
+      ],
+      "q1-bodega-clear-night": [
+        59.157,
+        49.359
+      ],
+      "q1-cafe-clear-night": [
+        29.442,
+        32.246
+      ],
+      "q1-horizon-clear-night": [
+        28.077,
+        25.355
+      ],
+      "q1-sun-clear-night": [
+        40.939,
+        21.246
+      ],
+      "q1-zenith-clear-night": [
+        26.104,
+        14.015
+      ],
+      "q1-dock-clear-day": [
+        95.11,
+        54.623
+      ],
+      "q1-roof-clear-day": [
+        95.831,
+        52.439
+      ],
+      "q1-bodega-clear-day": [
+        87.705,
+        54.776
+      ],
+      "q1-cafe-clear-day": [
+        47.77,
+        41.538
+      ],
+      "q1-horizon-clear-day": [
+        102.413,
+        54.079
+      ],
+      "q1-sun-clear-day": [
+        140.895,
+        30.606
+      ],
+      "q1-zenith-clear-day": [
+        107.772,
+        23.429
+      ],
+      "q1-dock-overcast-cycle": [
+        59.072,
+        33.926
+      ],
+      "q1-roof-overcast-cycle": [
+        68.202,
+        37.147
+      ],
+      "q1-bodega-overcast-cycle": [
+        78.038,
+        51.098
+      ],
+      "q1-cafe-overcast-cycle": [
+        42.17,
+        36.845
+      ],
+      "q1-horizon-overcast-cycle": [
+        74.751,
+        41.85
+      ],
+      "q1-sun-overcast-cycle": [
+        115.176,
+        17.663
+      ],
+      "q1-zenith-overcast-cycle": [
+        110.283,
+        18.525
+      ],
+      "q1-dock-overcast-dawn": [
+        45.222,
+        28.066
+      ],
+      "q1-roof-overcast-dawn": [
+        58.713,
+        35.001
+      ],
+      "q1-bodega-overcast-dawn": [
+        70.97,
+        49.388
+      ],
+      "q1-cafe-overcast-dawn": [
+        36.507,
+        33.58
+      ],
+      "q1-horizon-overcast-dawn": [
+        65.955,
+        34.3
+      ],
+      "q1-sun-overcast-dawn": [
+        83.077,
+        33.036
+      ],
+      "q1-zenith-overcast-dawn": [
+        95.863,
+        7.812
+      ],
+      "q1-dock-overcast-sunset": [
+        45.119,
+        28.556
+      ],
+      "q1-roof-overcast-sunset": [
+        57.648,
+        34.343
+      ],
+      "q1-bodega-overcast-sunset": [
+        69.866,
+        48.906
+      ],
+      "q1-cafe-overcast-sunset": [
+        36.21,
+        33.474
+      ],
+      "q1-horizon-overcast-sunset": [
+        64.316,
+        33.568
+      ],
+      "q1-sun-overcast-sunset": [
+        81.177,
+        35.054
+      ],
+      "q1-zenith-overcast-sunset": [
+        96.312,
+        8.693
+      ],
+      "q1-dock-overcast-night": [
+        16.729,
+        15.246
+      ],
+      "q1-roof-overcast-night": [
+        28.822,
+        28.102
+      ],
+      "q1-bodega-overcast-night": [
+        56.769,
+        49.08
+      ],
+      "q1-cafe-overcast-night": [
+        28.547,
+        31.872
+      ],
+      "q1-horizon-overcast-night": [
+        28.176,
+        27.444
+      ],
+      "q1-sun-overcast-night": [
+        44.728,
+        5.254
+      ],
+      "q1-zenith-overcast-night": [
+        42.257,
+        4.26
+      ],
+      "q1-dock-overcast-day": [
+        57.765,
+        33.392
+      ],
+      "q1-roof-overcast-day": [
+        68.731,
+        37.362
+      ],
+      "q1-bodega-overcast-day": [
+        77.723,
+        50.871
+      ],
+      "q1-cafe-overcast-day": [
+        42.175,
+        36.854
+      ],
+      "q1-horizon-overcast-day": [
+        74.499,
+        40.683
+      ],
+      "q1-sun-overcast-day": [
+        110.297,
+        17.752
+      ],
+      "q1-zenith-overcast-day": [
+        109.722,
+        16.404
+      ],
+      "q1-dock-fog-cycle": [
+        108.656,
+        49.202
+      ],
+      "q1-roof-fog-cycle": [
+        111.616,
+        50.562
+      ],
+      "q1-bodega-fog-cycle": [
+        92.089,
+        62.473
+      ],
+      "q1-cafe-fog-cycle": [
+        48.632,
+        39.016
+      ],
+      "q1-horizon-fog-cycle": [
+        134.215,
+        49.8
+      ],
+      "q1-sun-fog-cycle": [
+        171.022,
+        16.316
+      ],
+      "q1-zenith-fog-cycle": [
+        143.755,
+        8.686
+      ],
+      "q1-dock-fog-dawn": [
+        90.481,
+        41.528
+      ],
+      "q1-roof-fog-dawn": [
+        94.153,
+        46.465
+      ],
+      "q1-bodega-fog-dawn": [
+        85.743,
+        61.464
+      ],
+      "q1-cafe-fog-dawn": [
+        40.981,
+        33.823
+      ],
+      "q1-horizon-fog-dawn": [
+        116.703,
+        40.664
+      ],
+      "q1-sun-fog-dawn": [
+        129.199,
+        32.9
+      ],
+      "q1-zenith-fog-dawn": [
+        134.252,
+        11.004
+      ],
+      "q1-dock-fog-sunset": [
+        83.755,
+        42.481
+      ],
+      "q1-roof-fog-sunset": [
+        95.599,
+        45.66
+      ],
+      "q1-bodega-fog-sunset": [
+        83.083,
+        58.58
+      ],
+      "q1-cafe-fog-sunset": [
+        40.851,
+        33.722
+      ],
+      "q1-horizon-fog-sunset": [
+        116.822,
+        38.917
+      ],
+      "q1-sun-fog-sunset": [
+        130.883,
+        39.01
+      ],
+      "q1-zenith-fog-sunset": [
+        139.49,
+        10.867
+      ],
+      "q1-dock-fog-night": [
+        32.363,
+        17.477
+      ],
+      "q1-roof-fog-night": [
+        44.368,
+        26.049
+      ],
+      "q1-bodega-fog-night": [
+        62.321,
+        48.189
+      ],
+      "q1-cafe-fog-night": [
+        30.02,
+        31.452
+      ],
+      "q1-horizon-fog-night": [
+        47.961,
+        25.257
+      ],
+      "q1-sun-fog-night": [
+        59.876,
+        10.25
+      ],
+      "q1-zenith-fog-night": [
+        51.632,
+        4.927
+      ],
+      "q1-dock-fog-day": [
+        114.376,
+        47.983
+      ],
+      "q1-roof-fog-day": [
+        115.848,
+        51.614
+      ],
+      "q1-bodega-fog-day": [
+        93.688,
+        64.493
+      ],
+      "q1-cafe-fog-day": [
+        48.16,
+        38.679
+      ],
+      "q1-horizon-fog-day": [
+        136.781,
+        46.478
+      ],
+      "q1-sun-fog-day": [
+        173.891,
+        15.056
+      ],
+      "q1-zenith-fog-day": [
+        150.932,
+        11.463
+      ],
+      "q1-dock-scattered-cycle": [
+        93.315,
+        59.39
+      ],
+      "q1-roof-scattered-cycle": [
+        94.302,
+        52.839
+      ],
+      "q1-bodega-scattered-cycle": [
+        86.79,
+        54.397
+      ],
+      "q1-cafe-scattered-cycle": [
+        47.496,
+        41.296
+      ],
+      "q1-horizon-scattered-cycle": [
+        110.288,
+        66.62
+      ],
+      "q1-sun-scattered-cycle": [
+        162.795,
+        37.094
+      ],
+      "q1-zenith-scattered-cycle": [
+        123.117,
+        35.876
+      ],
+      "q1-dock-scattered-dawn": [
+        51.177,
+        38.727
+      ],
+      "q1-roof-scattered-dawn": [
+        69.361,
+        50.362
+      ],
+      "q1-bodega-scattered-dawn": [
+        75.136,
+        50.403
+      ],
+      "q1-cafe-scattered-dawn": [
+        39.815,
+        35.76
+      ],
+      "q1-horizon-scattered-dawn": [
+        81.592,
+        53.442
+      ],
+      "q1-sun-scattered-dawn": [
+        120.745,
+        59.329
+      ],
+      "q1-zenith-scattered-dawn": [
+        107.169,
+        40.111
+      ],
+      "q1-dock-scattered-sunset": [
+        52.189,
+        39.801
+      ],
+      "q1-roof-scattered-sunset": [
+        67.713,
+        49.068
+      ],
+      "q1-bodega-scattered-sunset": [
+        74.15,
+        49.937
+      ],
+      "q1-cafe-scattered-sunset": [
+        39.373,
+        35.496
+      ],
+      "q1-horizon-scattered-sunset": [
+        80.791,
+        53.698
+      ],
+      "q1-sun-scattered-sunset": [
+        119.239,
+        61.311
+      ],
+      "q1-zenith-scattered-sunset": [
+        106.414,
+        41.842
+      ],
+      "q1-dock-scattered-night": [
+        19.46,
+        18.778
+      ],
+      "q1-roof-scattered-night": [
+        33.668,
+        29.072
+      ],
+      "q1-bodega-scattered-night": [
+        59.097,
+        49.344
+      ],
+      "q1-cafe-scattered-night": [
+        29.401,
+        32.218
+      ],
+      "q1-horizon-scattered-night": [
+        32.772,
+        30.142
+      ],
+      "q1-sun-scattered-night": [
+        51.828,
+        27.005
+      ],
+      "q1-zenith-scattered-night": [
+        39.125,
+        21.776
+      ],
+      "q1-dock-scattered-day": [
+        96.021,
+        57.706
+      ],
+      "q1-roof-scattered-day": [
+        98.84,
+        57.212
+      ],
+      "q1-bodega-scattered-day": [
+        87.272,
+        54.609
+      ],
+      "q1-cafe-scattered-day": [
+        47.478,
+        41.299
+      ],
+      "q1-horizon-scattered-day": [
+        109.651,
+        62.701
+      ],
+      "q1-sun-scattered-day": [
+        160.436,
+        38.323
+      ],
+      "q1-zenith-scattered-day": [
+        130.084,
+        41.207
+      ],
+      "q1-dock-cloudy-cycle": [
+        69.142,
+        46.265
+      ],
+      "q1-roof-cloudy-cycle": [
+        80.335,
+        49.88
+      ],
+      "q1-bodega-cloudy-cycle": [
+        82.162,
+        52.237
+      ],
+      "q1-cafe-cloudy-cycle": [
+        45.253,
+        38.819
+      ],
+      "q1-horizon-cloudy-cycle": [
+        93.974,
+        62.067
+      ],
+      "q1-sun-cloudy-cycle": [
+        158.387,
+        26.062
+      ],
+      "q1-zenith-cloudy-cycle": [
+        142.415,
+        28.721
+      ],
+      "q1-dock-cloudy-dawn": [
+        54.088,
+        41.896
+      ],
+      "q1-roof-cloudy-dawn": [
+        69.579,
+        50.227
+      ],
+      "q1-bodega-cloudy-dawn": [
+        74.341,
+        50.204
+      ],
+      "q1-cafe-cloudy-dawn": [
+        38.79,
+        34.756
+      ],
+      "q1-horizon-cloudy-dawn": [
+        86.054,
+        57.934
+      ],
+      "q1-sun-cloudy-dawn": [
+        112.768,
+        56.95
+      ],
+      "q1-zenith-cloudy-dawn": [
+        141.842,
+        29.026
+      ],
+      "q1-dock-cloudy-sunset": [
+        54.514,
+        42.157
+      ],
+      "q1-roof-cloudy-sunset": [
+        68.742,
+        49.898
+      ],
+      "q1-bodega-cloudy-sunset": [
+        73.398,
+        49.762
+      ],
+      "q1-cafe-cloudy-sunset": [
+        38.395,
+        34.587
+      ],
+      "q1-horizon-cloudy-sunset": [
+        85.441,
+        58.152
+      ],
+      "q1-sun-cloudy-sunset": [
+        113.641,
+        60.699
+      ],
+      "q1-zenith-cloudy-sunset": [
+        135.667,
+        34.161
+      ],
+      "q1-dock-cloudy-night": [
+        19.373,
+        19.894
+      ],
+      "q1-roof-cloudy-night": [
+        32.647,
+        31.311
+      ],
+      "q1-bodega-cloudy-night": [
+        57.633,
+        49.269
+      ],
+      "q1-cafe-cloudy-night": [
+        29.135,
+        32.092
+      ],
+      "q1-horizon-cloudy-night": [
+        34.931,
+        33.846
+      ],
+      "q1-sun-cloudy-night": [
+        59.661,
+        13.696
+      ],
+      "q1-zenith-cloudy-night": [
+        45.832,
+        19.136
+      ],
+      "q1-dock-cloudy-day": [
+        83.667,
+        52.023
+      ],
+      "q1-roof-cloudy-day": [
+        92.038,
+        52.435
+      ],
+      "q1-bodega-cloudy-day": [
+        84.02,
+        53.077
+      ],
+      "q1-cafe-cloudy-day": [
+        45.289,
+        38.804
+      ],
+      "q1-horizon-cloudy-day": [
+        101.641,
+        60.775
+      ],
+      "q1-sun-cloudy-day": [
+        166.698,
+        28.116
+      ],
+      "q1-zenith-cloudy-day": [
+        148.217,
+        35.385
+      ],
+      "q2-dock-dynamic-cycle": [
+        86.697,
+        54.438
+      ],
+      "q2-roof-dynamic-cycle": [
+        95.83,
+        52.59
+      ],
+      "q2-bodega-dynamic-cycle": [
+        86.742,
+        53.791
+      ],
+      "q2-cafe-dynamic-cycle": [
+        46.325,
+        39.331
+      ],
+      "q2-horizon-dynamic-cycle": [
+        109.14,
+        64.961
+      ],
+      "q2-sun-dynamic-cycle": [
+        170.438,
+        32.834
+      ],
+      "q2-zenith-dynamic-cycle": [
+        133.494,
+        35.125
+      ],
+      "q2-dock-dynamic-dawn": [
+        43.67,
+        23.556
+      ],
+      "q2-roof-dynamic-dawn": [
+        58.293,
+        29.378
+      ],
+      "q2-bodega-dynamic-dawn": [
+        70.727,
+        49.287
+      ],
+      "q2-cafe-dynamic-dawn": [
+        35.698,
+        33.375
+      ],
+      "q2-horizon-dynamic-dawn": [
+        62.18,
+        23.057
+      ],
+      "q2-sun-dynamic-dawn": [
+        73.239,
+        18.795
+      ],
+      "q2-zenith-dynamic-dawn": [
+        72.019,
+        5.347
+      ],
+      "q2-dock-dynamic-sunset": [
+        63.398,
+        40.56
+      ],
+      "q2-roof-dynamic-sunset": [
+        77.787,
+        49.059
+      ],
+      "q2-bodega-dynamic-sunset": [
+        77.624,
+        50.883
+      ],
+      "q2-cafe-dynamic-sunset": [
+        39.625,
+        34.571
+      ],
+      "q2-horizon-dynamic-sunset": [
+        98.137,
+        54.328
+      ],
+      "q2-sun-dynamic-sunset": [
+        125.348,
+        57.854
+      ],
+      "q2-zenith-dynamic-sunset": [
+        128.765,
+        34.983
+      ],
+      "q2-dock-dynamic-night": [
+        17.568,
+        15.725
+      ],
+      "q2-roof-dynamic-night": [
+        31.211,
+        27.09
+      ],
+      "q2-bodega-dynamic-night": [
+        59.185,
+        48.949
+      ],
+      "q2-cafe-dynamic-night": [
+        29.274,
+        32.166
+      ],
+      "q2-horizon-dynamic-night": [
+        28.34,
+        25.464
+      ],
+      "q2-sun-dynamic-night": [
+        40.465,
+        21.42
+      ],
+      "q2-zenith-dynamic-night": [
+        23.433,
+        9.923
+      ],
+      "q2-dock-dynamic-day": [
+        92.277,
+        54.086
+      ],
+      "q2-roof-dynamic-day": [
+        97.485,
+        56.176
+      ],
+      "q2-bodega-dynamic-day": [
+        87.487,
+        53.981
+      ],
+      "q2-cafe-dynamic-day": [
+        46.563,
+        39.329
+      ],
+      "q2-horizon-dynamic-day": [
+        109.361,
+        62.784
+      ],
+      "q2-sun-dynamic-day": [
+        172.732,
+        32.027
+      ],
+      "q2-zenith-dynamic-day": [
+        147.156,
+        37.852
+      ],
+      "q2-dock-rain-cycle": [
+        63.157,
+        34.456
+      ],
+      "q2-roof-rain-cycle": [
+        75.558,
+        36.313
+      ],
+      "q2-bodega-rain-cycle": [
+        79.774,
+        51.247
+      ],
+      "q2-cafe-rain-cycle": [
+        43.167,
+        37.167
+      ],
+      "q2-horizon-rain-cycle": [
+        85.285,
+        40.455
+      ],
+      "q2-sun-rain-cycle": [
+        116.069,
+        13.564
+      ],
+      "q2-zenith-rain-cycle": [
+        111.999,
+        12.116
+      ],
+      "q2-dock-rain-dawn": [
+        53.065,
+        31.698
+      ],
+      "q2-roof-rain-dawn": [
+        68.072,
+        37.568
+      ],
+      "q2-bodega-rain-dawn": [
+        73.886,
+        49.944
+      ],
+      "q2-cafe-rain-dawn": [
+        37.434,
+        33.826
+      ],
+      "q2-horizon-rain-dawn": [
+        79.153,
+        37.179
+      ],
+      "q2-sun-rain-dawn": [
+        96.948,
+        36.193
+      ],
+      "q2-zenith-rain-dawn": [
+        113.828,
+        11.571
+      ],
+      "q2-dock-rain-sunset": [
+        54.305,
+        31.393
+      ],
+      "q2-roof-rain-sunset": [
+        67.877,
+        36.712
+      ],
+      "q2-bodega-rain-sunset": [
+        73.658,
+        49.969
+      ],
+      "q2-cafe-rain-sunset": [
+        37.184,
+        33.743
+      ],
+      "q2-horizon-rain-sunset": [
+        79.294,
+        36.434
+      ],
+      "q2-sun-rain-sunset": [
+        97.533,
+        38.445
+      ],
+      "q2-zenith-rain-sunset": [
+        113.774,
+        10.867
+      ],
+      "q2-dock-rain-night": [
+        18.825,
+        15.38
+      ],
+      "q2-roof-rain-night": [
+        31.658,
+        27.139
+      ],
+      "q2-bodega-rain-night": [
+        57.688,
+        48.523
+      ],
+      "q2-cafe-rain-night": [
+        28.93,
+        32.153
+      ],
+      "q2-horizon-rain-night": [
+        32.958,
+        27.883
+      ],
+      "q2-sun-rain-night": [
+        46.771,
+        5.128
+      ],
+      "q2-zenith-rain-night": [
+        45.152,
+        2.623
+      ],
+      "q2-dock-rain-day": [
+        63.343,
+        34.32
+      ],
+      "q2-roof-rain-day": [
+        75.772,
+        37.141
+      ],
+      "q2-bodega-rain-day": [
+        80.543,
+        51.526
+      ],
+      "q2-cafe-rain-day": [
+        43.232,
+        37.176
+      ],
+      "q2-horizon-rain-day": [
+        84.693,
+        40.729
+      ],
+      "q2-sun-rain-day": [
+        119.868,
+        16.814
+      ],
+      "q2-zenith-rain-day": [
+        114.767,
+        15.468
+      ],
+      "q2-dock-storm-cycle": [
+        57.285,
+        28.767
+      ],
+      "q2-roof-storm-cycle": [
+        70.645,
+        31.591
+      ],
+      "q2-bodega-storm-cycle": [
+        77.803,
+        51.529
+      ],
+      "q2-cafe-storm-cycle": [
+        40.937,
+        35.87
+      ],
+      "q2-horizon-storm-cycle": [
+        76.4,
+        30.886
+      ],
+      "q2-sun-storm-cycle": [
+        90.081,
+        10.938
+      ],
+      "q2-zenith-storm-cycle": [
+        81.134,
+        6.063
+      ],
+      "q2-dock-storm-dawn": [
+        47.846,
+        25.14
+      ],
+      "q2-roof-storm-dawn": [
+        61.545,
+        30.553
+      ],
+      "q2-bodega-storm-dawn": [
+        72.225,
+        50.253
+      ],
+      "q2-cafe-storm-dawn": [
+        35.825,
+        33.237
+      ],
+      "q2-horizon-storm-dawn": [
+        66.876,
+        23.969
+      ],
+      "q2-sun-storm-dawn": [
+        77.376,
+        18.258
+      ],
+      "q2-zenith-storm-dawn": [
+        72.75,
+        3.694
+      ],
+      "q2-dock-storm-sunset": [
+        47.376,
+        24.942
+      ],
+      "q2-roof-storm-sunset": [
+        61.294,
+        29.341
+      ],
+      "q2-bodega-storm-sunset": [
+        71.128,
+        49.595
+      ],
+      "q2-cafe-storm-sunset": [
+        35.562,
+        33.161
+      ],
+      "q2-horizon-storm-sunset": [
+        65.814,
+        22.556
+      ],
+      "q2-sun-storm-sunset": [
+        75.266,
+        20.636
+      ],
+      "q2-zenith-storm-sunset": [
+        71.927,
+        4.316
+      ],
+      "q2-dock-storm-night": [
+        19.17,
+        14.46
+      ],
+      "q2-roof-storm-night": [
+        32.007,
+        25.024
+      ],
+      "q2-bodega-storm-night": [
+        56.715,
+        47.556
+      ],
+      "q2-cafe-storm-night": [
+        27.172,
+        31.058
+      ],
+      "q2-horizon-storm-night": [
+        32.683,
+        25.273
+      ],
+      "q2-sun-storm-night": [
+        36.069,
+        3.068
+      ],
+      "q2-zenith-storm-night": [
+        33.363,
+        1.603
+      ],
+      "q2-dock-storm-day": [
+        56.714,
+        28.654
+      ],
+      "q2-roof-storm-day": [
+        70.11,
+        31.283
+      ],
+      "q2-bodega-storm-day": [
+        77.521,
+        51.419
+      ],
+      "q2-cafe-storm-day": [
+        40.94,
+        35.861
+      ],
+      "q2-horizon-storm-day": [
+        75.817,
+        30.727
+      ],
+      "q2-sun-storm-day": [
+        88.462,
+        9.154
+      ],
+      "q2-zenith-storm-day": [
+        81.575,
+        5.359
+      ],
+      "q2-dock-clear-cycle": [
+        89.977,
+        56.434
+      ],
+      "q2-roof-clear-cycle": [
+        91.295,
+        47.465
+      ],
+      "q2-bodega-clear-cycle": [
+        86.822,
+        53.608
+      ],
+      "q2-cafe-clear-cycle": [
+        47.49,
+        41.189
+      ],
+      "q2-horizon-clear-cycle": [
+        102.535,
+        58.511
+      ],
+      "q2-sun-clear-cycle": [
+        142.008,
+        29.902
+      ],
+      "q2-zenith-clear-cycle": [
+        100.157,
+        12.903
+      ],
+      "q2-dock-clear-dawn": [
+        48.178,
+        31.797
+      ],
+      "q2-roof-clear-dawn": [
+        66.626,
+        44.917
+      ],
+      "q2-bodega-clear-dawn": [
+        75.265,
+        49.892
+      ],
+      "q2-cafe-clear-dawn": [
+        39.786,
+        35.754
+      ],
+      "q2-horizon-clear-dawn": [
+        74.39,
+        42.171
+      ],
+      "q2-sun-clear-dawn": [
+        111.369,
+        53.442
+      ],
+      "q2-zenith-clear-dawn": [
+        74.686,
+        13.405
+      ],
+      "q2-dock-clear-sunset": [
+        49.409,
+        33.623
+      ],
+      "q2-roof-clear-sunset": [
+        63.7,
+        42.387
+      ],
+      "q2-bodega-clear-sunset": [
+        74.255,
+        49.424
+      ],
+      "q2-cafe-clear-sunset": [
+        39.349,
+        35.49
+      ],
+      "q2-horizon-clear-sunset": [
+        72.141,
+        41.756
+      ],
+      "q2-sun-clear-sunset": [
+        110.661,
+        56.778
+      ],
+      "q2-zenith-clear-sunset": [
+        75.656,
+        11.664
+      ],
+      "q2-dock-clear-night": [
+        17.688,
+        15.723
+      ],
+      "q2-roof-clear-night": [
+        31.181,
+        27.103
+      ],
+      "q2-bodega-clear-night": [
+        59.212,
+        48.984
+      ],
+      "q2-cafe-clear-night": [
+        29.322,
+        32.156
+      ],
+      "q2-horizon-clear-night": [
+        27.732,
+        24.935
+      ],
+      "q2-sun-clear-night": [
+        39.711,
+        20.714
+      ],
+      "q2-zenith-clear-night": [
+        23.652,
+        9.42
+      ],
+      "q2-dock-clear-day": [
+        94.957,
+        55.021
+      ],
+      "q2-roof-clear-day": [
+        94.618,
+        51.506
+      ],
+      "q2-bodega-clear-day": [
+        87.675,
+        54.201
+      ],
+      "q2-cafe-clear-day": [
+        47.449,
+        41.202
+      ],
+      "q2-horizon-clear-day": [
+        102.764,
+        53.514
+      ],
+      "q2-sun-clear-day": [
+        141.731,
+        29.489
+      ],
+      "q2-zenith-clear-day": [
+        102.219,
+        16.315
+      ],
+      "q2-dock-overcast-cycle": [
+        57.365,
+        33.691
+      ],
+      "q2-roof-overcast-cycle": [
+        67.862,
+        35.933
+      ],
+      "q2-bodega-overcast-cycle": [
+        77.551,
+        50.315
+      ],
+      "q2-cafe-overcast-cycle": [
+        41.915,
+        36.601
+      ],
+      "q2-horizon-overcast-cycle": [
+        74.963,
+        41.135
+      ],
+      "q2-sun-overcast-cycle": [
+        110.887,
+        17.498
+      ],
+      "q2-zenith-overcast-cycle": [
+        102.371,
+        14.537
+      ],
+      "q2-dock-overcast-dawn": [
+        46.586,
+        28.363
+      ],
+      "q2-roof-overcast-dawn": [
+        58.209,
+        35.132
+      ],
+      "q2-bodega-overcast-dawn": [
+        71.5,
+        49.073
+      ],
+      "q2-cafe-overcast-dawn": [
+        36.376,
+        33.405
+      ],
+      "q2-horizon-overcast-dawn": [
+        65.461,
+        33.381
+      ],
+      "q2-sun-overcast-dawn": [
+        83.389,
+        33.303
+      ],
+      "q2-zenith-overcast-dawn": [
+        95.17,
+        8.6
+      ],
+      "q2-dock-overcast-sunset": [
+        46.948,
+        29.008
+      ],
+      "q2-roof-overcast-sunset": [
+        58.193,
+        34.886
+      ],
+      "q2-bodega-overcast-sunset": [
+        70.596,
+        48.657
+      ],
+      "q2-cafe-overcast-sunset": [
+        35.992,
+        33.35
+      ],
+      "q2-horizon-overcast-sunset": [
+        64.551,
+        32.906
+      ],
+      "q2-sun-overcast-sunset": [
+        82.237,
+        36.134
+      ],
+      "q2-zenith-overcast-sunset": [
+        99.455,
+        9.871
+      ],
+      "q2-dock-overcast-night": [
+        16.555,
+        15.564
+      ],
+      "q2-roof-overcast-night": [
+        29.144,
+        27.74
+      ],
+      "q2-bodega-overcast-night": [
+        56.768,
+        48.751
+      ],
+      "q2-cafe-overcast-night": [
+        28.406,
+        31.811
+      ],
+      "q2-horizon-overcast-night": [
+        29.062,
+        27.632
+      ],
+      "q2-sun-overcast-night": [
+        43.614,
+        5.288
+      ],
+      "q2-zenith-overcast-night": [
+        41.148,
+        3.306
+      ],
+      "q2-dock-overcast-day": [
+        60.518,
+        34.783
+      ],
+      "q2-roof-overcast-day": [
+        69.173,
+        36.527
+      ],
+      "q2-bodega-overcast-day": [
+        78.206,
+        50.536
+      ],
+      "q2-cafe-overcast-day": [
+        41.889,
+        36.737
+      ],
+      "q2-horizon-overcast-day": [
+        77.572,
+        43.778
+      ],
+      "q2-sun-overcast-day": [
+        115.025,
+        20.701
+      ],
+      "q2-zenith-overcast-day": [
+        105.82,
+        15.887
+      ],
+      "q2-dock-fog-cycle": [
+        107.426,
+        46.373
+      ],
+      "q2-roof-fog-cycle": [
+        110.465,
+        49.377
+      ],
+      "q2-bodega-fog-cycle": [
+        92.508,
+        63.128
+      ],
+      "q2-cafe-fog-cycle": [
+        47.331,
+        37.847
+      ],
+      "q2-horizon-fog-cycle": [
+        129.851,
+        46.149
+      ],
+      "q2-sun-fog-cycle": [
+        164.223,
+        13.806
+      ],
+      "q2-zenith-fog-cycle": [
+        146.356,
+        7.438
+      ],
+      "q2-dock-fog-dawn": [
+        84.043,
+        41.335
+      ],
+      "q2-roof-fog-dawn": [
+        94.888,
+        46.487
+      ],
+      "q2-bodega-fog-dawn": [
+        84.253,
+        58.902
+      ],
+      "q2-cafe-fog-dawn": [
+        40.754,
+        33.723
+      ],
+      "q2-horizon-fog-dawn": [
+        116.638,
+        40.081
+      ],
+      "q2-sun-fog-dawn": [
+        128.745,
+        32.364
+      ],
+      "q2-zenith-fog-dawn": [
+        135.029,
+        10.996
+      ],
+      "q2-dock-fog-sunset": [
+        87.336,
+        40.59
+      ],
+      "q2-roof-fog-sunset": [
+        95.763,
+        44.88
+      ],
+      "q2-bodega-fog-sunset": [
+        84.233,
+        59.672
+      ],
+      "q2-cafe-fog-sunset": [
+        40.695,
+        33.601
+      ],
+      "q2-horizon-fog-sunset": [
+        118.25,
+        36.81
+      ],
+      "q2-sun-fog-sunset": [
+        125.289,
+        37.161
+      ],
+      "q2-zenith-fog-sunset": [
+        134.44,
+        11.692
+      ],
+      "q2-dock-fog-night": [
+        31.547,
+        17.367
+      ],
+      "q2-roof-fog-night": [
+        43.317,
+        26.415
+      ],
+      "q2-bodega-fog-night": [
+        62.191,
+        47.806
+      ],
+      "q2-cafe-fog-night": [
+        29.777,
+        31.394
+      ],
+      "q2-horizon-fog-night": [
+        46.58,
+        25.895
+      ],
+      "q2-sun-fog-night": [
+        61.833,
+        9.403
+      ],
+      "q2-zenith-fog-night": [
+        49.291,
+        6.067
+      ],
+      "q2-dock-fog-day": [
+        103.766,
+        47.474
+      ],
+      "q2-roof-fog-day": [
+        111.267,
+        51.182
+      ],
+      "q2-bodega-fog-day": [
+        91.721,
+        61.39
+      ],
+      "q2-cafe-fog-day": [
+        47.619,
+        37.857
+      ],
+      "q2-horizon-fog-day": [
+        130.838,
+        48.7
+      ],
+      "q2-sun-fog-day": [
+        170.186,
+        15.391
+      ],
+      "q2-zenith-fog-day": [
+        150.992,
+        8.237
+      ],
+      "q2-dock-scattered-cycle": [
+        94.162,
+        60.711
+      ],
+      "q2-roof-scattered-cycle": [
+        95.912,
+        55.048
+      ],
+      "q2-bodega-scattered-cycle": [
+        86.914,
+        53.853
+      ],
+      "q2-cafe-scattered-cycle": [
+        47.176,
+        40.97
+      ],
+      "q2-horizon-scattered-cycle": [
+        111.362,
+        67.142
+      ],
+      "q2-sun-scattered-cycle": [
+        164.027,
+        37.379
+      ],
+      "q2-zenith-scattered-cycle": [
+        118.045,
+        34.48
+      ],
+      "q2-dock-scattered-dawn": [
+        51.071,
+        39.452
+      ],
+      "q2-roof-scattered-dawn": [
+        70.025,
+        51.078
+      ],
+      "q2-bodega-scattered-dawn": [
+        74.907,
+        49.797
+      ],
+      "q2-cafe-scattered-dawn": [
+        39.35,
+        35.34
+      ],
+      "q2-horizon-scattered-dawn": [
+        85.394,
+        56.743
+      ],
+      "q2-sun-scattered-dawn": [
+        120.236,
+        59.234
+      ],
+      "q2-zenith-scattered-dawn": [
+        93.572,
+        35.318
+      ],
+      "q2-dock-scattered-sunset": [
+        53.035,
+        42.014
+      ],
+      "q2-roof-scattered-sunset": [
+        66.453,
+        47.565
+      ],
+      "q2-bodega-scattered-sunset": [
+        74.059,
+        49.318
+      ],
+      "q2-cafe-scattered-sunset": [
+        39.153,
+        35.332
+      ],
+      "q2-horizon-scattered-sunset": [
+        80.704,
+        55.75
+      ],
+      "q2-sun-scattered-sunset": [
+        110.305,
+        61.828
+      ],
+      "q2-zenith-scattered-sunset": [
+        95.028,
+        34.666
+      ],
+      "q2-dock-scattered-night": [
+        20.192,
+        19.71
+      ],
+      "q2-roof-scattered-night": [
+        34.025,
+        29.178
+      ],
+      "q2-bodega-scattered-night": [
+        59.161,
+        48.975
+      ],
+      "q2-cafe-scattered-night": [
+        29.223,
+        32.14
+      ],
+      "q2-horizon-scattered-night": [
+        35.161,
+        31.714
+      ],
+      "q2-sun-scattered-night": [
+        54.143,
+        27.236
+      ],
+      "q2-zenith-scattered-night": [
+        32.241,
+        17.268
+      ],
+      "q2-dock-scattered-day": [
+        71.951,
+        50.344
+      ],
+      "q2-roof-scattered-day": [
+        81.994,
+        51.407
+      ],
+      "q2-bodega-scattered-day": [
+        83.449,
+        51.955
+      ],
+      "q2-cafe-scattered-day": [
+        46.115,
+        39.567
+      ],
+      "q2-horizon-scattered-day": [
+        95.158,
+        65.141
+      ],
+      "q2-sun-scattered-day": [
+        153.415,
+        42.316
+      ],
+      "q2-zenith-scattered-day": [
+        112.756,
+        39.154
+      ],
+      "q2-dock-cloudy-cycle": [
+        69.155,
+        46.506
+      ],
+      "q2-roof-cloudy-cycle": [
+        80.598,
+        49.455
+      ],
+      "q2-bodega-cloudy-cycle": [
+        82.156,
+        51.623
+      ],
+      "q2-cafe-cloudy-cycle": [
+        45.012,
+        38.532
+      ],
+      "q2-horizon-cloudy-cycle": [
+        92.015,
+        58.39
+      ],
+      "q2-sun-cloudy-cycle": [
+        154.177,
+        27.582
+      ],
+      "q2-zenith-cloudy-cycle": [
+        151.294,
+        31.235
+      ],
+      "q2-dock-cloudy-dawn": [
+        53.899,
+        42.614
+      ],
+      "q2-roof-cloudy-dawn": [
+        69.202,
+        50.568
+      ],
+      "q2-bodega-cloudy-dawn": [
+        74.318,
+        49.695
+      ],
+      "q2-cafe-cloudy-dawn": [
+        38.486,
+        34.652
+      ],
+      "q2-horizon-cloudy-dawn": [
+        87.375,
+        59.512
+      ],
+      "q2-sun-cloudy-dawn": [
+        115.164,
+        58.71
+      ],
+      "q2-zenith-cloudy-dawn": [
+        144.324,
+        25.143
+      ],
+      "q2-dock-cloudy-sunset": [
+        54.546,
+        42.739
+      ],
+      "q2-roof-cloudy-sunset": [
+        68.639,
+        49.585
+      ],
+      "q2-bodega-cloudy-sunset": [
+        73.337,
+        49.157
+      ],
+      "q2-cafe-cloudy-sunset": [
+        38.161,
+        34.465
+      ],
+      "q2-horizon-cloudy-sunset": [
+        86.499,
+        58.294
+      ],
+      "q2-sun-cloudy-sunset": [
+        113.827,
+        60.814
+      ],
+      "q2-zenith-cloudy-sunset": [
+        150.129,
+        26.132
+      ],
+      "q2-dock-cloudy-night": [
+        19.193,
+        19.708
+      ],
+      "q2-roof-cloudy-night": [
+        32.306,
+        30.876
+      ],
+      "q2-bodega-cloudy-night": [
+        57.773,
+        48.866
+      ],
+      "q2-cafe-cloudy-night": [
+        28.961,
+        32.025
+      ],
+      "q2-horizon-cloudy-night": [
+        35.24,
+        34.041
+      ],
+      "q2-sun-cloudy-night": [
+        60.245,
+        12.802
+      ],
+      "q2-zenith-cloudy-night": [
+        54.934,
+        12.585
+      ],
+      "q2-dock-cloudy-day": [
+        81.185,
+        54.092
+      ],
+      "q2-roof-cloudy-day": [
+        87.081,
+        55.136
+      ],
+      "q2-bodega-cloudy-day": [
+        83.506,
+        52.171
+      ],
+      "q2-cafe-cloudy-day": [
+        46.043,
+        39.876
+      ],
+      "q2-horizon-cloudy-day": [
+        102.6,
+        65.373
+      ],
+      "q2-sun-cloudy-day": [
+        160.808,
+        28.959
+      ],
+      "q2-zenith-cloudy-day": [
+        144.825,
+        26.912
+      ]
+    }
+  },
+  "temporal": [
+    {
+      "q": 0,
+      "frames": 321,
+      "width": 128,
+      "height": 72,
+      "adaptive": false,
+      "sizes": [
+        512
+      ],
+      "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1)",
+      "atlas": [
+        64,
+        128,
+        192,
+        256,
+        320
+      ],
+      "shadows": [
+        20,
+        37,
+        54,
+        71,
+        88,
+        105,
+        122,
+        139,
+        156,
+        173,
+        190,
+        207,
+        224,
+        241,
+        258,
+        275,
+        292,
+        309
+      ],
+      "checks": 964,
+      "views": {
+        "sunlight": {
+          "maxStep": 1.5553385416666667,
+          "maxHandoff": 0.2230902777777778,
+          "maxJumpFraction": 0,
+          "maxDrift": 129.81163194444446,
+          "peakFrame": 301
+        },
+        "horizon": {
+          "maxStep": 0.35208776077959425,
+          "maxHandoff": 0.35087134136093995,
+          "maxJumpFraction": 0,
+          "maxDrift": 29.305695422351302,
+          "peakFrame": 255
+        },
+        "zenith": {
+          "maxStep": 0.4269548775090153,
+          "maxHandoff": 0.32890683599975407,
+          "maxJumpFraction": 0,
+          "maxDrift": 38.17301780884114,
+          "peakFrame": 214
+        }
+      },
+      "resources": {
+        "geometries": 4,
+        "textures": 8,
+        "programs": 4
+      },
+      "ok": true
+    },
+    {
+      "q": 1,
+      "frames": 321,
+      "width": 128,
+      "height": 72,
+      "adaptive": false,
+      "sizes": [
+        768
+      ],
+      "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1)",
+      "atlas": [
+        64,
+        128,
+        192,
+        256,
+        320
+      ],
+      "shadows": [
+        13,
+        23,
+        33,
+        43,
+        53,
+        63,
+        73,
+        83,
+        93,
+        103,
+        113,
+        123,
+        133,
+        143,
+        153,
+        163,
+        173,
+        183,
+        193,
+        203,
+        213,
+        223,
+        233,
+        243,
+        253,
+        263,
+        273,
+        283,
+        293,
+        303,
+        313
+      ],
+      "checks": 964,
+      "views": {
+        "sunlight": {
+          "maxStep": 1.5784505208333333,
+          "maxHandoff": 0.3825954861111111,
+          "maxJumpFraction": 0,
+          "maxDrift": 129.89680989583334,
+          "peakFrame": 288
+        },
+        "horizon": {
+          "maxStep": 0.3498819602661667,
+          "maxHandoff": 0.3470821864141384,
+          "maxJumpFraction": 0,
+          "maxDrift": 29.517493323875538,
+          "peakFrame": 254
+        },
+        "zenith": {
+          "maxStep": 0.4199208835032294,
+          "maxHandoff": 0.33963009039561004,
+          "maxJumpFraction": 0,
+          "maxDrift": 38.09587518404587,
+          "peakFrame": 215
+        }
+      },
+      "resources": {
+        "geometries": 4,
+        "textures": 8,
+        "programs": 4
+      },
+      "ok": true
+    },
+    {
+      "q": 2,
+      "frames": 321,
+      "width": 128,
+      "height": 72,
+      "adaptive": false,
+      "sizes": [
+        1216
+      ],
+      "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1)",
+      "atlas": [
+        64,
+        128,
+        192,
+        256,
+        320
+      ],
+      "shadows": [
+        13,
+        23,
+        33,
+        43,
+        53,
+        63,
+        73,
+        83,
+        93,
+        103,
+        113,
+        123,
+        133,
+        143,
+        153,
+        163,
+        173,
+        183,
+        193,
+        203,
+        213,
+        223,
+        233,
+        243,
+        253,
+        263,
+        273,
+        283,
+        293,
+        303,
+        313
+      ],
+      "checks": 964,
+      "views": {
+        "sunlight": {
+          "maxStep": 1.5784505208333333,
+          "maxHandoff": 0.3825954861111111,
+          "maxJumpFraction": 0,
+          "maxDrift": 129.89680989583334,
+          "peakFrame": 288
+        },
+        "horizon": {
+          "maxStep": 0.35373115037547287,
+          "maxHandoff": 0.34991464722156757,
+          "maxJumpFraction": 0,
+          "maxDrift": 29.677737042883823,
+          "peakFrame": 253
+        },
+        "zenith": {
+          "maxStep": 0.4197221111059232,
+          "maxHandoff": 0.328864740358459,
+          "maxJumpFraction": 0,
+          "maxDrift": 38.0418475903602,
+          "peakFrame": 215
+        }
+      },
+      "resources": {
+        "geometries": 4,
+        "textures": 8,
+        "programs": 4
+      },
+      "ok": true
+    },
+    {
+      "q": 1,
+      "frames": 481,
+      "width": 128,
+      "height": 72,
+      "adaptive": true,
+      "sizes": [
+        768,
+        576,
+        432
+      ],
+      "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1)",
+      "atlas": [
+        64,
+        128,
+        164,
+        200,
+        236,
+        272,
+        292,
+        312,
+        332,
+        352,
+        372,
+        392,
+        456
+      ],
+      "shadows": [
+        13,
+        23,
+        33,
+        43,
+        53,
+        63,
+        73,
+        83,
+        93,
+        103,
+        111,
+        116,
+        121,
+        126,
+        131,
+        136,
+        141,
+        146,
+        151,
+        156,
+        161,
+        166,
+        171,
+        176,
+        181,
+        186,
+        191,
+        196,
+        201,
+        206,
+        211,
+        216,
+        221,
+        226,
+        231,
+        235,
+        239,
+        243,
+        247,
+        251,
+        255,
+        259,
+        263,
+        267,
+        271,
+        275,
+        279,
+        283,
+        287,
+        291,
+        295,
+        299,
+        303,
+        307,
+        311,
+        315,
+        319,
+        323,
+        327,
+        331,
+        335,
+        339,
+        343,
+        347,
+        351,
+        361,
+        371,
+        381,
+        391,
+        401,
+        411,
+        421,
+        431,
+        441,
+        451,
+        461,
+        471
+      ],
+      "checks": 1444,
+      "views": {
+        "sunlight": {
+          "maxStep": 13.890733506944445,
+          "maxHandoff": 13.890733506944445,
+          "maxJumpFraction": 0.06163194444444445,
+          "maxDrift": 146.10210503472223,
+          "peakFrame": 351
+        },
+        "horizon": {
+          "maxStep": 1.6570069106154346,
+          "maxHandoff": 1.6570069106154346,
+          "maxJumpFraction": 0,
+          "maxDrift": 44.11509069875363,
+          "peakFrame": 332
+        },
+        "zenith": {
+          "maxStep": 1.7895145245724053,
+          "maxHandoff": 1.5256068428554868,
+          "maxJumpFraction": 0,
+          "maxDrift": 52.40720263016464,
+          "peakFrame": 382
+        }
+      },
+      "resources": {
+        "geometries": 4,
+        "textures": 8,
+        "programs": 4
+      },
+      "ok": true
+    }
+  ],
+  "release": {
+    "width": 640,
+    "height": 360,
+    "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1)",
+    "pairs": {
+      "mode-time": 40,
+      "mode-view": 40,
+      "mode-q": 24,
+      "time-view": 35,
+      "q-time": 15,
+      "q-view": 21
+    },
+    "stability": [
+      {
+        "label": "q0-zenith-cloudy-day",
+        "counts": [
+          {
+            "textures": 125,
+            "geometries": 316,
+            "programs": 60
+          },
+          {
+            "textures": 125,
+            "geometries": 316,
+            "programs": 60
+          },
+          {
+            "textures": 125,
+            "geometries": 316,
+            "programs": 60
+          },
+          {
+            "textures": 125,
+            "geometries": 316,
+            "programs": 60
+          },
+          {
+            "textures": 125,
+            "geometries": 316,
+            "programs": 60
+          }
+        ],
+        "deltas": [
+          0.07666956018518518,
+          0.07591724537037037,
+          0.07629629629629629,
+          0.07559606481481482
+        ]
+      },
+      {
+        "label": "q1-zenith-scattered-cycle",
+        "counts": [
+          {
+            "textures": 126,
+            "geometries": 321,
+            "programs": 60
+          },
+          {
+            "textures": 126,
+            "geometries": 321,
+            "programs": 60
+          },
+          {
+            "textures": 126,
+            "geometries": 321,
+            "programs": 60
+          },
+          {
+            "textures": 126,
+            "geometries": 321,
+            "programs": 60
+          },
+          {
+            "textures": 126,
+            "geometries": 321,
+            "programs": 60
+          }
+        ],
+        "deltas": [
+          0.07520833333333334,
+          0.07540509259259259,
+          0.07621383101851852,
+          0.07650752314814815
+        ]
+      },
+      {
+        "label": "q2-zenith-overcast-night",
+        "counts": [
+          {
+            "textures": 127,
+            "geometries": 325,
+            "programs": 60
+          },
+          {
+            "textures": 127,
+            "geometries": 325,
+            "programs": 60
+          },
+          {
+            "textures": 127,
+            "geometries": 325,
+            "programs": 60
+          },
+          {
+            "textures": 127,
+            "geometries": 325,
+            "programs": 60
+          },
+          {
+            "textures": 127,
+            "geometries": 325,
+            "programs": 60
+          }
+        ],
+        "deltas": [
+          0.007352430555555556,
+          0.006905381944444444,
+          0.007301793981481481,
+          0.007330729166666667
+        ]
+      }
+    ],
+    "glChecks": 117,
+    "peakWeatherStep": {
+      "cloud": 0.006319303199610493,
+      "growth": 0.00525904154476442,
+      "fog": 0.005197552188445087,
+      "rain": 0.009953734598032837,
+      "storm": 0.007114569420714423,
+      "wind": 0.00361097619906392,
+      "wet": 0.0041246563364560895,
+      "puddles": 0.0016388943857867933,
+      "runoff": 0.009953734598032837,
+      "daylight": 0.018769961354386633
+    },
+    "rssMaxKiB": 2662052,
+    "ok": true,
+    "luminance": {
+      "q0-dock-dynamic-cycle": [
+        56.051,
+        31.222
+      ],
+      "q0-dock-scattered-dawn": [
+        48.465,
+        35.061
+      ],
+      "q0-roof-storm-day": [
+        69.943,
+        32.789
+      ],
+      "q0-roof-overcast-sunset": [
+        56.521,
+        36.007
+      ],
+      "q0-bodega-dynamic-sunset": [
+        68.614,
+        50.95
+      ],
+      "q0-bodega-scattered-night": [
+        57.895,
+        50.639
+      ],
+      "q0-cafe-clear-cycle": [
+        28.84,
+        33.52
+      ],
+      "q0-cafe-fog-dawn": [
+        40.403,
+        35.063
+      ],
+      "q0-horizon-clear-sunset": [
+        72.256,
+        42.44
+      ],
+      "q0-horizon-fog-night": [
+        46.091,
+        25.787
+      ],
+      "q0-sun-rain-night": [
+        46.989,
+        4.745
+      ],
+      "q0-sun-overcast-cycle": [
+        43.024,
+        4.991
+      ],
+      "q0-zenith-rain-dawn": [
+        106.838,
+        12.673
+      ],
+      "q0-zenith-cloudy-day": [
+        155.97,
+        30.251
+      ],
+      "q1-dock-storm-night": [
+        17.695,
+        15.278
+      ],
+      "q1-dock-fog-cycle": [
+        30.591,
+        18.176
+      ],
+      "q1-roof-rain-cycle": [
+        31.424,
+        28.718
+      ],
+      "q1-roof-cloudy-dawn": [
+        68.942,
+        51.381
+      ],
+      "q1-bodega-clear-day": [
+        87.297,
+        56.142
+      ],
+      "q1-bodega-fog-sunset": [
+        82.4,
+        58.759
+      ],
+      "q1-cafe-rain-sunset": [
+        36.722,
+        35.186
+      ],
+      "q1-cafe-cloudy-night": [
+        28.631,
+        33.414
+      ],
+      "q1-horizon-storm-dawn": [
+        65.817,
+        24.185
+      ],
+      "q1-horizon-overcast-day": [
+        74.617,
+        42.101
+      ],
+      "q1-sun-dynamic-day": [
+        165.896,
+        28.921
+      ],
+      "q1-sun-scattered-sunset": [
+        118.339,
+        62.945
+      ],
+      "q1-zenith-scattered-cycle": [
+        81.983,
+        37.024
+      ],
+      "q2-dock-rain-day": [
+        66.013,
+        38.604
+      ],
+      "q2-dock-cloudy-sunset": [
+        54.456,
+        43.779
+      ],
+      "q2-roof-clear-night": [
+        30.809,
+        28.888
+      ],
+      "q2-bodega-storm-cycle": [
+        56.518,
+        49.424
+      ],
+      "q2-bodega-overcast-dawn": [
+        70.665,
+        50.257
+      ],
+      "q2-cafe-dynamic-dawn": [
+        39.944,
+        36.099
+      ],
+      "q2-cafe-scattered-day": [
+        46.735,
+        42.714
+      ],
+      "q2-horizon-dynamic-night": [
+        38.878,
+        26.375
+      ],
+      "q2-horizon-cloudy-cycle": [
+        35.078,
+        33.765
+      ],
+      "q2-sun-clear-dawn": [
+        110.904,
+        53.759
+      ],
+      "q2-sun-fog-day": [
+        165.532,
+        15.126
+      ],
+      "q2-zenith-storm-sunset": [
+        69.587,
+        4.262
+      ],
+      "q2-zenith-overcast-night": [
+        41.736,
+        3.86
+      ]
+    },
+    "count": 40
+  }
+}
