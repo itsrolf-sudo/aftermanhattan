@@ -4,7 +4,7 @@ import {player} from './player.js'
 import {sound} from './sound.js'
 import {makeInterface} from './ui.js'
 import {gamepad} from './gamepad.js'
-import {frameBudget} from './frame-budget.js'
+import {frameBudget,defaultGraphics,initialTier} from './frame-budget.js'
 import {modes,weatherModes,timeModes,cameraModes,blurModes} from './panel.js'
 const $=id=>document.getElementById(id),canvas=$('view')
 const touch=matchMedia('(pointer: coarse)').matches
@@ -31,7 +31,7 @@ export async function init(title){
   }catch{}
   const state={touch,cameraMotion:savedMotion>=0?savedMotion:reduced.matches?1:3,
     motionBlur:savedBlur>=0?savedBlur:reduced.matches?0:2,
-    weather:0,timeMode:0,mode:-1,view:0,active:false,meter:false,muted:false,
+    weather:0,timeMode:0,mode:defaultGraphics(touch),view:0,active:false,meter:false,muted:false,
     canFull:!!document.fullscreenEnabled,full:!!document.fullscreenElement}
   document.addEventListener('visibilitychange',()=>snd.mute(document.hidden||state.muted||fatal))
   const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'})
@@ -44,8 +44,7 @@ export async function init(title){
   }
   const gpu=gl.getExtension('WEBGL_debug_renderer_info')
   const software=gpu&&/swiftshader|llvmpipe|software/i.test(gl.getParameter(gpu.UNMASKED_RENDERER_WEBGL))
-  const mobile=touch||software
-  let q=mobile?0:1,scale=1,lastWidth=0,lastHeight=0
+  let q=initialTier(state.mode,touch,software),scale=1,lastWidth=0,lastHeight=0
   let report=0,frames=0
   const budget=frameBudget()
   const ui=makeInterface(state,command)
@@ -232,7 +231,7 @@ export async function init(title){
     }else if(id.startsWith('quality')){
       const step=id==='qualityPrevious'?-1:1
       state.mode=(state.mode+1+step+modes.length)%modes.length-1
-      q=state.mode<0?(mobile?0:1):state.mode
+      q=initialTier(state.mode,touch,software)
       tier();ui.refresh('quality')
       scale=1;pendingView=true
       resetTiming()

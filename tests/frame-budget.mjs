@@ -1,5 +1,13 @@
 import assert from 'node:assert/strict'
-import {frameBudget} from '../dist/frame-budget.js'
+import {frameBudget,defaultGraphics,initialTier} from '../dist/frame-budget.js'
+assert.equal(defaultGraphics(false),1)
+assert.equal(defaultGraphics(true),-1)
+for(const software of [true,false]){
+  assert.equal(initialTier(defaultGraphics(false),false,software),1)
+  assert.equal(initialTier(defaultGraphics(true),true,software),0)
+  assert.equal(initialTier(-1,false,software),software?0:1)
+  assert.equal(initialTier(2,true,software),2)
+}
 const b=frameBudget()
 function drive(count,frame){
   let changes=0

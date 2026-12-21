@@ -1,3 +1,7 @@
+// Auto is -1. Fixed presets use the renderer tier directly.
+export const defaultGraphics=touch=>touch?-1:1
+export const initialTier=(mode,touch,software)=>mode<0?(touch||software?0:1):mode
+
 // A display deadline is not a GPU timestamp. Work with the cadence the
 // player actually sees, without polling the driver or waiting on fences.
 // All decisions are in seconds. The caller retains control of fixed tiers.
