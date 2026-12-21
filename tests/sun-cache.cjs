@@ -76,7 +76,10 @@ module.exports=({ren,gl,city,p,checkGL,q})=>{
   // separate caster lists. The first shadow precedes that selection.
   city.quality(q===1?0:1);city.quality(q);frame()
   const closed=read()
+  swing(.3);frame(true)
+  const initialPatch=casters
   swing(.55);frame(true)
+  assert(casters<initialPatch*.75,"Static door casters submitted again")
   const open=read()
   assert.ok(!Buffer.from(closed).equals(Buffer.from(open)),'Door failed to change the depth image')
   compare('moving door',open)

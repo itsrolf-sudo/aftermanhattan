@@ -120,7 +120,18 @@ async function main(){
   assert.equal($('percent').textContent,'100%')
   assert.ok($('load').classList.contains('ready'))
   key('Enter')
+  // Desktop starts on a fixed tier. Exercise that default first and
+  // explicitly opt into the adaptive controller before testing resizes.
   watch=true
+  key('KeyF')
+  for(let i=0;i<8;i++){await step(90);check(1)}
+  assert.match($('meter').textContent,/P95 90\.0 MS/)
+  key('KeyH')
+  assert.equal($('quality').textContent.trim(),'BALANCED')
+  $('quality').focus()
+  key('ArrowLeft');key('ArrowLeft')
+  assert.equal($('quality').textContent.trim(),'AUTO')
+  key('KeyH')
   for(let i=0;i<104;i++){await step(90);check(1)}
   assert.ok(changes>=2,'Auto resolution never changed')
   for(let i=0;i<4;i++){

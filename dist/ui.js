@@ -74,8 +74,8 @@ export function makeInterface(state,run){
     meter.hidden=!state.meter
     if(state.meter)meter.innerHTML='<b>– FPS</b>'
   }
-  function report(fps,ms,w,h,preset){
-    if(!meter.hidden)meter.innerHTML=`<b>${fps} FPS</b> ${ms} MS <span>${w} × ${h}</span><span class="preset">${preset}</span>`
+  function report(fps,ms,w,h,preset,p95){
+    if(!meter.hidden)meter.innerHTML=`<b>${fps} FPS</b> ${ms} MS <span>P95 ${p95} MS</span><span>${w} × ${h}</span><span class="preset">${preset}</span>`
   }
   function notify(icon,caption,value){
     clearTimeout(noteTimer)

@@ -65,3 +65,25 @@ export function frameBudget(){
   reset(0,1)
   return state
 }
+
+// Track delivered frame intervals only when the player opens the meter.
+// Reuse both buffers. Selection runs at the HUD refresh rate, never in
+// the graphics driver, and cannot influence Auto's control loop.
+export function frameWindow(){
+  const samples=new Float64Array(240),sorted=new Float64Array(samples.length)
+  let cursor=0,count=0
+  function sample(seconds){
+    samples[cursor]=seconds*1000
+    cursor=(cursor+1)%samples.length
+    if(count<samples.length)count++
+  }
+  function p95(){
+    if(!count)return null
+    sorted.set(samples)
+    if(count<samples.length)sorted.fill(Infinity,count)
+    sorted.sort()
+    return sorted[Math.ceil(count*.95)-1]
+  }
+  function reset(){cursor=count=0}
+  return {sample,p95,reset}
+}

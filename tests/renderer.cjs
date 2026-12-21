@@ -264,6 +264,7 @@ async function main(){
   const shots=env.STRUCTURE_SHOTS||env.SKYLINE_SHOTS;
   if(shots)return captureCity(city,p,ren,shots);
   if(env.STABILITY==='1')return require('./stability.cjs')({ren,gl,city,p,checkGL,w,h});
+  if(env.MIRROR_TEST==='1')return require('./mirror-cache.cjs')({ren,gl,city,p,checkGL,T,q,w,h});
   if(env.SUN_TEST==='1')return require('./sun-cache.cjs')({ren,gl,city,p,checkGL,q});
   if(env.IMMERSION==='1')return require('./immersion.cjs')({ren,gl,city,p,checkGL,w,h});
   if(env.OPTICS==='1')return require('./optics.cjs')({ren,gl,city,p,checkGL,w,h});

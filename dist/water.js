@@ -1,6 +1,8 @@
 import {registerStandards} from './street.js';
 import {undersideMesh} from './immersion.js';
 import * as T from 'three';
+import {floodVisibility} from './flood-visibility.js';
+import {mirrorCache} from './mirror-cache.js';
 import {mirrorInset} from './visibility.js';
 import {sceneCopy} from './residency.js';
 
@@ -346,45 +348,7 @@ void main() {
   #endif
 }`;
 
-// Cull whole rows of the fixed flood mesh outside the vertical view
-// wedge. A single indexed draw still covers the visible portion of the
-// street. No re-tessellation or scrolling relative to a hull at rest.
-function visibleRows(g,camera) {
-  const {widthSegments:n,heightSegments:m}=g.parameters;
-  const p=g.attributes.position,eye=camera.position;
-  let low=eye.z,high=eye.z;
-  const inv=camera.projectionMatrixInverse.elements,r=camera.matrixWorld.elements;
-  // Bound z for the entire band of possible heights incl. storm surge.
-  // If a ray reaches the horizon, let its half of the range run out
-  // to the full far plane. Intersections at the corners suffice only
-  // if every ray points down.
-  const yMax=Math.abs(r[1]*inv[0])+Math.abs(r[5]*inv[5])-r[9];
-  if(yMax<-.001&&eye.y>.1){
-    for(let i=0;i<4;i++){
-      const x=i&1?inv[0]:-inv[0],y=i&2?inv[5]:-inv[5];
-      const z=eye.z-(eye.y+.1)*(x*r[2]+y*r[6]-r[10])/(x*r[1]+y*r[5]-r[9]);
-      low=Math.min(low,z);high=Math.max(high,z);
-    }
-  }else{
-    const half=Math.abs(r[2]*inv[0])+Math.abs(r[6]*inv[5]);
-    const far=camera.far;
-    low+=far*Math.min(0,-half-r[10]);
-    high+=far*Math.max(0,half-r[10]);
-  }
-  let a=0,b=m;
-  while(b-a>1){
-    const mid=(a+b)>>1;
-    if(p.getZ(mid*(n+1))<low-.25)a=mid;else b=mid;
-  }
-  let c=a,d=m;
-  while(d-c>1){
-    const mid=(c+d)>>1;
-    if(p.getZ(mid*(n+1))>high+.25)d=mid;else c=mid;
-  }
-  g.setDrawRange(a*n*6,(d-a)*n*6);
-}
-
-function floodplain() {
+export function floodplain() {
   // Compressed central grid follows the canal, with an extended skirt
   // beyond the visible district. Smoothly reduce density in the distance.
   // Keep the 26 cm spacing through the canal. The outer six strips
@@ -1239,12 +1203,19 @@ export function water(k,renderer,camera,sunDir) {
   foundation(k);
   const mirror=new T.PerspectiveCamera();
   mirror.layers.enable(2);
-  const reflected=new T.WebGLRenderTarget(640,360,{
-    type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType,
-    minFilter:T.LinearFilter,magFilter:T.LinearFilter,generateMipmaps:false,depthBuffer:true,
-    depthTexture:new T.DepthTexture(640,360,T.UnsignedIntType),
-  });
-  reflected.texture.name='Ludlow St / reflected radiance';
+  const type=renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType;
+  function makeTarget(){
+    const target=new T.WebGLRenderTarget(1,1,{
+      type,minFilter:T.LinearFilter,magFilter:T.LinearFilter,generateMipmaps:false,depthBuffer:true,
+      depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType),
+    });
+    target.texture.name='Ludlow St / reflected radiance';
+    return target;
+  }
+  let reflected=makeTarget();
+  const cache=mirrorCache(k,renderer,camera,mirror,makeTarget);
+  const matrix=new T.Matrix4(),inverse=new T.Vector4(),direction=new T.Vector3();
+  let top;
   const common={sec:{value:0},wind:{value:.5},disturbance:{value:null},patchCenter:{value:new T.Vector2()}};
   const refraction=k.refraction=sceneCopy();
   const uniforms={
@@ -1267,14 +1238,15 @@ export function water(k,renderer,camera,sunDir) {
   surface.name='Flood level · planar reflection and refraction';
   surface.receiveShadow=true;
   surface.renderOrder=-90;
+  const selectWater=floodVisibility(surface.geometry);
   const underside=undersideMesh(surface.geometry,uniforms,waveFunction);
   k.scene.add(surface,underside);
 
   const animate=litter(k,common,renderer,camera);
-  const lastEye=uniforms.reflectedEye.value,lastForward=new T.Vector3();
+  const lastEye=new T.Vector3(),lastForward=new T.Vector3();
   const lastHorizon=new T.Vector3(1,1,1),mirrorTint=uniforms.mirrorTint.value;
   // Force a fresh capture after graphics context restoration.
-  renderer.domElement?.addEventListener?.('webglcontextrestored',()=>{hidden=true;});
+  renderer.domElement?.addEventListener?.('webglcontextrestored',()=>{hidden=true;cache.reset();});
   const bufferSize=new T.Vector2();
   const atRest=[.48,.28,.135],inMotion=[.122,.074,.042];
   const sizeLimit=[544,1056,1776],scale=[.46,.76,.96];
@@ -1284,6 +1256,7 @@ export function water(k,renderer,camera,sunDir) {
   let level=1,prevTime=-100,aspect=0,mode=-1,prevFov=-1,hidden=true;
   const hideMirror=()=>{
     hidden=true;
+    cache.reset();
     surface.visible=false;
   };
   // Capture opaque underwater objects from this camera before the water
@@ -1305,6 +1278,19 @@ export function water(k,renderer,camera,sunDir) {
     level=clamp(Math.round(which),0,2);
     if(level===0)refraction.release();
   }
+  const estimated=new T.Vector3();
+  let floorPeriod,scaleReuse,limitTravel,angularCost,age,tick;
+  function forecast(velocity,lead){
+    if(!scaleReuse||floorPeriod-age>3*tick)return lead;
+    for(let i=1;i<lead&&i<=3;i++){
+      if(age+i*tick<floorPeriod)continue;
+      estimated.copy(cameraPosition).addScaledVector(velocity,i);
+      const parallax=lastEye.distanceToSquared(estimated)/limitTravel;
+      const budget=Math.max(0,1-Math.max(parallax,angularCost));
+      if(age+i*tick>=floorPeriod*(1+budget*scaleReuse))return i;
+    }
+    return lead;
+  }
   function update(t,dt,wind,feet) {
     camera.updateMatrixWorld();
     camera.getWorldPosition(cameraPosition);
@@ -1322,14 +1308,14 @@ export function water(k,renderer,camera,sunDir) {
       Math.abs(mtx[0]*inv[0])+Math.abs(mtx[4]*inv[5])+.01;
     copied=false;
     underside.visible=cameraPosition.y<.065&&forward.y+Math.abs(mtx[1]*inv[0])+Math.abs(mtx[5]*inv[5])>-.018;
-    if(underside.visible)visibleRows(surface.geometry,camera);
+    if(underside.visible)selectWater(camera);
     animate(t,dt,wind,feet,forward,level,sealed);
     if(sealed||forward.y>Math.abs(mtx[1]*inv[0])+Math.abs(mtx[5]*inv[5])+.012)return hideMirror();
     // During a hard entry the camera briefly sees the underside of the
     // waterline. Attenuation is applied in the existing depth resolve.
     if(cameraPosition.y<.05&&cameraPosition.y<levelAt(cameraPosition.x,cameraPosition.z,t,wind)-.023)
       return hideMirror();
-    visibleRows(surface.geometry,camera);
+    if(!underside.visible)selectWater(camera);
 
     // Quantize dimensions in 64 px steps. A small change of adaptive
     // resolution should not cause a new render-target allocation every frame.
@@ -1350,6 +1336,7 @@ export function water(k,renderer,camera,sunDir) {
     if(resize) {
       mode=level; aspect=camera.aspect;
       reflected.setSize(width,height);
+      cache.resize(width,height);
     }
     const travel=lastEye.distanceToSquared(cameraPosition);
     const alignment=forward.dot(lastForward);
@@ -1362,6 +1349,7 @@ export function water(k,renderer,camera,sunDir) {
     const horizonColor=uniforms.ttHorizon?.value;
     hidden=false;
     surface.visible=true;
+    let remaining=-Infinity;
     if(!invalid) {
       const moving=travel>.00048 || alignment<.99968;
       // At the back of a room water is visible through a narrow band of
@@ -1382,13 +1370,33 @@ export function water(k,renderer,camera,sunDir) {
         (1+shelter*(level===2?.25:.69));
       // Keep heavy shadow-map and reflection updates on separate frames.
       const delay=k.shadowPublished||renderer.shadowMap.needsUpdate?Math.min(.024,interval*.4):0;
-      if(t-prevTime<interval+delay) {
-        // Keep the capture budget fixed even during a fast time preset
-        // change. A small floor keeps the ratio stable at moonrise.
-        if(horizonColor)mirrorTint.copy(horizonColor).addScalar(.012).divide(lastHorizon).clampScalar(.38,2.6);
-        return;
+      age=t-prevTime;
+      remaining=interval+delay-age;
+      if(remaining>0){
+        tick=dt;
+        floorPeriod=inMotion[level]*(1+shelter*(level===2?.25:.69));
+        scaleReuse=moving&&reuse>0?(level===2?.45:1)*(.54+height*1.08):0;
+        limitTravel=.027+.126*height;
+        angularCost=Math.max(sweep,Math.abs(camera.fov-prevFov)*3);
       }
     }
+    // Cuts, discharges and hard turns always get an immediate full capture.
+    // The hand and body camera are excluded from all mirror layers.
+    let next;
+    surface.visible=false;
+    try{next=cache.render(reflected,t,dt,cameraPosition,forward,remaining,configure,forecast);}
+    finally{surface.visible=true;}
+    if(!next){
+      if(horizonColor)mirrorTint.copy(horizonColor).addScalar(.012).divide(lastHorizon).clampScalar(.38,2.6);
+      return;
+    }
+    reflected=next;
+    uniforms.reflection.value=next.texture;
+    uniforms.mirrorDepth.value=next.depthTexture;
+    uniforms.mirrorMatrix.value.copy(matrix);
+    uniforms.inverseDepth.value.copy(inverse);
+    uniforms.mirrorTop.value=top;
+    uniforms.reflectedEye.value.copy(cache.eye);
     if(horizonColor)lastHorizon.copy(horizonColor).addScalar(.012);
     mirrorTint.setScalar(1);
     uniforms.mirrorFlash.value=flash;
@@ -1397,12 +1405,15 @@ export function water(k,renderer,camera,sunDir) {
     lastForward.copy(forward);
     lastEye.copy(cameraPosition);
     prevTime=t;
-    mirror.position.copy(cameraPosition);
-    mirror.position.y=-Math.max(cameraPosition.y,.08);
-    forward.y*=-1;
+  }
+  function configure(target,eye,heading){
+    mirror.position.copy(eye);
+    mirror.position.y=-Math.max(eye.y,.08);
+    direction.copy(heading);
+    direction.y*=-1;
     mirror.up.set(0,1,0).applyQuaternion(camera.quaternion);
     mirror.up.y*=-1;
-    lookAt.copy(mirror.position).add(forward);
+    lookAt.copy(mirror.position).add(direction);
     mirror.lookAt(lookAt);
     mirror.near=camera.near;mirror.far=camera.far;
     mirror.updateMatrixWorld();
@@ -1411,14 +1422,14 @@ export function water(k,renderer,camera,sunDir) {
     // outside the player's frustum.
     const m=projection.elements;
     m[0]*=mirrorInset[level];m[5]*=mirrorInset[level];
-    uniforms.mirrorMatrix.value.multiplyMatrices(projection,mirror.matrixWorldInverse);
+    matrix.multiplyMatrices(projection,mirror.matrixWorldInverse);
     // Do not shade the half of the reflected sky that the plane cannot
     // reach. Keep extra coverage for ripples and camera motion.
-    const horizon=.5+.5*m[5]*forward.y/Math.max(.01,Math.hypot(forward.x,forward.z));
-    const rows=Math.ceil(reflected.height*clamp(horizon+.116,.14,1));
-    reflected.scissor.set(0,0,reflected.width,rows);
-    reflected.scissorTest=true;
-    uniforms.mirrorTop.value=(rows-1)/reflected.height;
+    const horizon=.5+.5*m[5]*direction.y/Math.max(.01,Math.hypot(direction.x,direction.z));
+    const rows=Math.ceil(target.height*clamp(horizon+.116,.14,1));
+    target.scissor.set(0,0,target.width,rows);
+    target.scissorTest=true;
+    top=(rows-1)/target.height;
     // Oblique near plane at the flood surface removes the submerged street
     // without editing or recompiling any of the surrounding materials.
     plane.set(up,-.012).applyMatrix4(mirror.matrixWorldInverse);
@@ -1428,25 +1439,7 @@ export function water(k,renderer,camera,sunDir) {
     m[2]=clip.x; m[6]=clip.y; m[10]=clip.z+1; m[14]=clip.w;
     mirror.projectionMatrixInverse.copy(projection).invert();
     const im=mirror.projectionMatrixInverse.elements;
-    uniforms.inverseDepth.value.set(im[3],im[7],im[11],im[15]);
-
-    const prev=renderer.getRenderTarget(), shadows=renderer.shadowMap;
-    const auto=shadows.autoUpdate;
-    const autoClear=renderer.autoClear;
-    try {
-      surface.visible=false;
-      shadows.autoUpdate=false;
-      // Consume any requested light-space update in the first pass so
-      // reflected objects are lit by the same shadow map as the main view.
-      renderer.setRenderTarget(reflected);
-      renderer.autoClear=true;
-      renderer.render(k.scene,mirror);
-    } finally {
-      renderer.setRenderTarget(prev);
-      renderer.autoClear=autoClear;
-      shadows.autoUpdate=auto;
-      surface.visible=true;
-    }
+    inverse.set(im[3],im[7],im[11],im[15]);
   }
   return {update,quality};
 }

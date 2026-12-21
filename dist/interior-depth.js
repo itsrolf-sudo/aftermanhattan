@@ -5,20 +5,20 @@ import * as T from 'three'
 // depth attachment. No extra scene pass, colour target or proxy boxes.
 // Only include the original triangles from rigid, front-sided materials.
 export function interiorDepth(k,camera){
-  const positions=[],cells=[],apartments=k.sections.filter(s=>s.flat)
+  const positions=[],cells=[]
   for(const b of k.partitions){
     const mesh=b.mesh,m=mesh.material
-    const flat=!!mesh.parent.flat
+    const flat=!!mesh.parent.flat,shop=!flat&&mesh.parent.name.startsWith('Inside ')
     // The plank shader only changes UVs and relief. Its actual outline,
     // including the gaps between planks, is rigid. Omit the floating
     // walkway, leaf and film animations and any replaceable index sets.
     const street=mesh.parent.name==='Walks'||mesh.parent.name.startsWith('Tenements ')
-    if((!b.house&&!flat&&!street)||m.side!==T.FrontSide||m.transparent||m.alphaTest||!m.depthWrite||
+    if((!b.house&&!flat&&!street&&!shop)||m.side!==T.FrontSide||m.transparent||m.alphaTest||!m.depthWrite||
        !m.isMeshStandardMaterial||m===k.mats.film||
        (m.onBeforeCompile!==T.Material.prototype.onBeforeCompile&&!m.wearMap))continue
     const p=mesh.geometry.attributes.position.array
     for(const c of b.groups){
-      if(c.simple||c.limitDistance<(flat?58:35))continue
+      if(c.simple||c.limitDistance<(flat?58:shop?18:35))continue
       const ranges=[]
       let mask=0
       for(let j=0;j<c.runs.length;j+=2){
@@ -28,14 +28,14 @@ export function interiorDepth(k,camera){
           const x=p[b]-p[a],y=p[b+1]-p[a+1],z=p[b+2]-p[a+2]
           const u=p[d]-p[a],v=p[d+1]-p[a+1],w=p[d+2]-p[a+2]
           // Skip fasteners, foliage and narrow fittings below 72 cm².
-          if((y*w-z*v)**2+(z*u-x*w)**2+(x*v-y*u)**2<(street?.0036:flat?.0016:.00020736))continue
+          if((y*w-z*v)**2+(z*u-x*w)**2+(x*v-y*u)**2<(street?.0036:(flat||shop)?.0016:.00020736))continue
           positions.push(p[a],p[a+1],p[a+2],p[b],p[b+1],p[b+2],p[d],p[d+1],p[d+2])
         }
         if(positions.length/3===first)continue
         mask|=c.runs[j]
         ranges.push(c.runs[j],first,positions.length/3)
       }
-      if(mask)cells.push({mesh,c,ranges,mask,flat,street,state:-1})
+      if(mask)cells.push({mesh,c,ranges,mask,inside:flat||shop,street,state:-1})
     }
   }
   const g=new T.BufferGeometry()
@@ -54,19 +54,15 @@ export function interiorDepth(k,camera){
   k.scene.add(depth)
   function update(){
     const eye=camera.position
-    const flat=eye.y>1.16&&eye.y<4.75&&Math.abs(eye.x)>10.22&&Math.abs(eye.x)<20.72
-    const street=eye.y>.15&&eye.y<5&&Math.abs(eye.x)<10.22&&eye.z<18.8&&eye.z> -100
-    if(!street&&!flat&&(eye.y<1.62||eye.y>17.45||Math.abs(eye.x)>8.36||eye.z<19.34||eye.z>31.66))return
-    if(flat){
-      let inside=false
-      for(const s of apartments)if(s.userData.bounds.containsPoint(eye))inside=true
-      if(!inside)return
-    }
+    const room=eye.y>1.16&&eye.y<4.75&&Math.abs(eye.x)>10.22&&Math.abs(eye.x)<20.72
+    const street=eye.y>.05&&eye.y<14.5&&Math.abs(eye.x)<10.22&&eye.z<18.8&&eye.z> -100
+    if(!street&&!room&&(eye.y<1.62||eye.y>17.45||Math.abs(eye.x)>8.36||eye.z<19.34||eye.z>31.66))return
     let dirty=false
     for(const job of cells){
       const {mesh,c,mask}=job
-      const bits=job.street===street&&job.flat===flat&&mesh.parent.visible&&mesh.visible&&
-        mesh.material.visible&&c.state>0&&(!street||Math.abs(eye.z-c.z)<19+c.r)?c.state&mask:0
+      const bits=job.street===street&&job.inside===room&&mesh.parent.visible&&mesh.visible&&
+        mesh.material.visible&&c.state>0&&(!street||Math.abs(eye.z-c.z)<32+c.r)&&
+        (!room||mesh.parent.userData.bounds.containsPoint(eye))?c.state&mask:0
       if(job.state!==bits){dirty=true;job.state=bits}
     }
     if(dirty){

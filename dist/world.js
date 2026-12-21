@@ -39,6 +39,11 @@ export function* worldSteps(renderer,w,h,q=1,canPresent){
   const weather=k.weather=weatherSystem(k)
   const river=water(k,renderer,camera,sun)
   k.batch()
+  // District vertices are baked in world coordinates. Keep these identity
+  // parents clean so Three only propagates dirty transforms through moving
+  // branches, including the live player rig, on multi-camera frames.
+  scene.matrixAutoUpdate=false
+  for(const group of k.sections)group.matrixAutoUpdate=false
   yield 'Preparing water reflections…'
   const select=visibility(k,camera)
   yield 'Preparing the waterfront…'
@@ -58,7 +63,6 @@ export function* worldSteps(renderer,w,h,q=1,canPresent){
   function resize(width,height){
     if(!(width>0&&height>0))return
     k.viewportWidth=width
-    k.viewportHeight=height
     k.viewportHeight=height
     camera.aspect=width/height
     // ~99° horizontal on 16:9. Widen vertically on phones and cap the

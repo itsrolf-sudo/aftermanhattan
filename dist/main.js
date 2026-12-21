@@ -4,7 +4,7 @@ import {player} from './player.js'
 import {sound} from './sound.js'
 import {makeInterface} from './ui.js'
 import {gamepad} from './gamepad.js'
-import {frameBudget,defaultGraphics,initialTier} from './frame-budget.js'
+import {frameBudget,frameWindow,defaultGraphics,initialTier} from './frame-budget.js'
 import {modes,weatherModes,timeModes,cameraModes,blurModes} from './panel.js'
 const $=id=>document.getElementById(id),canvas=$('view')
 const touch=matchMedia('(pointer: coarse)').matches
@@ -47,11 +47,13 @@ export async function init(title){
   let q=initialTier(state.mode,touch,software),scale=1,lastWidth=0,lastHeight=0
   let report=0,frames=0
   const budget=frameBudget()
+  let intervals=null
   const ui=makeInterface(state,command)
   function tier(){document.documentElement.dataset.tier=q===0?'low':'normal'}
   tier()
   function resetTiming(){
     report=frames=0
+    intervals?.reset()
     budget.reset(q,scale)
   }
   // Scene construction dominates startup on a warm desktop cache.
@@ -206,6 +208,8 @@ export async function init(title){
   }
   function toggleMeter(){
     state.meter=!state.meter
+    if(state.meter)intervals??=frameWindow()
+    intervals?.reset()
     ui.setMeter();ui.refresh('stats')
     report=frames=0
   }
@@ -349,9 +353,10 @@ export async function init(title){
   // headroom before increasing resolution, and exclude pauses and startup.
   function timing(dt){
     if(dt>=.75){resetTiming();return}
+    if(state.meter)intervals.sample(dt)
     report+=dt;frames++
     if(report>=.6){
-      if(state.meter)ui.report(Math.round(frames/report),(1000*report/frames).toFixed(1),lastWidth,lastHeight,modes[q+1])
+      if(state.meter)ui.report(Math.round(frames/report),(1000*report/frames).toFixed(1),lastWidth,lastHeight,modes[q+1],intervals.p95().toFixed(1))
       frames=report=0
     }
     if(state.mode>=0||!state.active)return

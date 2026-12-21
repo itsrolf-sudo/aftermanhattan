@@ -462,6 +462,9 @@ export function createKit(scene){
     if(!m.transparent){
       if(section?.name==='Manhattan')a.renderOrder=8
       else if(section?.name==='Shallows')a.renderOrder=5
+      // Let wrecks and curb faces fill depth before shading the street
+      // bed. Retain all submerged triangles, even across a water entry.
+      else if(section?.name==='Submerged pavement')a.renderOrder=4
       else if(section?.name.startsWith('Inside ')){
         // Draw stock and fixtures before the floor and room shell so
         // early depth rejection removes the hidden material work.

@@ -128,6 +128,13 @@ export function sunCache(k,renderer,camera,sun){
   const direction=new T.Vector3(),clear=new T.Color()
   const repair=new T.Box2(),rect=new T.Box2(),projection=new T.Matrix4(),narrow=new T.Frustum()
   const doors=k.doors.map(d=>d.t),centre=new T.Vector3()
+  // A hinge sweeps a fixed rectangle until the next sun publication.
+  // Preserve its stationary colour AND exact depth once. Restore both
+  // attachments by a local GPU blit before drawing moving casters.
+  const background=new T.WebGLRenderTarget(1,1,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,
+    depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)})
+  const stored=new T.Box2(),gl=renderer.getContext()
+  let backgroundFB=null,publishedFB=null,pendingFB=null
   let back=null,step=-1,verified=false,recenter=false
   // Two packed, nearest-filtered colour images need only one depth
   // attachment. The published image is sampled exclusively as RGBA.
@@ -137,6 +144,9 @@ export function sunCache(k,renderer,camera,sun){
     if(a&&b)a.depthTexture=null
     a?.dispose();b?.dispose()
     shadow.mapSize.set(res,res)
+    background.setSize(Math.ceil(res*.085),Math.ceil(res*.085))
+    backgroundFB=publishedFB=pendingFB=null
+    stored.makeEmpty()
   }
   function target(){
     const n=shadow.mapSize.x
@@ -215,12 +225,37 @@ export function sunCache(k,renderer,camera,sun){
     const w=max.x-min.x,h=max.y-min.y
     projection.makeScale(n/w,n/h,1).setPosition((n-max.x-min.x)/w,(n-max.y-min.y)/h,0)
     narrow.setFromProjectionMatrix(projection.multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse))
-    submit(fixed,narrow,state)
-    submit(moving,narrow,state)
     target.scissor.set(min.x,min.y,w,h)
     target.scissorTest=true
-    try{render(target,cam,true)}
-    finally{
+    try{
+      // Unions of multiple doors can exceed the scratch tile. Rebuild
+      // those, and all repairs to a pending sun map, in a single pass.
+      const tile=target===shadow.map&&publishedFB&&backgroundFB&&w<=background.width&&h<=background.height
+      if(tile){
+        const old=renderer.getRenderTarget()
+        const save=!stored.equals(area)
+        if(save){
+          stored.makeEmpty()
+          submit(fixed,narrow,state)
+          render(target,cam,true)
+        }
+        // setRenderTarget binds both attachments. Temporarily override
+        // READ only, then put the driver back in sync with Three before
+        // handing control to any other pass. No readback or GL queries.
+        try{
+          renderer.setRenderTarget(save?background:target)
+          gl.bindFramebuffer(gl.READ_FRAMEBUFFER,save?publishedFB:backgroundFB)
+          const x=save?min.x:0,y=save?min.y:0,u=save?0:min.x,v=save?0:min.y
+          gl.blitFramebuffer(x,y,x+w,y+h,u,v,u+w,v+h,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST)
+          if(save)stored.copy(area)
+        }finally{
+          gl.bindFramebuffer(gl.READ_FRAMEBUFFER,save?backgroundFB:publishedFB)
+          renderer.setRenderTarget(old)
+        }
+      }else submit(fixed,narrow,state)
+      submit(moving,narrow,state)
+      render(target,cam,!tile)
+    }finally{
       target.scissorTest=false
       target.scissor.set(0,0,n,n)
     }
@@ -277,11 +312,21 @@ export function sunCache(k,renderer,camera,sun){
     Object.assign(published,view)
     published.eye=eye
     shadow.map=back;back=old
+    stored.makeEmpty()
+    const previousFB=publishedFB
+    publishedFB=pendingFB;pendingFB=previousFB
     // Allocate the spare during initial load or a requested quality
     // change. Never allocate a full shadow image mid-stride.
     if(!back){
       back=target()
       renderer.initRenderTarget(back)
+      // Obtain GL names only on allocation. The depth format must be
+      // identical to the sun map for the combined, unfiltered blit.
+      const oldTarget=renderer.getRenderTarget()
+      renderer.setRenderTarget(background)
+      if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE)
+        backgroundFB=gl.getParameter(gl.FRAMEBUFFER_BINDING)
+      renderer.setRenderTarget(oldTarget)
       verified=false
     }
     step=-1
@@ -293,10 +338,10 @@ export function sunCache(k,renderer,camera,sun){
     try{
       renderer.setRenderTarget(target)
       if(target===back&&!verified){
-        const gl=renderer.getContext()
         if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){
           return false
         }
+        pendingFB=gl.getParameter(gl.FRAMEBUFFER_BINDING)
         verified=true
       }
       renderer.autoClear=false
