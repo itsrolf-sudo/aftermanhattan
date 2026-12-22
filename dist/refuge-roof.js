@@ -347,9 +347,34 @@ export function refugeRoof(k,r){
       k.lights.at(-1).control='lights'
       for(const x of [-1.04,1.04])for(let j=-2;j<3;j++){
         const z=j*.865
-        box(x,.11,z,.44,.22,.59,j%2?0x896649:0xa59070,'cloth')
-        for(const s of sides)box(x,.11,z+s*.18,.448,.226,.032,0x5a4a3a,'cloth')
-        paper(x,.222,z,.13,.175,Math.sign(x)*pi/2,256+64*(j+2)%256,64)
+        // Two tension bands bite into each sack of potting mix. Leave the
+        // centre flat enough for the seed envelopes and pool dirt below.
+        const sack=new T.BoxGeometry(.44,.22,.59,3,2,5),{position:p,uv}=sack.attributes
+        const shade=new Float32Array(p.count*3)
+        for(let i=0;i<p.count;i++){
+          const a=p.getX(i)/.22,b=p.getY(i)/.11,c=p.getZ(i)/.295
+          const corner=Math.abs(a*b),hem=Math.abs(c)**6,tie=Math.abs(c)>.5&&Math.abs(c)<.7
+          const dye=.88+.19*b-.39*hem-.23*tie+.07*Math.sin(13*a+6*c+j)
+          shade.set([dye,dye*.951,dye*.92],3*i)
+          p.setXYZ(i,a*(.22-.022*corner-.027*hem-.009*tie),
+            b*(.11-.015*corner**4-.052*hem-.008*tie)+.005*hem*Math.sin(j+8*a),c*(.295-.018*a*a))
+          uv.setXY(i,uv.getX(i)+x,uv.getY(i)+z)
+        }
+        sack.setAttribute('color',new T.BufferAttribute(shade,3))
+        sack.computeVertexNormals()
+        mesh(sack,x,.11,z,j%2?0x896649:0xa59070,'cloth')
+        for(const s of sides){
+          // Each continuous belt follows the bag's rounded upper corners.
+          const cross=[[-.201,.036],[-.215,.11],[-.191,.2],[-.069,.213],[.069,.213],[.191,.2],[.215,.11],[.201,.036]]
+          const strap=new T.PlaneGeometry(1,1,1,7),q=strap.attributes.position
+          cross.forEach(([u,y],t)=>{
+            q.setXYZ(t*2,x+u,y,z+.175*s+.016)
+            q.setXYZ(t*2+1,x+u,y,z+.175*s-.016)
+          })
+          strap.computeVertexNormals()
+          mesh(strap,0,0,0,0x503e2c,'cloth')
+        }
+        paper(x,.221,z,.13,.175,Math.sign(x)*pi/2+.096*Math.sin(x+j),256+64*(j+2)%256,64)
       }
     })
     // Herb boxes tied to the front railing, above the lower roof garden.
@@ -452,6 +477,16 @@ export function refugeRoof(k,r){
         return r.pump?'Water filter running':'Water filter paused'
       },1.86,'pump')
     })
+    // A clipped wafer under the glass, with twin tinned copper ribbons.
+    // Only the upper face is exposed. The galvanized backplate seals it.
+    const normal=-pi/2+.412
+    const cell=new T.BufferGeometry()
+    cell.setAttribute('position',new T.Float32BufferAttribute([
+      .073,.075,0, .062,.086,0, -.062,.086,0, -.073,.075,0,
+      -.073,-.075,0, -.062,-.086,0, .062,-.086,0, .073,-.075,0
+    ],3))
+    cell.setIndex([0,1,2,0,2,3,0,3,4,0,4,7,4,5,6,4,6,7])
+    cell.computeVertexNormals()
     // Adjustable photovoltaic rack, DC combiner and battery bank.
     for(let j=0;j<3;j++){
       const x=2.82+j*.947
@@ -463,19 +498,31 @@ export function refugeRoof(k,r){
         box(x,.074,z,.25,.148,.25,iron,'concrete')
         box(x,H-.164,z,.947,.078,.068,zinc,'metal')
       }
-      const panel=new T.PlaneGeometry(.923,1.827)
-      panel.rotateX(-pi/2)
-      panel.rotateX(.412)
       box(x,1.44,-4.16,.941,.081,1.854,zinc,'metal',.412)
-      mesh(panel,x,1.479,-4.142,0x91b2d7,'glass')
-      for(let a=0;a<6;a++)for(let b=0;b<10;b++){
-        const v=(b-4.5)*.179
-        box(x+(a-2.5)*.15,1.486-Math.sin(.412)*v,-4.14+Math.cos(.412)*v,.145,.011,.174,(a+b)%4?0x5581bc:0x5f8aba,'glass',.412)
-      }
+      at(x,1.44,-4.16,0,()=>{
+        const sy=Math.cos(.412),sz=Math.sin(.412)
+        plane(0,.043*sy,.043*sz,.923,1.827,0xb3c8d5,'glass',normal)
+        for(let a=0;a<6;a++){
+          const col=(a-2.5)*.15
+          for(let b=0;b<10;b++){
+            const v=(b-4.5)*.179
+            mesh(cell,col,.046*sy-sz*v,.046*sz+sy*v,(a+3*b+j)%5?0x4774b1:0x376497,'glass',normal)
+          }
+          for(const s of sides)plane(col+s*.029,.049*sy,.049*sz,.0026,1.787,0xbfbdaf,'metal',normal)
+        }
+      })
       box(x,.451,-3.636,.781,.69,.479,j===1?teal:iron,'metal')
       box(x,.436,-3.39,.676,.561,.046,lead,'metal')
       box(x,.611,-3.36,.411,.036,.012,0xffffff,aqua)
       tag(5,x,.42,-3.365,.451)
+      for(let i=0;i<5;i++)plane(x,.198+i*.023,-3.365,.446,.011,0x151719,'metal')
+      for(const s of sides){
+        const u=x+s*.29
+        for(const y of [.197,.664])plane(u,y,-3.365,.021,.021,zinc,'metal',0,0,.78)
+        cyl(u,.816,-3.553,.041,.044,s<0?0x8e3522:lead,'metal')
+        cyl(u,.848,-3.553,.022,.022,zinc,'metal',6)
+      }
+      if(j>0)leadWire([x-.657,.851,-3.553],[x-.29,.851,-3.553],.031)
       for(const s of sides)box(x+.29*s,.06,-3.641,.119,.12,.43,lead,'iron')
       wire([x,1.12,-3.58],[x+.21,.783,-3.536],.103)
     }
@@ -538,27 +585,38 @@ export function refugeRoof(k,r){
       detail()
       k.light(0,2.03,0,0xffbd79,5.9,5.85)
       k.lights.at(-1).control='lights'
-      box(0,.022,0,5.27,.043,3.79,zinc,'timber')
+      // Boards with staggered reflecting grain and dark gaps over tar.
+      for(let i=0;i<17;i++)
+        box((i-8)*.31,.022,0,.307,.043,3.79,[0xb39876,0x977e64,0xb7a489,0x89765e][(i*7)%4],'timber')
       floor(0,.044,0,5.27,3.79,'wood')
       // Sun-faded cushion covers with a compressed edge under the back
       // rail. Keep a common footprint and sitting height for every seat.
       function cover(x,y,z,w,h,d,color,angle=0){
-        const g=new T.BoxGeometry(w,h,d,4,3,3),p=g.attributes.position
+        const back=h>.3
+        const g=new T.BoxGeometry(w,h,d,back?8:4,back?4:2,back?2:4),p=g.attributes.position
         const tone=new Float32Array(p.count*3),point=new T.Vector3(),core=new T.Vector3()
         const r=.052,hi=new T.Vector3(w/2-r,h/2-r,d/2-r),lo=hi.clone().negate()
+        const edge=[]
         for(let j=0;j<p.count;j++){
           point.fromBufferAttribute(p,j)
+          const welt=!back&&point.y===0&&point.z>d*.49
           core.copy(point).clamp(lo,hi)
           point.sub(core).normalize().multiplyScalar(r).add(core)
           const u=point.x/w,t=point.y/h,k=point.z/d
-          const wear=.74+.23*t+.17*k+.11*Math.sin(u*17+3*x)
-          const pull=.032*Math.cos(u*pi)
-          p.setXYZ(j,point.x,point.y+t*pull*Math.cos(k*pi),point.z+k*pull*Math.cos(t*pi))
+          const dent=back&&k>0?Math.exp(-188*((Math.abs(u)-.25)**2+t*t)):0
+          const wear=Math.max(.13,.74+.23*t+.17*k+.11*Math.sin(u*17+3*x)-.39*dent)
+          const pull=.049*Math.cos(u*pi)+.013*Math.sin(28*u+4*k)
+          p.setXYZ(j,point.x,point.y+t*pull*Math.cos(k*pi),point.z+k*pull*Math.cos(t*pi)-.024*dent)
           tone.set([wear,wear*(.98+.11*t),wear*(.92+.16*t)],j*3)
+          if(welt)edge.push([x+p.getX(j),y,z+p.getZ(j)])
         }
         g.setAttribute('color',new T.BufferAttribute(tone,3))
         g.computeVertexNormals()
         mesh(g,x,y,z,color,'cloth',angle)
+        // Sort the front row once. The rod helper skips the coincident
+        // vertices shared by the side and front of the upholstery.
+        edge.sort((a,b)=>a[0]-b[0])
+        for(let j=1;j<edge.length;j++)rod(edge[j-1],edge[j],.005,0x725238,'cloth',4)
       }
       for(const s of sides){
         at(1.989*s,0,0,-s*pi/2,()=>{
@@ -570,7 +628,12 @@ export function refugeRoof(k,r){
             box(t*1.076,.534,0,.114,.425,.663,pine,'wood')
             box(t*1.076,.775,0,.18,.062,.716,pine,'wood')
             cover(t*.5,.472,.025,.98,.169,.613,t<0?0xa99165:0x9a7d55)
-            cover(t*.5,.732,-.231,.98,.393,.188,0x967054,-.12)
+            cover(t*.5,.732,-.231,.98,.393,.188,s>0?0x896345:0x587168,-.12)
+            for(const q of sides){
+              const x=t*.5+q*.246
+              cyl(x,.741,-.141,.012,.019,0x614532,'cloth',8,pi/2)
+              cyl(t*1.072,.809,q*.251,.009,.006,iron,'metal',6)
+            }
           }
           box(0,.342,0,2.225,.117,.716,pine,'wood')
           for(let i=0;i<3;i++)box(0,.589+i*.172,-.342,2.21,.154,.056,pine,'wood',-.072)
@@ -603,7 +666,15 @@ export function refugeRoof(k,r){
       rod([.214,.769,.504],[.217,.769,.491],.004,lead,'metal',5)
       cyl(0,.936,0,.104,.314,0xffffff,r.bulb,10)
       for(const h of [.813,1.093])cyl(0,h,0,.131,.082,iron,'iron',10)
-      for(const s of sides)cyl(s*.111,.949,0,.014,.318,iron,'metal')
+      for(let i=0;i<6;i++){
+        const a=i*pi/3
+        cyl(.112*Math.cos(a),.949,.112*Math.sin(a),.005,.318,lead,'metal',5)
+      }
+      cyl(0,1.157,0,.112,.047,lead,'metal',12,0,0,0,.069)
+      cyl(0,1.191,0,.049,.022,iron,'metal',10)
+      mesh(new T.TorusGeometry(.128,.005,4,15,pi),0,1.091,0,iron,'metal',-.63)
+      shadow(0,.762,0,.54,.52,.66)
+      for(const s of sides)shadow(s*.297,.762,s*.412,.211,.213,.66)
       k.halo(0,.973,0,.692,.43)
       structure()
     })

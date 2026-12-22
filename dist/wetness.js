@@ -104,7 +104,7 @@ export const wetMaterial=`
   float ttFilm=0.,ttBasin=0.;
   // Fully enclosed bays use tracked-in water and their material's own
   // damp response. Skip the exterior rain, runoff and puddle branch.
-  if(!inHouse&&!inMarket&&ttWet>.001&&worldPt.y>.05){
+  if(!inHouse&&!inMarket&&!counterBay&&ttWet>.001&&worldPt.y>.05){
     vec3 face=transpose(mat3(viewMatrix))*nonPerturbedNormal;
     float exposed=rainCover(worldPt+vec3(face.x*.205,.064,face.z*.205));
     float slope=max(0.,face.y);

@@ -164,7 +164,7 @@ float shafts(vec3 origin,vec3 dir,float dist,float jitter){
     float density=(.48+.86*mist+.67*grain)*humidity;
     density*=1.-.67*altitude;
     float enclosed=max(smoothstep(9.3,11.,abs(p.x)),smoothstep(18.9,20.8,p.z));
-    density+=inside*mix(29.,15.2,room)*(1.-smoothstep(2.1,6.+3.*room,sampleT))*enclosed;
+    density+=inside*mix(29.,21.7,room)*(1.-smoothstep(2.1,6.+3.*room,sampleT))*enclosed;
     lit+=ds*vis*(.013+.987*incident)*density/(1.+.011*sampleT);
   }
   float mu=max(dot(dir,sunRay),0.);
@@ -426,11 +426,27 @@ export function atmosphere(k,renderer,camera,sunRay){
   for(let i=0;i<1152;i++)dust.push(15.9*(k.rand()-.5),1.94+k.rand()*(i%3?5.35:14.8),19.65+k.rand()*11.62)
   const shopParticles=dust.length/3
   for(let i=0;i<84;i++)dust.push(-4.8+8*(k.rand()-.5),1.3+k.rand()*4.33,3.5-k.rand()*6.3)
+  // Put part of the low motes in the window displays and part of
+  // the gallery cloud beside the workshop and study sashes. Reuse the
+  // same seed and particle batch, including the original dock range.
+  for(let i=0;i<1280;i++){
+    const j=i*3,side=Math.sign(dust[j])
+    if(i%7===0){
+      dust[j]=side*(10.35+Math.abs(dust[j]-11*side)*.93)
+      dust[j+1]=1.45+.52*(dust[j+1]-1.)
+      dust[j+2]=(side<0?5.6:i%2?6:-30)+(dust[j+2]-Math.round(dust[j+2]/6)*6)
+    }else dust[j]=side*(10.48+2.44*Math.abs(dust[j]-11*side))
+  }
+  for(let i=1280;i<shopParticles;i+=4){
+    const j=i*3
+    dust[j+1]=(i%8?9.96:13.87)+(dust[j+1]%2.78)
+    dust[j+2]=i%12?19.92+Math.abs(dust[j+2]-25.5)*.44:29.44+Math.abs(dust[j+2]-25.5)*.263
+  }
   const motes=new T.BufferGeometry()
   motes.setAttribute('position',new T.Float32BufferAttribute(dust,3))
   const suspended=new T.Points(motes,new T.ShaderMaterial({
     transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:uniform,
-    vertexShader:`uniform float clockTime, intro,ttDay,ttStorm;
+    vertexShader:probeGLSL+`uniform float clockTime, intro,ttDay,ttStorm;
       varying float a;
       void main(){
         vec3 p=position;
@@ -440,6 +456,13 @@ export function atmosphere(k,renderer,camera,sunRay){
         gl_Position=projectionMatrix*mv;
         a=(.022+.126*ttDay*(1.-ttStorm))*pow(abs(sin(t*1.4+p.x+p.y+p.z)),6.)*(1.-smoothstep(1.,7.,-mv.z));
         if(position.z<12.&&position.x>-8.85 && position.x<0.)a*=intro*3.;
+        else if(a>.0004){
+          // Sample the same window field as the opaque room, once per
+          // drifting particle. Dust behind a divider remains in shade.
+          vec4 field=indirectField(p,vec3(0.));
+          float daylight=max(0.,(field.a*255.-143.)/111.);
+          a*=.19+2.47*daylight*daylight+field.b*(p.z>19.?housePower.x:1.);
+        }
         gl_PointSize=clamp(3.5/(-mv.z),1.,3.7);
       }`,
     fragmentShader:`varying float a;void main(){gl_FragColor=vec4(1.2,1.,.6,a*(1.-smoothstep(.05,.48,length(gl_PointCoord-.5))));}`
@@ -486,9 +509,7 @@ export function atmosphere(k,renderer,camera,sunRay){
   const direct=ShaderChunk.lights_fragment_begin
     // Do not sample a shadow filter or evaluate specular on the dark side.
     .replace(/(getDirectionalLightInfo\( directionalLight, directLight \);)([\s\S]*?RE_Direct\([^;]+;)/,
-      '$1 if(dot(geometryNormal,directLight.direction)>0.&&openToKey){ $2 }')
-    .replace('getDirectionalLightInfo( directionalLight, directLight );',
-      'getDirectionalLightInfo( directionalLight, directLight ); directLight.color*=cloudShadow(worldPt);')
+      '$1 if(dot(geometryNormal,directLight.direction)>0.&&openToKey){ directLight.color*=cloudShadow(worldPt); $2 }')
   // Keep the world-space view available for the bounce and wet terms.
   // Accumulate the fixture contributions just before totals are combined
   // so material temporaries do not have to survive the whole lamp loop.
@@ -598,6 +619,12 @@ export function atmosphere(k,renderer,camera,sunRay){
           diffuseColor.rgb*=1.+.077*touch;
         #endif
         float cavities=1.;
+        #ifdef TT_GOODS
+          // Formed lid rims, crimp troughs, and creased corners share
+          // the printed stock's material texel, including in reflections.
+          cavities=texelRoughness.r;
+          diffuseColor.rgb*=mix(vec3(.63,.55,.49),vec3(1.),cavities);
+        #endif
         #ifdef TT_PLASTER
           // Capillary rise above the skirting, and thin ceiling leaks where
           // the lime skim is already lifting. Keep the dry wall between.
@@ -766,7 +793,12 @@ export function atmosphere(k,renderer,camera,sunRay){
           float aperture=(1.-smoothstep(10.,13.5,abs(worldPt.x)))*(1.-smoothstep(.31,4.9,worldPt.y));
           // Glancing caustics collect on jambs and undersides. The warm
           // fixture term below stays independent of the sky and water.
-          irradiance+=vec3(.12,.262,.234)*(.21+fold*fold*(1.52-.72*facingUp))*aperture;
+          // The canopy cuts the reflected cone. Rough floodwater
+          // broadens the glints at the expense of peak intensity.
+          float reflected=max(0.,canalFace-.73*nWorld.y);
+          float returnCone=wall*reflected*paneAccess;
+          irradiance+=vec3(.12,.262,.234)*aperture*(.21+returnCone*.44+
+              fold*fold*(1.52-.72*facingUp+returnCone*(3.23-1.91*ttRain)));
         }
         // The storm mutes reflected sun but leaves powered fixtures alive.
         irradiance*=cavities*ttFill*mix(vec3(1.),vec3(.72,.82,.97),ttStorm);

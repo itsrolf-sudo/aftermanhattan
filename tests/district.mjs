@@ -100,12 +100,26 @@ const sample=(x,y,z)=>{
   const u=Math.floor((x+24)*2.5)+h%10*120
   const v=2087-Math.floor((z+102)*2.5)-Math.floor(h/10)*348
   const i=4*(v*1200+u)
-  return [...field.slice(i,i+3)]
+  return [...field.slice(i,i+4)]
 }
 const above=sample(0,19,-14),dock=sample(-4.8,1.5,4),shop=sample(-14,2,-6)
 assert(above[0]>dock[0]&&dock[0]>shop[0]+65)
 assert(shop[2]>dock[2])
 assert(sample(0,8,4)[1]>205)
+// The sun-independent aperture response should survive loading and
+// premultiplication. Test the actual decode, including the neutral exterior.
+// Each bay has a distinct run from its window into the occupied space.
+assert.equal(above[3],207)
+for(const [side,z,near,back,delta] of [
+  [-1,-6,10.4,19,48],[1,-18,10.4,19,48],[1,-56,10.4,19,48],
+  [-1,-18,12.6,19,14],[-1,6,11.4,12.6,19],[1,6,10.4,12.6,45],[1,-30,10.4,12.6,45]
+]){
+  const front=sample(side*near,2.3,z)[3],rear=sample(side*back,2.3,z)[3]
+  assert(front<=254&&rear>=143&&front-rear>delta,'Lost daylight gradient at '+[side,z])
+}
+for(const y of [2.5,6.6,10.5,14.55]){
+  assert(sample(3,y,19.6)[3]-sample(3,y,27)[3]>12,'Lost shelter window response at '+y)
+}
 console.log('Light volume checks passed',{above,dock,shop})
 
 // Rotated box faces span different pairs of dimensions. On timber the

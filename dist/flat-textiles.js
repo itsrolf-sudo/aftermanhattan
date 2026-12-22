@@ -45,7 +45,7 @@ function cloth(k,x,y,z,rotation){
     }
     k.mesh(g,x,y,z,0xffffff,'linen',rotation)
   }
-  return {vert,join,finish,index,dyeSplits}
+  return {vert,join,finish,index,dyeSplits,points,colors}
 }
 
 // Upholster a box spring from a crowned top, rolled edge, inset piping,
@@ -121,6 +121,22 @@ function padded(k,x,y,z,w,h,d,tint,type,seed,rx=0,ry=0,rz=0){
     c.join(prev,ring,true)
     prev=ring
   }
+  // The outer boxing is pushed out above the hardwood arm. A shallow
+  // hollow marks the resting forearm and the front panel tapers under
+  // the welt. Keep the inner side fixed so the seat still meets the arm.
+  if(side){
+    const sign=Math.sign(seed)
+    for(let i=0;i<c.points.length;i+=3){
+      const X=c.points[i],Y=c.points[i+1],Z=c.points[i+2]
+      const outside=max(0,X*sign*2/w),front=Y/h+.5
+      const use=ridge((front-.72)*3.5)*ridge((Z+d*.5)*11)
+      const bulge=.025*use+.013*front-.017*ridge((Z-d*.5)*13)
+      c.points[i]+=sign*outside*bulge
+      c.points[i+2]+=.012*use*(1-outside)+.008*sin(Y*13+seed)*outside
+      const fade=.79+.21*front+.13*use
+      for(let j=0;j<3;j++)c.colors[i+j]*=fade
+    }
+  }
   const bottom=c.vert(0,-half,0,0,0,tint,.34)
   for(let n=1;n<prev.length;n++)c.index.push(bottom,prev[n-1],prev[n])
   c.finish()
@@ -148,8 +164,12 @@ export function slip(k,x,y,z,w,h,d,tint,seed,rx,ry,rz,nx=14,nz=10){
         const py=s*(.003+.5*h*tuft-.026*wrinkle)+.012*seam*rim*rim+
           .009*corner*sin(seed+3*u)-.015*ridge(2*u)*ridge(1.93*v)
         const base=.97+.05*seam*rim-.44*wrinkle
-        const shade=base*(rim===1?.75:1)*(ruby?1-.46*max(0,v):.91+.09*s)
-        row.push(c.vert(px,py,pz,px+seed,pz,tint,shade))
+        // Faded embroidered border on the parlour cushion. A pressure
+        // tuck crosses the hem of the pillow slips one row in.
+        const stitch=min(i,nx-i,j,nz-j)===1
+        const shade=base*(rim===1?.67:stitch?.89:1)*(ruby?1-.46*max(0,v):.91+.09*s)
+        const thread=ruby&&stitch?((i+j)%2?0xc28b4a:0x853522):tint
+        row.push(c.vert(px,py-(stitch?.005*s:0),pz,px+seed,pz,thread,shade))
       }
       if(j)c.join(rows[j-1],row,s<0)
       rows.push(row)
@@ -266,10 +286,14 @@ function duvet(k){
       const tuck=sin(phase)*.013+.009*cos(z*16-x*4)+.007*sin(25*x-4*z)
       const wrinkle=tuck*(.5+.5*min(1,abs(x-.26)*2))
       const X=x+side*(.014*sin(z*14)+.008*cos(19*z))
-      const Y=y-drop*(1-foot*.86)+wrinkle+.011*side
+      // Sewn-through diamonds lift between tacks. The left side is
+      // exposed, while the weight of the striped throw flattens the right.
+      const tack=j>6&&j<16&&i>4&&i<19&&(i+j)%2===0
+      const tuft=tack?min(1,abs(x-.26)*2):0
+      const Y=y-drop*(1-foot*.86)+wrinkle+.011*side-.016*tuft
       const Z=z+.013*foot*sin(27*x)+.028*sin(7*x)*max(0,1-v*1.3)
-      const tone=(.93-.21*side-.19*foot+5*wrinkle)*(j===5||j===18?.65:1)
-      const col=j<6?(j===4?0xa58251:0xd0bb95):j===17?0xbf884b:0x924135
+      const tone=(.93-.21*side-.19*foot+5*wrinkle-.26*tuft)*(j===5||j===18?.65:1)
+      const col=j<6?(j===4?0xa58251:0xd0bb95):j===17||i===1||i===22?0xbf884b:0x944638
       const U=(x+Math.sign(x)*drop)
       row.push(c.vert(X,Y,Z,U,-v,col,tone))
     }

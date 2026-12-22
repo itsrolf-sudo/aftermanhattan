@@ -18,6 +18,10 @@ k.batch()
 // 40 cm cells. Splat real surface area, not bounding-box volume, so
 // grilles, awning cloth and the spaces between treads transmit differently.
 const X=120,Z=348,H=60,N=X*Z,L=N*H,scale=2.5
+// W is reserved for the aperture integral. A raised encoding floor
+// preserves RGB precision on decoders that premultiply the WebP.
+const windows=fs.readFileSync(process.argv[2]+'/windows.bin')
+if(windows.length!==L)throw Error('Run bake-courtyard before baking the window field')
 const area=new Float32Array(L)
 const a=new T.Vector3(),b=a.clone(),c=a.clone(),cross=a.clone()
 let faces=0
@@ -130,9 +134,18 @@ for(let h=0;h<H;h++)for(let z=0;z<Z;z++)for(let x=0;x<X;x++){
   const inHouse=z>=303&&z<335&&x>=39&&x<81&&h>=4&&h<43
   const flux=inHouse?bulb[i]*3.8+.046*(.22+.78*open[i]):bulb[i]
   im.data[dst+2]=255*Math.sqrt(flux/(1+flux))
-  im.data[dst+3]=255
+  let window=windows[i]
+  if(window!==255){
+    let sum=window*6,weight=6
+    for(const offset of [-1,1,-X,X,-N,N]){
+      const v=windows[i+offset]
+      if(v<255&&Math.abs(v-window)<36){sum+=v;weight++}
+    }
+    window=Math.round(sum/weight)
+  }
+  im.data[dst+3]=window===255?207:window
 }
 ctx.putImageData(im,0,0)
 const encoded=canvas.toBuffer('image/webp',95)
-fs.writeFileSync(process.argv[2]||new URL('../dist/assets/irradiance.webp',import.meta.url),encoded)
+fs.writeFileSync(process.argv[3]||new URL('../dist/assets/irradiance.webp',import.meta.url),encoded)
 console.log('Baked',fixtures.length,'fixtures into',X,Z,H,'cells in',encoded.length,'bytes')

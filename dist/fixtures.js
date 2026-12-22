@@ -173,10 +173,27 @@ float lampShadow(vec3 path,float id,float radius,float d,float cosine){
   float row=floor(id*(1./${columns}.));
   vec2 base=vec2(id-row*${columns}.,row)*${tile}.;
   vec2 at=clamp((uv*.5+.5)*${tile}.,.5,${tile}.-.5);
-  vec2 px=1./vec2(textureSize(ttLampDepth,0));
-  float blocker=textureLod(ttLampDepth,(base+at)*px,0.).r*radius;
-  float width=.033+d*(.018+.033*(1.-cosine));
-  return smoothstep(d-width*2.,d-width*.29,blocker);
+  // Compare before filtering. Blending *depth* between a shelf and
+  // the far wall invents a solid blocker in mid-air and a sawtooth edge.
+  // All four texels lie in the old bilinear footprint, so the offline
+  // reach mask is still conservative. No new atlas or shadow pass.
+  // On the last row or column start one texel earlier with weight
+  // one. Constant offsets keep this a single, contiguous 2x2 footprint.
+  vec2 grid=at-.5;
+  vec2 anchor=min(floor(grid),vec2(${tile-2}.));
+  vec2 w=grid-anchor;
+  ivec2 i=ivec2(base+anchor);
+  vec4 taps=vec4(texelFetch(ttLampDepth,i,0).r,
+                 texelFetchOffset(ttLampDepth,i,0,ivec2(1,0)).r,
+                 texelFetchOffset(ttLampDepth,i,0,ivec2(0,1)).r,
+                 texelFetchOffset(ttLampDepth,i,0,ivec2(1,1)).r);
+  // Factor the one slope-dependent reciprocal out of four comparisons.
+  float width=.033+d*(.051-.033*cosine);
+  float scale=1./(1.71*width);
+  vec4 t=clamp(taps*(radius*scale)+(2.*width-d)*scale,0.,1.);
+  vec4 lit=t*t*(3.-2.*t);
+  vec2 rows=mix(lit.xz,lit.yw,w.x);
+  return mix(rows.x,rows.y,w.y);
 }
 `
 

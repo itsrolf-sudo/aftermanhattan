@@ -261,6 +261,41 @@ function workLight(k){
   k.light(x,3.353,z,0xffcb94,8.13,4.552)
 }
 
+// Cookware on a length of salvaged brass pipe. The turned cross section
+// includes the blackened foot, rolled rim and silver lining of each pan.
+function pantry(k){
+  const {box,beam,rod,at,shadow}=k
+  at(-3.48,0,-7.934,half,()=>{
+    box(0,2.693,.109,1.638,.043,.218,0x986440,oak)
+    box(0,2.703,.217,1.65,.044,.016,0x735032,oak)
+    for(const x of [-.719,.719]){
+      box(x,2.526,.031,.047,.292,.054,0x40362b,'iron')
+      beam([x,2.425,.034],[x,2.664,.195],.024,.022,0x624736,'iron')
+      rod([x,2.562,.052],[x,2.562,.132],.013,warm,steel)
+    }
+    rod([-.787,2.562,.113],[.787,2.562,.113],.014,0xcd9861,steel,7)
+    for(const [x,r,c] of [[-.456,.123,0x503d30],[-.115,.156,0xac6841],[.235,.111,0x473e36]]){
+      rod([x,2.562,.123],[x,2.511,.153],.009,warm,steel,5)
+      const y=2.33-r
+      box(x,2.43,.153,.033,.198,.022,c,oak)
+      box(x,2.331,.153,.045,.052,.025,warm,steel)
+      const profile=[[0,.004],[.76,.004],[.96,.025],[1,.052],[1,.061],
+                     [.947,.061],[.904,.026],[.749,.013],[0,.013]]
+      const g=new T.LatheGeometry(profile.map(([u,v])=>new T.Vector2(r*u,v)),16)
+      k.mesh(g,x,y,.096,c,enamel,half)
+      // A narrow steel lip catches the light from the ceiling.
+      const edge=new T.RingGeometry(r*.947,r,16)
+      k.mesh(edge,x,y,.158,silver,steel)
+    }
+    // Empty bays in the row are left between opened jars and reserve tins.
+    for(const [i,x] of [-.692,-.574,-.417,-.294,.179,.322,.484,.616].entries()){
+      const z=.097+.022*Math.sin(i*5)
+      item(k,['jar','jar','tin','tin','carton','jar','tin','sauce'][i],x,2.7145,z,i,.41*Math.cos(i*7))
+      shadow(x,2.7145,z,.146,.138,.5)
+    }
+  })
+}
+
 export function kitchen(k,label){
   k.wall(-1.682,1.444,-10.272,3.493,.889,.712)
   k.wall(.605,1.943,-10.171,.926,1.886,.856)
@@ -268,6 +303,7 @@ export function kitchen(k,label){
   backsplash(k)
   range(k)
   sink(k)
+  pantry(k)
   refrigerator(k,label)
   workLight(k)
 }

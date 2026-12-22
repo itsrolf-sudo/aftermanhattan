@@ -57,6 +57,10 @@ if(env.PROPS==='1'){
   views[2]=[-15.45,1,-18.85,2.15,-.19]
   views[3]=[-16.77,1,-20.52,1.18,-.26]
 }else if(env.INTERIORS==='1'){
+  if(env.DISTRICT_SWEEP==='1'){
+    views[0]=[-14.05,1,-16.06,.2,-.14]
+    views[5]=[-2.54,9.55,21.89,3.20,-.29]
+  }
   views[2]=[-13.21,1,-4.84,1.56,-.18]
   views[4]=[-5.29,1.65,19.97,3.86,-.108]
 }
@@ -347,7 +351,8 @@ async function main(){
 async function walk(city,p,ren){
   const previous=new T.Vector3();
   const names=env.PROPS==='1'?['essex','bicycle','supply','pallet']:
-    env.APARTMENTS==='1'?['window','lounge','kitchen','bedroom']:['dock','roof','bodega','cafe','shelter','dive'];
+    env.APARTMENTS==='1'?['window','lounge','kitchen','bedroom']:
+    env.INTERIORS==='1'&&env.DISTRICT_SWEEP==='1'?['flat','roof','bodega','cafe','shelter','workshop']:['dock','roof','bodega','cafe','shelter','dive'];
   const dt=1/60;
   let t=.4;
   if(env.WARM_LIGHTS==='1'){
@@ -365,8 +370,12 @@ async function walk(city,p,ren){
       // Enter via an exterior view. A regular preset 2 would open a glass door.
       const first=views[0]
       views[0]=views[i];p.setView(0);views[0]=first
+    }else if(name==='flat'||name==='workshop'){
+      // Use an indoor spawn without the dive flag or bodega door change.
+      const saved=views[4]
+      views[4]=views[i];p.setView(4);views[4]=saved
     }else p.setView(i);
-    if(i===5){
+    if(name==='dive'){
       p.keys.KeyW=false;p.keys.KeyC=true;
       for(let j=0;j<128;j++)p.update(t+=dt,dt);
       p.keys.KeyC=false;

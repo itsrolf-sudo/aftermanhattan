@@ -152,6 +152,41 @@ function carton(k,x,y,z,h,i,brand){
   }
 }
 
+// Turn paper, glass and foil together. The kiosk's label sits on the
+// front arc. The back always faces a wall behind the sealed window.
+function glassStock(k,x,y,z,h,pills,type,body,label,brand){
+  const r=pills?.046:.043
+  const profile=pills?
+    [[.96,0,body],[1,.18,label],[1,.66,label],[.89,.73,body],
+     [1.08,.78,0x988874],[1.03,1,0xe0d6b7],[0,1,0xd4c8b1]]:
+    [[.91,0,body],[1,.112,body],[1,.155,label],[1,.483,label],[1,.54,body],
+     [.91,.625,body],[.37,.71+.027*type,body],[.39,.86,0xae7d41],[.433,1,0xb05535],[0,1,0x714329]]
+  // Narrower facets along the front of the sealed bay.
+  const angles=[0,.72,1.55,2.66,-2.66,-1.55,-.72]
+  const n=angles.length,p=[],uv=[],colors=[],ix=[]
+  const col=new T.Color()
+  for(let j=0;j<profile.length;j++){
+    const [d,v,tint]=profile[j],m=p.length/3
+    col.set(tint).multiplyScalar(j===0?.34:j===1?.73:1)
+    for(let i=0;i<(d?n:1);i++){
+      const a=angles[i]
+      p.push(Math.sin(a)*r*d,h*v,Math.cos(a)*r*d)
+      uv.push(.5+.5*Math.sin(a),v*h/.69);colors.push(col.r,col.g,col.b)
+    }
+    if(j)for(let i=0;i<n;i++){
+      const f=m+i,g=m+(i+1)%n
+      ix.push(f-n,g-n,d?f:m)
+      if(d)ix.push(f,g-n,g)
+    }
+  }
+  const g=new T.BufferGeometry()
+  for(const [key,data,len] of [['position',p,3],['uv',uv,2],['color',colors,3]])
+    g.setAttribute(key,new T.Float32BufferAttribute(data,len))
+  g.setIndex(ix);g.computeVertexNormals()
+  k.mesh(g,x,y,z,0xffffff,'metal')
+  brand(x,y+h*(pills?.41:.319),z+r+.001,pills?.04:.049,h*(pills?.292:.166),true,Math.tan(.36))
+}
+
 function rack(k,id,x,w,base,r,brand){
   const liquor=id===7,coffee=id===12,pills=id===4;
   const spacing=coffee?.197:pills?.136:.166;
@@ -177,14 +212,13 @@ function rack(k,id,x,w,base,r,brand){
       k.plane(X,base+h*.54,z+.045,.096,.102,c,'cloth');
       brand(X,base+h*.54,z+.048,.094,.044,false);
     }else if(liquor||pills){
-      const body=pills?h:h*.69;
-      k.cyl(X,base+body*.5,z,.049,body,c,'plain',7);
-      k.cyl(X,base+body*.51,z,.05,body*.57,label,'cloth',7);
-      brand(X,base+body*.51,z+.051,.049,.038,true);
-      if(liquor)k.cyl(X,base+body+.018,z,.049,.037,c,'plain',7,0,0,0,.022);
-      k.cyl(X,base+body+(liquor?.032:.002)+h*.087,z,pills?.051:.022,h*.174,liquor?0xb0834c:0xd4c8b1,'metal',7);
+      glassStock(k,X,base,z,h,pills,type,pills?0xa15627:c,pills?0xddc59a:label,brand);
     }else{
-      k.box(X,base+h*.5,z,.114,h,.088,id===9?0xd4c4a7:label,'cloth');
+      k.box(X,base+h*.5,z,.114,h,.088,id===3?0xc99363:label,'cloth');
+      if(id===3){
+        k.plane(X,base+h*.49,z+.045,.101,h*.76,0x7f3f26,'cloth');
+        for(let s of [-1,1])k.plane(X,base+h*(.49+s*.327),z+.046,.093,.005,0xf2b860,'metal');
+      }
       brand(X,base+h*.48,z+.047,.089,.041,false);
       k.box(X,base+h,z,.122,.021,.094,0x978267,'metal');
     }
@@ -208,6 +242,10 @@ export function inventory(k,id,x,width,base,panes,r,brand,print){
           const X=x+(j-1)*.623,Y=2.256+(j%2)*.151;
           box(X,Y,-.201,.517,.698,.055,0x40372d,'wood');
           plane(X,Y,-.172,.464,.637,0xddcba5,'cloth');
+          if(j===1){
+            print('flash',X,Y,-.169,.453,.589);
+            continue;
+          }
           for(let side of [-1,1]){
             box(X,Y,-.157,.024,.468,.006,0x2b2420,'plain',0,0,side*.69);
             box(X+.08*side,Y+.101,-.151,.13,.031,.008,0x956f36,'metal',0,0,-side*.69);
@@ -228,12 +266,26 @@ export function inventory(k,id,x,width,base,panes,r,brand,print){
         for(let i=0;i<Math.floor(w/.451);i++){
           const X=x-w*.5+.238+i*.448,Y=base+.955-.412*(i%2),n=i+id;
           box(X,Y,-.195,.394,.395,.045,black,'wood',0,0,.037*Math.sin(i));
+          if(i===2){
+            print('sleeve',X,Y,-.166,.351,.352);
+            continue;
+          }
           plane(X,Y,-.166,.351,.352,[0xb16447,0x896f51,0x4b6363][n%3],'cloth');
           cyl(X,Y,-.148,.133,.017,0x191614,'plain',14,pi/2);
           cyl(X,Y,-.132,.043,.017,0xe1bf76,'plain',8,pi/2);
         }
       });
-      if(id===13)for(let i=0;i<5;i++)box(x-.43+i*.23,base+.176,-.132+i*.031,.317,.34,.037,[oak,steel,0x4e6867][i%3],'cloth',0,0,.06*Math.sin(i));
+      if(id===13)for(let i=0;i<5;i++){
+        const a=.06*Math.sin(i),u=x-.43+i*.23,z=-.132+i*.031;
+        const y=base+.17*Math.cos(a)+Math.abs(.1585*Math.sin(a));
+        box(u,y,z,.317,.34,.027,[oak,steel,0x4e6867][i%3],'cloth',0,0,a);
+        if(i===4)print('sleeve',u,y,z+.015,.307,.327,a);
+        else if(i===2)brand(u,y,z+.015,.276,.095);
+        else{
+          cyl(u,y,z+.016,.125,.004,black,'plain',14,pi/2);
+          cyl(u,y,z+.02,.04,.005,i?0x934633:0xc5a55f,'metal',9,pi/2);
+        }
+      }
       break;
     }
     case 14:{
@@ -243,7 +295,19 @@ export function inventory(k,id,x,width,base,panes,r,brand,print){
         box(X,2.238,-2.339,.687,1.038,.049,steel,'metal');
         plane(X,2.238,-2.308,.632,.996,0xbbcfcb,'glass');
       }
-      for(let i=0;i<12;i++)cyl(x+.611,2+i*.052,.012,.081,.052,[0xc2513c,0xfff2dc,0x374575,0xfff2dc][i%4],'metal',9);
+      // Helical enamel bands rolled around the spindle, trimmed to both
+      // end caps. The exposed front uses the same rust finish as the pole.
+      const drum=new T.CylinderGeometry(.081,.081,.624,8,18,true);
+      const points=drum.attributes.position,shade=[];
+      for(let j=0;j<points.count;j++){
+        const t=j%9,v=Math.floor(j/9);
+        const band=(t+v)%8;
+        const col=new T.Color(band<2?0xb43425:band>=4&&band<6?0x284773:0xffedd4);
+        col.multiplyScalar(v===0||v===18?.53:1);
+        shade.push(col.r,col.g,col.b);
+      }
+      drum.setAttribute('color',new T.Float32BufferAttribute(shade,3));
+      k.mesh(drum,x+.611,2.286,.012,0xffffff,'metal');
       for(let y of [1.947,2.621]){
         cyl(x+.611,y,.012,.096,.065,steel,'metal',10);
         box(x+.611,y,-.133,.047,.042,.239,steel,'metal');
@@ -253,8 +317,11 @@ export function inventory(k,id,x,width,base,panes,r,brand,print){
     case 5:{
       for(let i=0;i<8;i++){
         const X=x-.96+i*.263,h=.37+r()*.38;
-        box(X,2.905-h*.5,-.121,.05,h,.052,oak,'wood',0,0,.07);
-        box(X,2.895,-.121,.173,.093,.081,steel,'iron',0,0,.07);
+        const head=[0x914332,0x907757,steel,0x476366][i%4];
+        box(X,2.905-h*.5,-.121,.048,h,.052,oak,'wood',0,0,.07);
+        box(X+.035*(h-.157),2.984-h,-.121,.056,.158,.059,i%2?0x2a231d:head,'metal',0,0,.07);
+        box(X-.035*h,2.895,-.121,.173,.093,.081,head,'iron',0,0,.07);
+        box(X+.085-.035*h,2.902,-.121,.03,.068,.063,steel,'metal',0,0,.07);
       }
       box(x,2.886,-.189,w,.056,.092,0x634b38,'wood');
       for(let s of [-1,1])box(x+s*.964,3.179,-.191,.024,.555,.024,steel,'metal');
@@ -340,9 +407,14 @@ export function stockroom(k,id,x,width,base,sign,brand,r){
       const X=x+j*.849;
       cyl(X,1.066,-1.193,.306,.134,metal,'metal',12);
       cyl(X,1.307,-1.193,.103,.358,steel,'metal',9);
-      box(X,1.559,-1.193,.553,.172,.529,0x64382c,'cloth');
-      box(X,1.864,-.949,.527,.506,.135,0x66392b,'cloth',.134);
-      box(X,2.158,-.891,.231,.111,.138,0x694431,'cloth');
+      const dye=(id===14?[0x783628,0x64382c,0x954831]:[0x434c43,0x485355,0x343430])[j+1];
+      box(X,1.559,-1.193,.553,.172,.529,dye,'cloth');
+      box(X,1.864,-.949,.527,.506,.135,dye,'cloth',.134);
+      box(X,2.158,-.903,.231,.111,.138,dye,'cloth');
+      for(const s of [-1,1]){
+        box(X+.074*s,2.103,-.914,.016,.054,.016,steel,'metal');
+        k.plane(X+s*.218,1.863,-.878,.009,.441,0xb09e83,'cloth',.134);
+      }
       for(let s of [-1,1]){
         box(X+s*.298,1.754,-1.167,.037,.394,.125,metal,'metal');
         box(X+s*.298,1.948,-1.191,.084,.055,.461,0x463832,'wood');
@@ -382,7 +454,7 @@ export function stockroom(k,id,x,width,base,sign,brand,r){
           const d=hardware?.117:.068;
           cyl(X,y+.025+h*.39,z,d,h*.78,hardware?0xaf9e82:0x434231,'metal',7);
           cyl(X,y+.025+h*.89,z,hardware?d+.009:.033,h*.219,0xb48b46,'metal',7);
-          brand(X,y+.025+h*.41,z+d+.002,d*1.49,h*.28,j%2);
+          brand(X,y+.025+h*.41,z+d+.002,d*1.49,h*.28,j%2,.40);
         }else{
           box(X,y+.025+h*.5,z,.176,h,.137,[0xc1ac82,0x597474,0x975141][j%3],'cloth');
           brand(X,y+.025+h*.52,z+.071,.159,.091,false);

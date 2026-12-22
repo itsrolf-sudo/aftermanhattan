@@ -139,8 +139,21 @@ function imprint(k){
       ink(base,0,0,34,172)
       const foil=i%5?'#f1d5a1':'#eddcbf'
       if(!(i%3))ink(i%2?'#332624':'#5d3529',3,24,28,104)
-      for(let y of [11,15,132])ink(foil,6,y,22,i%2?1:1.65)
+      // Faded paper wrappers and embossed tooling alternate with leather.
+      // Stay clear of the narrow colour swatch used by the cover boards.
+      if(i%8===2){
+        ink('#d6bd8c',4,25,26,102)
+        ink('#47362b',6,27,22,98)
+      }
+      for(let y of [11,15,132]){
+        ink('#2f1c1696',5,y+1,24,2)
+        ink(foil,6,y,22,i%2?1:1.65)
+      }
       ink('#35221899',4,17,26,2)
+      if(i%5===4){
+        ink('#bf935a',4,6,26,2)
+        ink('#bf935a',4,164,26,2)
+      }
       c.save();c.translate(17,76);c.rotate(half)
       type(i%3?volumes[i]:volumes[i].toUpperCase(),0,.5,foil,i%2?'bold 12px serif':'bold 11px sans-serif',96)
       c.restore()
@@ -156,6 +169,10 @@ function imprint(k){
       for(let x of [2,29]){
         ink('#1e120f6e',x,0,3,172)
         ink('#ffe0af55',x<5?6:27,0,1,172)
+        // Worn joints reveal the pale cloth under the binding leather.
+        const scuff=(i*53+x*33)%132
+        ink('#d6c09873',x,scuff,2,8+i%14)
+        ink('#d4b182af',x,scuff+3,1,8)
       }
       c.restore()
     }
@@ -246,7 +263,9 @@ function book(k,mat,x,y,z,w,h,d,id,turn){
   quad([B,Y,0],[B,H,0],[B,H,D],[B,Y,D],ix+8,iy+18,ix+26,iy+22,.59)
   quad([-W,H,0],[0,H,R],[W,H,0],[0,Y,0],u,iy+18,r,iy+22)
   quad([B,Y,0],[B,Y,D],[-B,Y,D],[-B,Y,0],8,695,341,761)
-  quad([-W,-H,D],[W,-H,D],b,a,u,iy+18,r,iy+22)
+  // The bottom cut is flush against solid oak on upright editions.
+  // Keep it on leaning bindings and horizontal stacks.
+  if(turn)quad([-W,-H,D],[W,-H,D],b,a,u,iy+18,r,iy+22)
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(p,3))
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))

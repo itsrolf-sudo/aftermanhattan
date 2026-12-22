@@ -252,12 +252,21 @@ export function refugeFront(k,r){
   }
   const cloth=new T.PlaneGeometry(1,1,58,25)
   const {uv,position:p}=cloth.attributes
+  const wear=new Float32Array(3*p.count)
   for(let i=0;i<p.count;i++){
     const u=uv.getX(i),v=uv.getY(i),x=5.18*u-2.59
     const pleat=.036*Math.sin(29*x+v)+.013*Math.sin(73*x-2*v)
     const drop=.165*Math.sin(pi*v)+.084*(1-Math.abs(x/2.59))
-    p.setXYZ(i,x,5.27-.604*v-drop+pleat,.041+2.678*v+.05*Math.sin(13*x)*v)
+    // Seams follow the bolt ropes. Darken the downhill edge where
+    // standing water saturates the cotton and the heat-sealed patches.
+    const hem=Math.max(0,1-Math.min(v,1-v,u,1-u)*25)
+    const seam=Math.abs(i%59-29)===10
+    const field=i%59>42&&i%59<51&&v>.41&&v<.67
+    const dye=.95-.38*hem-.25*seam+pleat*1.62+.12*Math.cos(x*9-6*v)
+    wear.set([field?dye*.31:dye,dye*.98,dye*(field?1.29:.92)],i*3)
+    p.setXYZ(i,x,5.27-.604*v-drop+pleat+.014*seam,.041+2.678*v+.05*Math.sin(13*x)*v)
   }
+  cloth.setAttribute('color',new T.BufferAttribute(wear,3))
   cloth.computeVertexNormals()
   mesh(cloth,0,0,0,0xceae81,canvas)
   box(0,5.209,.103,5.14,.143,.134,oxide,'timber')
@@ -272,7 +281,14 @@ export function refugeFront(k,r){
       box(x,y,2.58,.158,.17,.158,oxide,'iron')
       for(const a of sides)rivet(x,y+a*.042,2.663)
     }
-    for(let j=0;j<6;j++)cyl(x,4.117+j*.027,2.58,.101,.027,0xb6aa87,'rope',9)
+    // Bind the post with a continuous six-turn spiral instead of
+    // cylinders whose touching caps occupy the same plane.
+    const path=[]
+    for(let j=0;j<=54;j++){
+      const a=j*2*pi/9
+      path.push(new T.Vector3(x+.103*Math.sin(a),4.109+j*.0033,2.58+.103*Math.cos(a)))
+    }
+    mesh(new T.TubeGeometry(new T.CatmullRomCurve3(path),54,.014,4),0,0,0,0xc7ab79,'rope')
     vine(x,4.423,2.697,s>0?.72:1.16,2)
   }
   lamp(0,4.296,2.58)

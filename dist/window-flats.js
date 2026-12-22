@@ -19,6 +19,19 @@ export function shadeSlats(c,cloth,skew,r){
       c.fillStyle='#e7cd995c';c.fillRect(x+8,y+6,54,2)
     }
   }
+  // The room-facing tape casts a soft displaced shadow. Dust builds
+  // at the two ends of the slats where the strings run through them.
+  for(const x of [36,201]){
+    const grime=c.createLinearGradient(x-8,0,x+11,0)
+    grime.addColorStop(0,'#3a1c1200')
+    grime.addColorStop(.48,'#30191552')
+    grime.addColorStop(1,'#31221800')
+    c.fillStyle=grime;c.fillRect(x-8,-24,19,444)
+    for(let j=0;j<27;j++){
+      c.fillStyle='#29191373'
+      c.fillRect(x+2,16*j+4,4,2);c.fillRect(x-3,16*j+12,4,2)
+    }
+  }
   c.restore()
   // Always sample the bottom rail, shortening a blind from the top.
   c.fillStyle='#49392e';c.fillRect(0,364,256,20)
@@ -65,6 +78,10 @@ export function roomPrint(c,id,r){
       rect(2,-h+6,w-3,1.3,honey)
       if(r()<.7)rect(2,-h+10,w-3,6,'#dbbf9573')
       rect(1,-4,w-2,1,honey)
+      if((x|0)%3){
+        rect(2,-h+16,w-3,2,'#251a16')
+        rect(2,-h+19,w-3,1,honey)
+      }
       c.restore()
       x+=w
     }
@@ -75,7 +92,10 @@ export function roomPrint(c,id,r){
       rect(x,y-h,w,h,gradient(x,0,x+w,0,i%2?'#967542':'#7a5242','#211a19'))
       rect(x+1,y-h*.73,w-2,h*.44,i%3?'#dfc59a':'#973f2d')
       rect(x+2,y-h*.61,w-5,2,iron)
+      rect(x+2,y-h*.44,w-5,.91,iron)
       rect(x+2,y-h,2,h-1,'#fff0bd78')
+      rect(x,y-2,w,2,'#100a087c')
+      rect(x+w-2,y-h,2,h-1,'#120e0ba1')
       rect(x+.6,y-h-2,w-1,4,i%2?iron:'#806248')
       rect(x+1,y-h-2,w-3,1,honey)
       x+=w+3
@@ -91,6 +111,8 @@ export function roomPrint(c,id,r){
       const k=(.12+r()*.39)*(h-10)
       rect(u,max-k,5,k,ink)
       if(r()<.25)rect(u+2,max-k-8,1,9,ink)
+      for(let j=0;j<k-3;j+=4)if((u+j)%3<1)
+        rect(u+1,max-k+j+1,1.7,2,night?'#d6a356':'#a68558')
     }
     rect(x+5,max,w-10,3,ink)
     line(x-3,y+h+4,x+w+3,y+h+4,'#271c18',2)
@@ -113,7 +135,9 @@ export function roomPrint(c,id,r){
     c.beginPath();c.moveTo(x-34,y-51);c.lineTo(x-19,y-92)
     c.lineTo(x+19,y-92);c.lineTo(x+34,y-51);c.closePath()
     c.fillStyle=gradient(x-28,0,x+34,0,'#e9c794','#8a5c39');c.fill()
+    for(let i=-3;i<=3;i++)line(x+i*5,y-92,x+i*9,y-51,'#49261661',1.6)
     oval(x,y-51,34,3,'#503828');rect(x+24,y-51,1,17,honey)
+    oval(x+24,y-33,2,3,iron);oval(x,y-93,3,3,honey)
   }
   function radio(x,y){
     line(x+63,y-41,x+84,y-116,'#60554b',2)
@@ -186,6 +210,8 @@ export function roomPrint(c,id,r){
       for(let i=0;i<4;i++){
         c.save();c.translate(52+i*44,160-6.5*i);c.rotate(.24*r()-.18)
         rect(-12,0,26,35,ivory);rect(-10,2,22,26,i%2?'#947554':'#676254')
+        oval(-3,13,4,4,dark);oval(3,15,3.5,3.5,dark)
+        oval(-3,24,7,6,dark);oval(4,25,6,5,dark)
         rect(-2,-6,5,11,honey);c.restore()
       }
       shelf(0,300,212);radio(63,300);books(153,300,4)
@@ -196,5 +222,15 @@ export function roomPrint(c,id,r){
       for(let i=0;i<26;i++)rect(46+i*5,233,5,156,i%2?'#7c4833':'#5d3528')
       for(let j=0;j<5;j++)rect(46,242+j*27,130,5,j%2?'#c39b72':'#342f2c')
       break
+  }
+  // Faded paint on the side facing the sash and the dark return where
+  // the wall meets the lintel. All folds of daylight remain reflected,
+  // so an abandoned room goes dark at night along with its neighbours.
+  const from=id%3===1?256:0,to=256-from
+  rect(0,0,256,384,gradient(from,25,to,90,'#100d11b5','#20100600'))
+  rect(0,0,256,384,gradient(25,8,66,360,'#07060549','#8d633710'))
+  for(let i=0;i<5;i++){
+    const u=from+(i+1)*(to-from)*.151
+    line(u,0,u+17,384,'#efdab30d',15)
   }
 }

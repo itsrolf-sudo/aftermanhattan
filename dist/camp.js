@@ -289,7 +289,11 @@ export function camp(k,b,{maps,rod,cyl,line,bulb,jumper}){
         for(let n=0;n<p.count;n++){
           const side=uv.getX(n),v=uv.getY(n);
           const wet=Math.max(0,1-v*4.3)*(.42+.16*cos(side*16+district));
-          const fade=1-wet+.05*sin(11*side+district+v*4);
+          // Smoked ridge, water collecting below the cotton hem, and
+          // narrow panels of replacement cloth on opposite roofs.
+          const stripe=(district%2?side:1-side)
+          const mend=stripe>.18&&stripe<.37&&v<.66&&v>.16?.19:0;
+          const fade=1.09-wet-mend+.05*sin(11*side+district+v*4)-.13*v**6;
           stains.set([fade,fade*.977,fade*(.95-.13*wet)],3*n)
         }
         g.setAttribute('color',new T.BufferAttribute(stains,3));
@@ -334,7 +338,10 @@ export function camp(k,b,{maps,rod,cyl,line,bulb,jumper}){
       // Tufted upholstery is dark at the loaded seam. The upper,
       // sun-facing edges have lost dye and show the lighter cotton warp.
       const fold=.5+.5*sin(24*t+13*s+3*u);
-      const wear=.79+.31*u+.12*fold-.28*Math.max(0,-s);
+      const seat=w>.73&&h<.2
+      const pull=seat&&u>0?Math.exp(-9*((t-.025)**2+(s+.07)**2)):0
+      const wear=.79+.31*u+.12*fold-.28*Math.max(0,-s)-.16*pull;
+      v.y-=.023*pull;
       occlusion.set([wear,wear*(1+.12*u),wear*(1+.22*u)],3*j);
       p.setXYZ(j,v.x,v.y,v.z);
     }
@@ -519,8 +526,18 @@ export function camp(k,b,{maps,rod,cyl,line,bulb,jumper}){
           for(let q=0;q<4;q++)rect(128+s*(107+2*q),19,1.2,90,'#ffe0ab88');
           for(let m=0;m<5;m++)rect(128+s*(90+3*m),21,1.45,5+2*(m%3),paper)
         }
-        c.textAlign='center';c.fillStyle=paper;
-        c.font='bold 20px monospace';c.fillText(brand,128,33,211);
+        // Powdered spices share their grocer's seal. The taller jars
+        // keep their own dates and supplier's colours along the lid.
+        if(j<4||j===10){
+          rect(14,12,228,26,paper);
+          c.fillStyle='#694327'
+          for(let i=0;i<5;i++)for(const s of [-1,1]){
+            c.beginPath();c.ellipse(128+s*(81+i*4),25+4*cos(i*1.7),4,2,s*i*.95,0,tau);c.fill()
+          }
+        }
+        c.textAlign='center';c.fillStyle=j<4||j===10?bg:paper;
+        c.font='bold 20px monospace';c.fillText(brand,128,33,145);
+        c.fillStyle=paper;
         c.font='bold italic 51px serif';c.fillText(name,128,81,207);
         c.font='bold 16px monospace';c.fillText(desc,128,107,211);
         c.restore();
@@ -616,6 +633,9 @@ export function camp(k,b,{maps,rod,cyl,line,bulb,jumper}){
     if(tin){
       mesh(new T.CylinderGeometry(r,r,h,9,1,true),x,y+h*.5,z,c,'metal',0,yaw);
       k.cyl(x,y+h-.002,z,r+.001,.008,nickel,'metal',9,0,yaw);
+      const rim=new T.CylinderGeometry(r+.002,r+.002,.005,9,1,true)
+      mesh(rim,x,y+.004,z,bronze,'metal',0,yaw)
+      for(const a of [-.011,.011])plane(x+a,y+h+.003,z,.012,r*.63,0x878578,'metal',-pi/2,0,-.24)
       label(id,x,y+h*.51,z,r+.001,.76*h,yaw);
     }else{
       const neck=id===6?.38:.83,lip=id===6?.68:.85;
@@ -1114,9 +1134,12 @@ export function camp(k,b,{maps,rod,cyl,line,bulb,jumper}){
     for(let j=0;j<p.count;j++){
       const u=2*uv.getX(j)-1,v=1-uv.getY(j),taper=1-.24*v**2;
       const rim=1-(2*v-1)**12,loft=sin(v*8*pi)**2,zip=j%13===1;
-      const puff=Math.sqrt(1-u*u)*rim*(.09+.043*loft+.012*sin(v*27+u*7));
+      const puff=Math.sqrt(1-u*u)*rim*(.089+.043*loft+.012*sin(v*27+u*7));
+      // Keep the zipper above the crowned centre of the mattress. Turn
+      // the sides and the foot back underneath to hide the raw edge.
+      const roll=.237-.037*u**8-.022*(2*v-1)**10;
       const k=(.96-.35*(1-loft))*Math.min(1,.48+rim*.58)*(1-.44*u**6);
-      p.setXYZ(j,.148+.322*u*taper,.202+puff+(zip?.008:0),-.554+1.39*v+.045*u*u*cos(pi*v));
+      p.setXYZ(j,.148+.322*u*taper,roll+puff+(zip?.008:0),-.554+1.39*v+.045*u*u*cos(pi*v));
       dye.set([k*(zip?2.2:1),k*(zip?1.43:1),k*.92],3*j)
     }
     g.setAttribute('color',new T.BufferAttribute(dye,3));g.computeVertexNormals();
@@ -1199,6 +1222,11 @@ export function camp(k,b,{maps,rod,cyl,line,bulb,jumper}){
           cyl(s*.837,.093,depth+.022,.019,.175,nickel,'metal',6);
         }
       }
+      // Fasten the notice to the fly zipper with a brass snap. A second
+      // short guy anchors the free end to the front peg.
+      const f=1-.426/apex, hook=[width*f*.83*sin(.64*pi*f),apex-(apex-.079)*f,depth+.025]
+      rod(hook,[.605,.488,depth+.053],.006,bronze,'metal',4)
+      rod([.626,.357,depth+.042],[.873,.088,depth+.018],.006,cord,'rope',4)
       placard(.492,.426,depth+.043,.311,0,-.065);
       if(near){
         cushion(.153,.148,-.084,.664,.141,1.949,0x5f6446);
@@ -1526,6 +1554,7 @@ export function camp(k,b,{maps,rod,cyl,line,bulb,jumper}){
       box(0,.214,0,.399,.103,.285,tint,'metal');
       box(0,.272,0,.413,.018,.308,bronze,'iron');
       for(let s of sides)box(s*.122,.239,.152,.036,.067,.018,nickel,'metal');
+      print(29,0,.211,.144,.152,.078)
       if(district===6){
         binoculars(0,.283,-.014,.076);
       }else{
@@ -1534,6 +1563,8 @@ export function camp(k,b,{maps,rod,cyl,line,bulb,jumper}){
           if(district===7){
             cyl(x,.389,.025,.042,.218,j%2?0x83622f:0xb9a67c,'metal',8);
             cyl(x,.507,.025,.028,.029,ink,'metal',7)
+            plane(x,.39,.067,.056,.071,cream,'cloth')
+            plane(x,.407,.069,.05,.014,j===1?0x3a6965:0x963716,'metal')
           }else{
             cyl(x,.343,.013,.043,.117,[0xc39547,0x537782,0x983e34][j],'cloth',8);
             for(let h of [.289,.399])cyl(x,h,.013,.05,.011,oak,'wood',9);
@@ -1553,7 +1584,11 @@ export function camp(k,b,{maps,rod,cyl,line,bulb,jumper}){
       for(let j=0;j<3;j++){
         const u=j===2?.08:j===1?.266:-.266,y=j===2?.78:.371;
         box(u,y,0,.518,.403,.601,district%3?[0xa58a54,0x8e795e,0x68775f][j]:0x757e7e,'wood');
-        for(let s of sides)box(u+.157*s,y,0,.028,.409,.617,bronze,'iron')
+        for(let s of sides){
+          box(u+.157*s,y,0,.028,.409,.617,bronze,'iron')
+          plane(u,y+s*.082,.302,.509,.004,charcoal,'wood')
+          plane(u+.157*s,y+.119,.309,.022,.036,nickel,'iron')
+        }
       }
       placard(.085,.775,.317,.364,0,.026);
       shadow(0,.02,0,1.515,1.396,.8);

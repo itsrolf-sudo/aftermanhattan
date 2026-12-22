@@ -103,7 +103,9 @@ export function refugeLoft(k,r){
       uv.setXY(i,x/.47,warp/.47+phase)
       const stripe=i%(nx+1)===2
       const s=(j===9?.52:j===10?.69:1)*(.9+3*fold-.26*gather)
-      rgb.set(stripe?[s*.36,s*.39,s*.38]:[s,s,s],i*3)
+      const end=j===0||j===10,warpBand=i%(nx+1)===4
+      rgb.set(stripe?[s*.36,s*.39,s*.38]:end?[s*.76,s*.55,s*.46]:
+        warpBand?[s*.91,s*.76,s*.64]:[s,s,s],i*3)
     }
     g.setAttribute('color',new T.BufferAttribute(rgb,3))
     g.computeVertexNormals()
@@ -185,9 +187,29 @@ export function refugeLoft(k,r){
       box(x+s*w*.46,y+h*.5+.004,z,.035,h+.008,d+.022,steel,'metal')
     }
     // Top lip sits proud of a dark elastomer gasket.
-    box(x,y+h-.094,z+d/2,.987*w,.008,.009,black,'metal')
-    if(sign>=0)print(sign,x,y+h*.35,z+d/2+.001,w*.55,h*.26)
+    const face=z+d/2
+    plane(x,y+h-.094,face+.001,.987*w,.008,black,'metal')
+    // Recessed padlock tongues, folded feet and the pull hanging under
+    // the lid. Shallow stamping stays on the same enamel and ink sheets.
+    if(h>.24){
+      for(const s of [-1,1]){
+        const latch=x+s*w*.34
+        plane(latch,y+h-.117,face+.02,.022,.04,steel,'metal')
+        plane(latch,y+h-.094,face+.021,.04,.011,ivory,'metal')
+        plane(x+s*w*.46,y+.029,face+.012,.014,.014,mid,'metal',0,0,.74)
+        plane(x+s*w*.46,y+h-.039,face+.012,.014,.014,bronze,'metal',0,0,.74)
+      }
+      if(sign<0){
+        box(x,y+h*.42,face+.008,.255,.085,.019,steel,'metal')
+        for(const s of [-1,1])box(x+s*.101,y+h*.42,face+.029,.022,.031,.033,mid,'metal')
+        box(x,y+h*.42,face+.049,.212,.023,.022,black,'metal')
+        print(45+Math.floor(7.9*Math.abs(sin(x*3+z+h*16))),x-.18*w,y+h-.052,face+.009,.101,.047)
+      }
+    }
+    if(sign>=0)print(sign,x,y+h*.35,face+.002,w*.55,h*.26)
   }
+  const packBelt=new T.CylinderGeometry(.077,.077,.023,9,1,true)
+  const packEnd=new T.CircleGeometry(.049,9)
   function backpack(x,z,tint,yaw){
     at(x,0,z,yaw,()=>{
       shadow(0,0,0,.56,.44)
@@ -210,7 +232,12 @@ export function refugeLoft(k,r){
         rod([0,.69,0],[s*.094,.587,0],.015,black,'cloth')
       }
       cyl(0,.487,.17,.074,.438,0x958367,'cloth',9,0,0,H)
-      for(let s of [-1,1])cyl(s*.13,.487,.17,.077,.023,black,'cloth',9,0,0,H)
+      for(let s of [-1,1]){
+        k.mesh(packBelt,s*.13,.487,.17,black,'cloth',0,0,H)
+        box(s*.13,.487,.247,.036,.022,.011,bronze,'metal')
+        plane(s*.13,.487,.254,.019,.012,black,'cloth')
+        k.mesh(packEnd,s*.2198,.487,.17,0x684f39,'cloth',0,H*s)
+      }
       wall(0,.33,.04,.43,.66,.42)
     })
   }
@@ -325,13 +352,31 @@ export function refugeLoft(k,r){
     })
   }
   // No caps inside the bedroll or hidden behind its end patches.
-  const rollBand=new T.CylinderGeometry(.112,.112,.028,9,1,true)
-  const rollEnd=new T.CircleGeometry(.061,9)
+  const rollBand=new T.CylinderGeometry(.108,.108,.028,10,1,true)
+  const rollEnd=new T.CircleGeometry(.064,10)
   function roll(x,y,z,w,color){
-    cyl(x,y+.109,z,.109,w,color,'cloth',9,0,0,H)
-    for(let a of [-1,1]){
-      k.mesh(rollBand,x+a*w*.285,y+.109,z,0x59462d,'cloth',0,0,H)
-      k.mesh(rollEnd,x+a*(w*.5+.0015),y+.109,z,0xae8d64,'cloth',0,H*a)
+    // Soft folds between webbing bands. Pinch the cloth under each
+    // strap, shade the creases and darken the underside at the shelf.
+    const g=new T.CylinderGeometry(.11,.11,w,10,4),p=g.attributes.position
+    const tone=new Float32Array(p.count*3)
+    for(let i=0;i<p.count;i++){
+      const row=Math.floor(i/11),a=2*PI*(i%11)/10
+      if(row>4){tone.set([.72,.68,.64],i*3);continue}
+      const pleat=sin(a*4+y*16+row*.63+x)
+      const r=row%2?.103:row===2?.111+.003*pleat:.11
+      p.setXYZ(i,r*sin(a),[.5,.285,0,-.285,-.5][row]*w,r*cos(a))
+      const f=.81+.17*sin(a)+.13*pleat-(row%2?.28:0)
+      tone.set([f,f*.98,f*.93],3*i)
+    }
+    g.setAttribute('color',new T.BufferAttribute(tone,3))
+    g.computeVertexNormals()
+    k.mesh(g,x,y+.109,z,color,'cloth',0,0,H)
+    for(const a of [-1,1]){
+      const X=x+a*w*.285
+      k.mesh(rollBand,X,y+.109,z,0x59462d,'cloth',0,0,H)
+      plane(X,y+.112,z+.109,.043,.037,bronze,'metal')
+      plane(X,y+.112,z+.11,.022,.023,black,'cloth')
+      k.mesh(rollEnd,x+a*(w*.5+.0015),y+.109,z,0x735a42,'cloth',0,H*a)
     }
   }
   function paper(x,y,z,id=8,yaw=0){

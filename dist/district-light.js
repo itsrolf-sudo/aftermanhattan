@@ -1,6 +1,6 @@
 import {TextureLoader,LinearFilter} from 'three'
 
-// One RGB atlas, filtered within each level. In GLSL we interpolate only
+// One RGBA atlas, filtered within each level. In GLSL we interpolate only
 // between the two adjacent slices, even on hardware without float targets.
 export function lightField(loader=new TextureLoader()){
   const atlas=loader.load('assets/irradiance.webp')
@@ -14,19 +14,19 @@ uniform vec3 housePower;
 vec2 cellUV(vec2 plane,float level){
   return (plane+vec2(mod(level,10.),floor(level*.1)))/vec2(10.,6.);
 }
-vec3 indirectField(vec3 p,vec3 normal){
+vec4 indirectField(vec3 p,vec3 normal){
   // Push towards the free side of the geometric face. Texture normals
   // would send successive pixels to opposite sides of a thin wall.
   vec3 q=p+.24*normal;
   vec3 face=abs((q-vec3(0.,12.,-32.4))*vec3(.04166667,.08333333,.01436782));
   float fade=smoothstep(.94,.99,max(face.x,max(face.y,face.z)));
-  vec3 exterior=vec3(.92,1.,0.);
+  vec4 exterior=vec4(.92,1.,0.,.81);
   if(fade>=1.)return exterior;
   vec2 plane=(q.xz+vec2(24.,102.))/vec2(48.,139.2);
   float height=clamp(q.y*2.5-.5,0.,58.999);
   float lower=floor(height);
-  vec3 a=textureLod(ttProbes,cellUV(plane,lower),0.).rgb;
-  vec3 b=textureLod(ttProbes,cellUV(plane,lower+1.),0.).rgb;
+  vec4 a=textureLod(ttProbes,cellUV(plane,lower),0.);
+  vec4 b=textureLod(ttProbes,cellUV(plane,lower+1.),0.);
   return mix(mix(a,b,fract(height)),exterior,fade);
 }
 `
@@ -64,7 +64,11 @@ export const bounceGLSL=`
   // R is sky visibility, G is local openness, B is the diffused power
   // of the installed light fixtures. The daylight response remains live.
   vec3 baseNormal=transpose(mat3(viewMatrix))*nonPerturbedNormal;
-  vec3 cell=indirectField(worldPt,baseNormal);
+  vec4 cell=indirectField(worldPt,baseNormal);
+  // The fourth channel carries diffuse window visibility after a bounce.
+  // The bake stores amplitude. Return to energy for the directional lobe.
+  float paneAccess=clamp((cell.a*255.-143.)/111.,0.,1.);
+  float daylight=paneAccess*paneAccess;
   float shelter=cell.r;
   float local=cell.g;
   float wall=smoothstep(9.85,12.54,abs(worldPt.x))*(1.-smoothstep(20.1,21.6,abs(worldPt.x)))*(1.-smoothstep(4.78,5.25,worldPt.y));
@@ -121,13 +125,19 @@ export const bounceGLSL=`
     float viewEnd=max(0.,nWorld.z*sign(pane-worldPt.z)+.61*facingUp);
     float openness=(.18+viewSide)/(1.+.24*reveal*reveal)+(.16+viewEnd)/(1.+.17*front*front);
     float rooms=mill*(.24+.76*local);
+    // A lit window has a very different solid angle in the stairwell
+    // than beside a factory sash, even at the same wall distance.
+    float openSky=.28+1.64*daylight;
     vec3 panes=vec3(1.78,2.19,2.56)*(.68+1.14*shelter)*openness;
-    if(worldPt.y<4.5&&worldPt.z<23.){
+    panes*=openSky;
+    if(worldPt.y<5.6&&worldPt.z<23.8){
       vec3 uv=worldPt*vec3(2.12,3.7,.76);
       float lightBand=billow(uv+vec3(.12,.39,.09)*clockTime);
-      panes+=vec3(.19,.35,.35)*abs(nWorld.z)*smoothstep(.57,.79,lightBand)*(1.-smoothstep(19.6,23.,worldPt.z));
+      float waveLobe=max(0.,-.78*nWorld.z-.62*nWorld.y);
+      panes+=vec3(.32,.61,.59)*waveLobe*paneAccess*smoothstep(.52,.78,lightBand)*
+             (1.-smoothstep(19.6,23.8,worldPt.z))*(1.-smoothstep(3.,5.6,worldPt.y));
     }
-    irradiance+=rooms*(panes+vec3(.202,.101,.054)*(.68+.32*facingUp));
+    irradiance+=rooms*(panes+vec3(.31,.18,.11)*(.39+.61*paneAccess)*(.7+.3*facingUp));
   }
   #ifdef USE_ALPHATEST
     float backLight=pow(max(dot(-viewDirWorld,sunRay),0.),3.);
@@ -143,6 +153,7 @@ export const bounceGLSL=`
     float shop=1.-smoothstep(4.75,6.05,abs(worldPt.z+bay));
     float depth=max(0.,abs(worldPt.x)-10.);
     float entry=canalFace+.66*facingUp;
+    float transmitted=.36+1.52*daylight;
     float aperture=shop*(1.-smoothstep(0.,display?3.25:7.,depth));
     if(display)shop*=1.-smoothstep(2.45,3.07,depth);
     // The floor and counters return a broad secondary lobe, brightest
@@ -152,15 +163,15 @@ export const bounceGLSL=`
     vec3 window=vec3(-bank*(depth+.38),2.72-worldPt.y,-(worldPt.z+bay)*.21);
     float r2=dot(window,window);
     float openFace=max(0.,dot(nWorld,window)*inversesqrt(r2));
-    float windowFill=shop*(.11+.89*local)*(.067+.933*openFace)/(1.+.119*r2);
-    irradiance+=vec3(1.05,1.34,1.62)*aperture*entry*(.21+1.35*shelter);
+    float windowFill=transmitted*shop*(.11+.89*local)*(.067+.933*openFace)/(1.+.119*r2);
+    irradiance+=vec3(1.05,1.34,1.62)*transmitted*aperture*entry*(.21+1.35*shelter);
     irradiance+=vec3(1.27,1.6,2.03)*windowFill*(.52+1.8*shelter);
     // Secondary light leaves a warmer hue on ceilings and the shade
     // below service counters. The cool glazed bays return a bluer fill.
     vec3 counterTint=display&&bank>0.?vec3(.34,.44,.52):vec3(.47,.278,.132);
     float bleed=clamp(.57+.43*local-.29*nWorld.y+.41*facingUp,.18,1.16);
-    irradiance+=counterTint*shop*bleed;
-    if(display)irradiance+=vec3(1.04,1.38,1.64)*shop*(.39+.61*openFace)*(.56+.44*local);
+    irradiance+=counterTint*shop*bleed*(.48+1.15*paneAccess);
+    if(display)irradiance+=vec3(1.04,1.38,1.64)*transmitted*shop*(.39+.61*openFace)*(.56+.44*local);
     else irradiance+=vec3(.21,.29,.37)*windowFill*local;
     irradiance+=returnLight*(aperture*entry+windowFill)*vec3(1.59,.91,.54)*facingBank;
     // Filter the broad transom return at the footprint of the receiving
@@ -174,7 +185,7 @@ export const bounceGLSL=`
       float clear=smoothstep(.008,.07,post)*smoothstep(.01,.101,abs(h-2.696));
       float shaft=(door+pane*clear*.72)*(1.-smoothstep(3.37,3.59,h))*(1.-smoothstep(5.42,5.66,abs(u)));
       float response=max(dot(nWorld,vec3(-bank*.775,.453,-.395)),0.);
-      irradiance+=vec3(4.37,3.28,2.23)*returnLight*shaft*response*smoothstep(.03,.37,depth)*(.49+facingBank);
+      irradiance+=vec3(4.37,3.28,2.23)*returnLight*shaft*response*smoothstep(.03,.37,depth)*(.49+facingBank)*min(1.,2.13*paneAccess);
     }
   }
 `
@@ -185,6 +196,10 @@ export const practicalGLSL=`
   indirectPower*=1.-housePower.z*smoothstep(18.6,19.53,worldPt.z);
   vec3 warm=vec3(1.,.545,.245)*indirectPower*(1.52+1.34*wall);
   if(wall>.001){
+    // Cooler tube bounce at the service line. The adjacent unpowered
+    // bays keep their own amber and blue strip returns below.
+    if(!display)warm*=mix(vec3(1.,.86,.75),vec3(1.16,1.36,1.63),
+                        smoothstep(2.55,4.36,worldPt.y)*step(-40.,worldPt.z));
     // Light trapped under the bulkheads, independent of the eye.
     // Restrict to the actual counter bays behind the three shop windows.
     if(display&&abs(worldPt.x)<12.76&&abs(worldPt.z+bay)<5.78){

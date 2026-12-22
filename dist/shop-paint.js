@@ -3,7 +3,12 @@
 // The UV cut lines leave a small gutter inside each surround.
 import * as T from 'three'
 const pizza=[384,0], spin=[768,768], thrift=[0,1152]
+// Mercer has its own press. Fill its vacant service line strip with the
+// other trades' artwork. Keep four pixels between the inks for mip bleed.
+const service=[1536,1536]
 const stock={
+  pie:[service,3,3,124,122],sleeve:[service,131,3,122,122],
+  flash:[service,257,3,119,122],rinse:[service,380,3,129,122],
   menu:[pizza,3,3,378,154],carton:[pizza,3,164,208,208],vent:[pizza,219,164,161,63],
   tab:[pizza,219,233,161,43],dial:[pizza,219,282,98,98],char:[pizza,322,282,58,98],
   drum:[spin,3,3,214,214],dry:[spin,223,3,157,94],label:[spin,223,103,157,64],
@@ -24,6 +29,54 @@ export function printShop(g,line){
   function strip(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
   function edge(x,y,w,h,c,n=2){g.strokeStyle=c;g.lineWidth=n;g.strokeRect(x,y,w,h)}
   function disc(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fill()}
+  card('pie','#c35f24',()=>{
+    for(let j=0;j<192;j++){
+      const x=2+(j*31+j*j*7)%119,y=(j*89+Math.floor(j/11)*17)%114
+      disc(x,y,2+(j*17)%9,['#ffe8989e','#bf3712a9','#f2bd64bd','#63290951'][j%4])
+    }
+    for(const [x,y] of [[21,31],[83,18],[51,79],[112,72]]){
+      disc(x,y,16,'#903016');disc(x,y-1,13,'#c4411e')
+      for(let j=0;j<11;j++)disc(x+8*Math.cos(j*4),y+9*Math.sin(j*7),.91+j%3,'#7c1a0f99')
+    }
+    for(let j=0;j<86;j++)strip(j*63%123,j*41%121,1+j%3,1+j%4,j%2?'#553914b9':'#fcd69797')
+  })
+  card('sleeve','#cbad79',()=>{
+    strip(5,5,112,112,ink)
+    disc(61,56,35,'#d85734')
+    for(let i=0;i<15;i++){
+      const y=39+23*Math.sin(i*.5)
+      strip(12+7*i,y,6,84-y,i%3?'#c8be9a':'#429999')
+      strip(12+7*i,y,6,4,ink)
+    }
+    strip(15,25,90,2,bone)
+    line(g,'LOW SUN',61,100,89,19,bone,'italic 900','serif')
+    for(let i=0;i<86;i++)strip(13+63*i%92,9+41*i%103,1,3+i%4,'#dcb7864e')
+  })
+  card('flash','#dfcc9b',()=>{
+    edge(4,4,111,114,ink,1)
+    line(g,'BLACKFIN',59,15,79,12,ink,'900','serif')
+    g.save();g.translate(59,58)
+    for(let i=0;i<12;i++){
+      g.rotate(Math.PI/6)
+      g.beginPath();g.moveTo(-4,-22);g.lineTo(0,-36-(i%2)*7);g.lineTo(5,-21)
+      g.fillStyle=i%2?ink:teal;g.fill()
+    }
+    for(let j=0;j<14;j++){
+      const r=21-j,d=14-.71*j
+      g.rotate(2.39);disc(0,r,d,ink);disc(0,r,d-2,j%3?'#943721':'#a54e38')
+      disc(-1,r+3,d*.45,'#cc674386')
+    }
+    disc(0,0,6,ink);disc(0,0,4,gold)
+    g.restore()
+    line(g,'ORCHARD   •   NYC',59,109,87,7,ink)
+  })
+  card('rinse','#dfd9b0',()=>{
+    edge(4,4,121,114,teal,3)
+    line(g,'RINSE',64,24,101,24,teal,'900')
+    for(let j=0;j<15;j++)disc(11+j*7.5,56+16*Math.sin(j*.43),8-j*.23,j%4?teal:gold)
+    line(g,'HAND WASH',64,89,101,15,teal,'italic 900')
+    line(g,'5 LB    /    1 SACHET',64,106,96,8,red)
+  })
   card('menu',ink,(w,h)=>{
     edge(5,5,w-10,h-10,bone)
     line(g,'ORCHARD',97,33,150,24,bone,'italic 900','serif')
@@ -38,6 +91,10 @@ export function printShop(g,line){
       line(g,['2.50','3.25','1.50','14.00','17.00','19.00'][i],x+133,y,37,11,gold)
     })
     for(let i=4;i<h;i+=5)strip(4,i,w-8,2,'#ece4d00d')
+    for(const x of [10,w-10])for(const y of [10,h-10]){
+      disc(x,y,3,'#ae8258');strip(x-2,y,4,1,ink)
+      for(let j=0;j<8;j++)strip(x+Math.cos(j*5)*5,y+(y<80?2:-2),1,Math.sin(j*6)*18,'#96502b63')
+    }
   })
   card('carton','#ead4ab',(w,h)=>{
     edge(10,10,w-20,h-20,red,3)
@@ -53,7 +110,11 @@ export function printShop(g,line){
     for(let i=7;i<58;i+=8){
       strip(5,i,150,5,'#292722');strip(6,i+5,148,1,bone)
     }
-    for(let x=20;x<160;x+=41)strip(x,0,3,64,'#6c6558')
+    for(let x=20;x<160;x+=41){
+      strip(x,0,3,64,'#6c6558')
+      for(const y of [4,59]){disc(x+1,y,2,bone);strip(x-.5,y,3,1,ink)}
+    }
+    for(let j=0;j<70;j++)strip(3+71*j%154,58-(j*13)%10,1+1.3*(j%4),3+j%10,'#77330b7f')
   })
   card('dial',ink,()=>{
     g.translate(49,49)
@@ -116,6 +177,9 @@ export function printShop(g,line){
     line(g,'E S S E X   S T .',67,49,78,8,gold)
     strip(129,7,2,53,'#889e9a')
     for(let i=0;i<4;i++)line(g,['HOT','WARM','COLD','START'][i],157+42*i,17,32,8,bone)
+    for(let j=0;j<4;j++){
+      strip(140+j*42,29,34,26,'#101817');strip(143+j*42,52,28,2,'#d8c7a084')
+    }
     strip(309,11,57,28,ink)
     line(g,'2.75',337,25,47,14,'#938d70')
     line(g,'MINIMUM',337,51,51,8,bone)

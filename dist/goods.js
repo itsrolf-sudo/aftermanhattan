@@ -48,6 +48,8 @@ function makeMaterial(k){
         dx+=edge*33*Math.sin(2.65*x)
         dy+=edge*21*Math.cos(2.2*y)
         surface[i+1]+=edge*58
+        surface[i]=255-edge*54-Math.max(0,-dy)*1.16
+        surface[i+2]+=edge*92
       }else if(row===9&&(t===0||t===2)){
         // Stamped lid channels follow the elliptical artwork cell, which
         // expands to a circle at the top of each can.
@@ -55,6 +57,7 @@ function makeMaterial(k){
         const rib=Math.sin((r-.74)*72)*Math.min(1,Math.max(0,(r-.66)*18))
         dx=47*rib*u;dy=47*rib*v
         surface[i+1]+=rib*28
+        surface[i]=255-52*Math.max(0,-rib)
       }else if(row===9&&t===3)dx=44*Math.cos(x*2.8)
       else if(row===9&&t===6){
         // Blow-mould seam, reinforcing rings and subtle waviness of PET.
@@ -70,10 +73,25 @@ function makeMaterial(k){
         dy=seam*33*Math.sin(f*81)+3*Math.sin(f*67)
         surface[i+1]-=seam*29
         surface[i+2]+=seam*63
+        // Rolled metal channels collect oxidation at the base. Leave
+        // polished strips between the can ribs and paper sleeve.
+        const rust=Math.max(0,Math.min(1,(f-.84)*7.8))*(.57+.43*Math.sin(.43*x+t))
+        surface[i]=255-45*seam-45*rust
+        surface[i+1]+=69*rust
+        if(row===3&&f>.14&&f<.87){
+          const rib=1-Math.abs((f*9.3)%1-.5)*2
+          dy+=9*Math.sin(f*58.4)
+          surface[i]-=rib*13
+        }
       }else if(row===1||row===5){
         const edge=Math.min(x%64,63-x%64)
         if(edge<4)dx=(x%64<32?-1:1)*(4-edge)*5
-        surface[i+1]=Math.min(249,surface[i+1]+18*(1-edge/32))
+        const f=(2046-4*y-rows[row])/(rows[row+1]-rows[row])
+        const crushed=Math.max(0,1-edge/14)*Math.max(0,f-.56)*2.27
+        const crease=Math.cos((x%64)*.83+1.1*y)
+        dx+=crushed*21*crease;dy+=crushed*12*crease
+        surface[i]=255-crushed*(38+22*crease)
+        surface[i+1]=Math.min(249,surface[i+1]+18*(1-edge/32)+crushed*26)
       }
       normal[i]=128+dx+grain*9
       normal[i+1]=128+dy+(random()-.5)*8

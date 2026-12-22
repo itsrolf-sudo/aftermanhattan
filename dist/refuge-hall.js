@@ -99,6 +99,7 @@ function printing(k){
     c.restore()
     // One folded route card on the trunk and two transfers. Repack the
     // old 1024×512 plate rather than requesting another texture or draw.
+    c.save();c.scale(1,.75)
     c.textAlign='center'
     c.fillStyle='#e8d9ae';c.fillRect(800,0,224,328)
     c.fillStyle='#224442';c.fillRect(805,5,214,50)
@@ -129,6 +130,36 @@ function printing(k){
     c.font='bold 12px monospace';c.fillText('NORTHBOUND   •   01',912,387)
     c.fillStyle='#8f412b';c.fillRect(814,396,194,37)
     c.fillStyle=cream;c.font='bold 17px monospace';c.fillText('FERRY   /   0327',912,421)
+    c.restore()
+    // Clothbound field guide and a cyanotype of the ferry landing.
+    // Repack the lower corner beneath the tickets on this same plate.
+    c.fillStyle='#472c1d';c.fillRect(800,336,91,112)
+    c.lineWidth=1;c.strokeStyle='#b48b54';c.strokeRect(806,341,80,101)
+    c.strokeRect(808,343,76,97)
+    c.textAlign='center';c.fillStyle='#f1c888'
+    c.font='bold 10px serif';c.fillText('SEED SAVING',846,361,70)
+    c.font='7px serif';c.fillText('THE ROOF GARDEN',846,430)
+    c.fillRect(845,372,1,43)
+    for(let j=0;j<5;j++)for(const s of both){
+      c.beginPath();c.ellipse(846+s*(10-j),407-j*8,13-j,2.6,-s*.55,0,2*PI);c.fill()
+    }
+    c.fillStyle='#ded4b6';c.fillRect(891,336,133,112)
+    const sky=c.createLinearGradient(0,341,0,423)
+    sky.addColorStop(0,'#335667');sky.addColorStop(.61,'#f8dca6');sky.addColorStop(1,'#628785')
+    c.fillStyle=sky;c.fillRect(896,341,123,82)
+    for(let j=0;j<21;j++){
+      const x=896+j*5.8,h=11+8*sin(37*j)+14*cos(48*j)**4
+      c.fillStyle='#324749';c.fillRect(x,392-h,5.8,h)
+      c.fillStyle='#50615c72';c.fillRect(x,392,5.5,h*.63)
+      for(let n=0;n<4;n++)if(h>6*n+3)c.fillRect(x+2,390-6*n,2,1)
+    }
+    for(let j=0;j<43;j++){
+      c.fillStyle=j%2?'#eed19f94':'#3356567d'
+      c.fillRect(899+(j*71)%109,394+(j*47)%28,3+j%7,1)
+    }
+    c.fillStyle='#213638';c.fillRect(921,401,55,4);c.fillRect(933,392,29,9);c.fillRect(946,385,4,8)
+    for(let i=0;i<6;i++) {c.fillStyle='#d6bc85';c.fillRect(935+i*4,394,2,3)}
+    c.font='italic 12px serif';c.fillStyle='#393025';c.fillText('First ferry   •   Sept 4',957,439,118)
     const titles=['THE EAST RIVER','THE BOROUGHS','WILD HERBS','SEED SAVING','ORCHARD STREET','FIELD NOTES','THE NIGHT FERRY','TIDE TABLES']
     for(let i=0;i<8;i++){
       const x=256*(i%4),y=448+32*(i>>2)
@@ -138,7 +169,7 @@ function printing(k){
     }
   },{roughness:.75})
   return (i,x,y,z,w,h,rz=0,radius=0)=>{
-    const paper=i>=18
+    const paper=i===18||i===19
     const g=new T.PlaneGeometry(w,h,paper?4:radius?6:1,paper?6:1)
     const uv=g.attributes.uv,p=g.attributes.position
     const X=i<8?(i%4)*.25:i<10?(i-8)*.5:(i-10)%4*.25
@@ -153,11 +184,13 @@ function printing(k){
       if(paper){
         const fold=i===18?.004*(1-abs(2*u-1))+.003*sin(PI*3*v)**2:.0005
         p.setZ(j,fold+.007*u**9*v**3)
-        uv.setXY(j,(802+220*u)/1024,1-(i===18?326-324*v:446-116*v)/512)
+        uv.setXY(j,(802+220*u)/1024,1-(i===18?244-242*v:334-86*v)/512)
+      }else if(i>=20){
+        uv.setXY(j,(i===20?802+87*u:893+129*u)/1024,1-(446-108*v)/512)
       }else uv.setXY(j,(X+.003+u*(W-.006))*(i<10?800/1024:1),1-Y-.003-(1-v)*(D-.006))
     }
     if(radius||paper)g.computeVertexNormals()
-    k.mesh(g,x,y,z,white,sheet,paper?-H:0,0,rz)
+    k.mesh(g,x,y,z,white,sheet,paper||i===20?-H:0,0,rz)
   }
 }
 
@@ -431,7 +464,10 @@ export function refugeHall(k,r){
           box(.004,.021,0,.213,.034,.277,ivory,'plain')
           box(-.11,.022,0,.013,.044,.287,ink,'cloth')
           at(-.117,.021,0,-H,()=>print(11+i,0,0,0,.22,.026))
-          if(i===2)box(.049,.021,.15,.024,.002,.059,0x964432,'cloth')
+          if(i===2){
+            box(.049,.021,.15,.024,.002,.059,0x964432,'cloth')
+            print(20,.004,.045,0,.212,.281)
+          }
         })
       }
       print(18,-.041,.491,-.037,.186,.273,-.135)
@@ -681,9 +717,16 @@ export function refugeHall(k,r){
     at(-.925,.927,.427,0,()=>{
       box(0,.056,0,.55,.112,.514,0x5f5d55,'metal')
       box(0,.117,0,.534,.018,.494,0x222324,'metal')
-      for(const s of both)cyl(s*.19,.057,.275,.046,.042,cast,'metal',10,H)
+      for(const s of both){
+        cyl(s*.19,.057,.275,.046,.042,cast,'metal',12,H)
+        plane(s*.19,.083,.297,.004,.025,ivory,'metal')
+        for(let j=-3;j<=3;j++){
+          const a=.7*j
+          plane(s*.19+.052*sin(a),.057+.052*cos(a),.258,.004,.007,j===3?0x892518:ivory,'metal',0,0,-a)
+        }
+      }
       box(.005,.063,.264,.19,.06,.017,ink,'metal')
-      for(let i=0;i<6;i++)box(.13,.042+i*.006,.263,.043,.002,.002,cast)
+      for(let i=0;i<6;i++)plane(.12,.042+i*.006,.258,.038,.002,cast,'metal')
       shadow(0,.002,0,.871,.679,.61)
       const indicator=new T.MeshBasicMaterial({color:0xffffff})
       const face=new T.Mesh(new T.BoxGeometry(.118,.009,.005),indicator)
@@ -737,6 +780,10 @@ export function refugeHall(k,r){
         }
       }
       box(0,.887,.381,4.636,.08,.766,0xe2c298,'wood')
+      // Inked snapshots tucked behind a brass tack on the dry side of
+      // the backsplash. The first ferry also appears in the loft log.
+      print(21,-1.458,1.381,.037,.265,.217,.067)
+      cyl(-1.471,1.474,.042,.009,.014,brass,'metal',7,H)
       for(let j=0;j<5;j++)for(let i=0;i<18;i++){
         box((i-8.5)*.253+.063*(j%2),.987+j*.119,.016,.248,.115,.028,
           [0xc1b39c,0xd7d8c7,0xafa795,0xcfc0a6][(j*5+i)%4],'metal')
@@ -748,14 +795,17 @@ export function refugeHall(k,r){
           box(x,y-.026,.205,.038,.038,.329,cast,'iron')
         }
       }
+      const rail=new T.CylinderGeometry(.007,.007,4.55,6,1,true)
       for(let y of [1.626,2.25]){
+        mesh(rail,0,y+.084,.372,brass,'metal',0,0,H)
+        for(let i=-2;i<=2;i++)box(i*1.131,y+.061,.372,.016,.078,.016,cast,'metal')
         box(0,y,.204,4.59,.059,.358,0xbb8e64,'timber')
         shadow(0,y+.03,.185,4.641,.501,.59)
         for(let j=0;j<23;j++){
-          const x=(j-11)*.184,kind=(j+(y>2?4:0))%8
+          const x=(j-11)*.184+.016*sin(4*j+y),kind=(j+(y>2?4:0))%8
           if(rand()<.08||y>2&&j===22)continue
           const rad=.046+rand()*.021,h=.127+rand()*.135
-          at(x,y+.03,.198+rand()*.058,rand()*.31-.155,()=>{
+          at(x,y+.03,.192+rand()*.061,rand()*.65-.325,()=>{
             if(kind===4||kind===7){
               const color=kind===4?0x5b3422:0x30492e
               cyl(0,.113,0,.05,.226,color,'metal',8)
@@ -843,6 +893,8 @@ export function refugeHall(k,r){
       rod([1.221,1.264,.167],[1.221,.929,.167],.012,steel,'metal')
       box(1.078,.93,.382,.264,.006,.217,0x373b35,'metal')
       for(let j=0;j<11;j++)box(.966+.022*j,.935,.382,.008,.006,.21,steel,'metal')
+      for(const s of both)box(1.078+s*.14,.934,.382,.013,.014,.243,steel,'metal')
+      for(const s of both)box(1.078,.934,.382+s*.115,.27,.014,.013,steel,'metal')
       shadow(.92,.928,.388,.681,.494,.49)
       for(let j=0;j<4;j++)cyl(-2.08,.939+j*.026,.486,.145,.026,ivory,'metal',12,0,0,0,.159)
       // A trailing potted vine on the end of the pantry shelving.

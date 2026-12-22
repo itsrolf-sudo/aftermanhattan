@@ -28,7 +28,9 @@ uniform sampler2D irradianceMap;
 uniform float sunFraction;
 float sunOpening(vec3 p) {
   vec2 uv=(p.xz-sunRay.xz*(p.y/max(.062,sunRay.y))+vec2(0.,42.))/448.+.5;
-  vec2 openSky=texture2D(irradianceMap,uv).rg;
+  // The cloud projection has one level and is also sampled inside
+  // per-receiver shadow branches, where implicit derivatives are undefined.
+  vec2 openSky=textureLod(irradianceMap,uv,0.).rg;
   return mix(openSky.g,openSky.r,sunFraction);
 }
 float cloudShadow(vec3 p){return .188+.812*sunOpening(p);}

@@ -232,17 +232,40 @@ function surfaces(k){
      }
    }
    // Dark mirrored interior behind the upper and lower vent rows.
-   rect('coldback',401,1536,618,190,'#44413a')
+   // Repeat the stamped cooling slots over a shorter run and give the
+   // remaining 300 pixels to local farm labels and the kitchen's stamp.
+   rect('coldback',401,1536,316,190,'#44413a')
    const g=c.createLinearGradient(0,1536,0,1726)
    g.addColorStop(0,'#998871');g.addColorStop(.14,'#665746')
    g.addColorStop(.56,'#3d372d');g.addColorStop(1,'#26251f')
-   c.fillStyle=g;c.fillRect(405,1540,610,182)
+   c.fillStyle=g;c.fillRect(405,1540,308,182)
    for(let j=0;j<280;j++){
-     c.fillStyle=j%2?'#dbc3860e':'#1e181715';c.fillRect(406+mark()*604,1543,1+mark()*5,176)
+     c.fillStyle=j%2?'#dbc3860e':'#1e181715';c.fillRect(406+mark()*300,1543,1+mark()*5,176)
    }
-   for(let j=0;j<46;j++)for(let y of [1553,1660]){
+   for(let j=0;j<23;j++)for(let y of [1553,1660]){
      c.fillStyle='#b9a9886b';c.fillRect(424+j*12.5,y,6,46)
      c.fillStyle='#1e1b18';c.fillRect(424+j*12.5,y,5,45)
+   }
+   c.restore()
+   c.save();c.textAlign='center'
+   rect('market',721,1536,301,105,'#164538')
+   c.strokeStyle='#e1b159';c.lineWidth=2;c.strokeRect(728,1543,287,91)
+   text('FRESH',872,1596,54,'#f7e7bb','bold italic',246)
+   text('FRUIT  &  VEGETABLES',872,1625,21,'#e7b966','bold',251)
+   rect('orchard',721,1645,195,81,'#dfc192')
+   c.fillStyle='#973321';c.fillRect(727,1651,183,26)
+   text('HUDSON  VALLEY',819,1671,18,'#ead4a5','bold',165)
+   text('JONAGOLD',819,1703,25,'#353b21','bold',159)
+   text('U.S. No. 1    •    N.Y. STATE',819,1718,10,'#742d1a')
+   rect('pack',921,1645,101,81,'#e2d4b8')
+   text('ESSEX',971,1669,20,'#8d261d','bold',87)
+   text('KITCHEN',971,1682,11,'#4c3629')
+   c.fillStyle='#332718'
+   for(let i=0;i<24;i++)c.fillRect(931+i*3.4,1687,1+(i*7)%3,15)
+   text('KEEP COLD',971,1717,10,'#85351f')
+   for(let j=0;j<600;j++){
+     c.fillStyle=j%2?'#35211751':'#fad0995c'
+     c.fillRect(722+mark()*295,1538+184*mark(),1+3*mark(),.8+5*mark())
    }
    c.restore()
    // Last shift on Orchard. The hot and cold counters became pick-up
@@ -534,9 +557,9 @@ export function coolerDoors(k,count){
    // Leave room for the prices on the return lip and the tallest cartons.
    for(let level=1;level<6;level++){
      const y=1.309+level*.305
-     for(let s of [-1,1])box(x+s*.311,y+.027,-.053,.009,.048,.014,tin,'metal')
-     if(level===2&&j===1)continue
-     rod([x-.313,y+.048,-.053],[x+.313,y+.048,-.053],.0038,level===1?0x895330:tin,'metal',5)
+     // The wide retention strip is part of the cabinet. Replace a
+     // duplicate rod occupying the same space with the end clips.
+     for(let s of [-1,1])box(x+s*.311,y+.027,-.053,.009,.048,.014,level===1?0x895330:tin,'metal')
    }
    box(x+.269,2.573,.045,.067,.084,.03,0x5b5951,'metal')
    k.cyl(x+.269,2.573,.068,.019,.019,tin,'metal',10,PI/2)
@@ -545,6 +568,12 @@ export function coolerDoors(k,count){
      box(x-.327,2.19+s*.779,.071,.059,.043,.025,0xb0ab9f,'metal')
      k.cyl(x-.313,2.19+s*.779,.085,.007,.006,iron,'metal',6,PI/2)
      box(x+.185*s,1.224,.075,.008,.071,.012,0x948873,'metal')
+   }
+   // Drink prices sit on the top channel below the gasket.
+   if(j!==1){
+     const u=x+(j===2?-.142:.073)
+     box(u,3.017,.033,.161,.078,.006,0x855334,'wood',0,0,.016)
+     price(k,u,3.017,.038,j===2?4:2,.148,.065,.016)
    }
    // Powder coat is brightest under the chiller light. Mineral
    // spotting accumulates on the bottom shelf and in the return.
@@ -616,8 +645,10 @@ export function checkout(k){
  const {box,cyl,rod,shadow}=k
  // Chipped stainless nosing, plywood repairs, tabs where old ads were peeled away.
  for(let j=0;j<58;j++){
-   let x=(r()-.5)*2.926
-   box(x,1.982+.078*r(),.074,.005+r()*.037,.013+r()*.032,.006,j%3?0xb9aa8e:0x573825,'iron')
+   const x=(r()-.5)*2.926,y=1.971+.058*r(),w=.005+r()*.037,h=.004+r()*.013
+   // Keep adhesive flush with the laminate edge. Alternate paint losses
+   // and primer scars.
+   k.plane(x,y,.073+.0005*(j%3),w,h,j%3?0xb9aa8e:0x573825,'iron',0,0,.29*Math.sin(j*5))
  }
  for(let y of [1.941,2.043])box(0,y,.075,2.967,.015,.011,0xb79979,'metal')
  card(k,'till',.394,2.473,-.151,.29,.125,0,0,-.133)
@@ -782,11 +813,55 @@ function bakery(k,x,z,id,seed){
    }
  })
 }
+// A removable half shelf clips into the centre and end mouldings.
+// Keep the other half empty so the glass retains its full sight line.
+function takeaway(k,side,order){
+ const {box,mesh,shadow}=k
+ k.at(side*.844,1.94,-.457,0,()=>{
+   const width=1.645
+   for(let sign of [-1,1]){
+     const u=sign*.819
+     box(u,0,0,.018,.021,.633,tin,'metal')
+     for(let j of [-1,1])box(u,-.013,j*.367,.023,.023,.193,iron,'metal')
+   }
+   box(0,-.008,0,width,.016,.613,0x796f61,'metal')
+   box(0,.009,.304,width,.035,.019,tin,'metal')
+   box(0,.003,.315,width-.056,.009,.003,iron,'metal')
+   for(let i=0;i<2;i++){
+     const x=(i===0?-.387:.387)*side
+     if(i===1&&order!==2){
+       for(let n=0;n<4;n++){
+         const u=x-.256+n*.16,v=.132+.061*Math.sin(n*7+order)
+         item(k,order?'jar':'can',u,0,v,n,.3*Math.cos(n*2+order))
+         shadow(u,0,v,.152,.141,.5)
+       }
+       price(k,x,.01,.318,order?3:2,.095,.034)
+       continue
+     }
+     // Folded waxed-card deli boxes. Pressed corners, crimped seams
+     // and numbered order labels sit on the same plane as the lid.
+     const pack=new T.BoxGeometry(.272,.096,.201),p=pack.attributes.position
+     for(let j=0;j<p.count;j++)if(p.getY(j)<0)p.setXYZ(j,p.getX(j)*.881,-.048,p.getZ(j)*.814)
+     pack.computeVertexNormals()
+     for(let j=0;j<2;j++){
+       k.at(x-.17+j*.342,0,j===order?-.087:.087,.074*Math.sin(3*i+j+order),()=>{
+         mesh(pack,0,.048,0,j?0xcbaa6f:0xb08c5a,'cloth')
+         box(0,.099,0,.281,.012,.213,ivory,'cloth')
+         box(0,.079,.1,.053,.036,.006,0xf2d8a9,'cloth',.189)
+         card(k,'pack',-.071,.055,.095,.092,.066,0,0,.191)
+         card(k,'order'+((i+j+order)%3),.033,.106,.019,.085,.11,0,-.12,-PI/2)
+         shadow(0,0,0,.394,.281,.5)
+       })
+     }
+   }
+ })
+}
 export function counter(k,deli){
  const {box,wall,shadow}=k
  // A bus tub of condiments and the bag that was never picked up.
  const side=deli?1:-1
  const cross=Math.abs(Math.cos(k.yaw()))>.5
+ takeaway(k,side,cross?2:deli?1:0)
  if(deli&&!cross){
    // Nickel service bell on its weighted base, beside a spring-loaded
    // napkin dispenser. The last napkin curls out of the feed slot.
@@ -1069,6 +1144,14 @@ function produce(k,old){
  const {box,rod,shadow}=k
  k.wall(0,1.515,0,1.018,1.03,1.42)
  marketScale(k,old)
+ // A grocer's old two-sided enamel board fastened to the back pair
+ // of crate stiles. Only the western stand kept its sign.
+ if(old){
+   for(let s of [-1,1])box(s*.399,2.189,-.711,.03,1.028,.034,wood,'wood')
+   box(0,2.552,-.683,.881,.322,.021,0x764024,'wood',0,0,-.026)
+   for(let s of [-1,1])card(k,'market',0,2.552,-.683+s*.012,.85,.296,s<0?PI:0,-.026*s)
+   for(let s of [-1,1])for(let j of [-1,1])k.plane(.396*s,2.552-.011*s+.131*j,-.669,.011,.011,iron,'metal')
+ }
  shadow(0,1.005,0,1.749,2.434,.91)
  box(0,1.798,0,1.02,.049,1.39,wood,'timber')
  box(0,1.182,0,1.017,.046,1.39,wood,'timber')
@@ -1089,6 +1172,9 @@ function produce(k,old){
        for(let j of [-1,1])box(s*.196,.113,.169*j,.031,.167,.039,wood,'wood')
      }
      if(i===0)card(k,'valencia',0,.121,.216,.293,.108)
+     if(i===2||i===3){
+       card(k,'orchard',i===2?-.238:.238,.117,0,.248,.098,i===2?-PI/2:PI/2,.037)
+     }
      if(i<2){
        for(let x of [-.198,.198])for(let y of [.085,.162])k.cyl(x,y,.217,.006,.008,iron,'metal',6,PI/2)
        box(.109,.192,.217,.138,.058,.008,0x8f723f,'wood')
@@ -1131,7 +1217,7 @@ function produce(k,old){
    let x=.236-i*.477
    box(x,1.404,.324,.441,.392,.54,0xbc8e60,'cloth',0,.012)
    box(x,1.59,.246,.051,.029,.715,0xe0be8e,'cloth')
-   card(k,'valencia',x,1.41,.6,.27,.112,0,.05)
+   card(k,i===(old?1:0)?'orchard':'valencia',x,1.41,.6,.27,.112,0,.05)
    for(let s of [-1,1])box(x+s*.211,1.41,.592,.017,.351,.007,0x8b6746,'cloth')
    box(x,1.552,.595,.047,.085,.007,0xc09a63,'cloth',0,0,.07)
    shadow(x,1.204,.326,.599,.697,.67)

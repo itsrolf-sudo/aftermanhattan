@@ -114,6 +114,27 @@ function distance(i,u,v){
  const x=i%columns*tile+u,y=image.height-1-(Math.floor(i/columns)*tile+v)
  return depth[4*(x+y*image.width)]*records[i].r/255
 }
+// Check the constant-offset kernel against independent clamped taps,
+// including tile corners shared with lamps at completely different depths.
+const coordinates=[0,.19,1.8,24.3,47.5,72.71,tile-1.23,tile-1]
+for(const {id,r} of records){
+ for(const u of coordinates)for(const v of coordinates){
+   const a=Math.min(Math.floor(u),tile-2),b=Math.min(Math.floor(v),tile-2)
+   const x=Math.floor(u),y=Math.floor(v)
+   const d=distance(id,x,y)+.03,cos=(x+y)%7/6
+   const width=.033+d*(.018+.033*(1-cos))
+   const scale=1/(1.71*(.033+d*(.051-.033*cos)))
+   let expected=0,received=0
+   for(const i of [0,1])for(const j of [0,1]){
+     const z=distance(id,Math.min(tile-1,x+i),Math.min(tile-1,y+j))
+     expected+=(1-Math.abs(x+i-u))*(1-Math.abs(y+j-v))*T.MathUtils.smoothstep(z,d-2*width,d-.29*width)
+     assert(a+i<tile&&b+j<tile)
+     const t=T.MathUtils.clamp(distance(id,a+i,b+j)*scale+(2*width-d)*scale,0,1)
+     received+=(1-Math.abs(a+i-u))*(1-Math.abs(b+j-v))*t*t*(3-2*t)
+   }
+   assert(Math.abs(expected-received)<1e-10,'Filter discontinuity at '+[id,u,v])
+ }
+}
 // Sample centre rays and the edges of the interpolation footprint.
 // Independently test potential receivers right out to the shadow ramp,
 // including the quantised position, distance and both cable extremes.

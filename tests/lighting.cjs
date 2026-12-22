@@ -52,7 +52,7 @@ module.exports=async function({ren,gl,city,p,T,checkGL,w,h,createCanvas}){
    glass:[-4.68,3.52,18.25,3.43,-.14],hall:[-5.29,3.33,19.97,3.86,-.108,1],
    stove:[-4.37,3.04,21.11,2.243,-.21,1],kitchen:[2.11,3.24,23.5,-1.33,-.136,1],
    stairs:[7.45,3.58,26.96,3.14,.28,1],mezzanine:[.9,7.24,27.21,.104,-.1,1],
-   workshop:[.15,11.2,26.18,2.07,-.101,1],library:[-3.28,15.11,27.19,-.19,-.1,1],
+   workshop:[.15,11.2,26.18,2.07,-.101,1],library:[1.83,15.17,20.28,-1.956,-.241,1],
    greenhouse:[-.8,19.04,25.5,3.62,-.11]
  }
  draw('initial',scenes.dock,false)
@@ -64,7 +64,7 @@ module.exports=async function({ren,gl,city,p,T,checkGL,w,h,createCanvas}){
    if(m.isMeshStandardMaterial&&!ready.has(this.properties.get(m).currentProgram))cold.add(m.id)
    return v
  }
- if(env.APPROACH){
+ function approach(){
    // Track across both thresholds at walking speed, one rendered sample
    // per 10 cm. Include the real glazed door and the mill door swing.
    p.setView(2)
@@ -97,9 +97,8 @@ module.exports=async function({ren,gl,city,p,T,checkGL,w,h,createCanvas}){
    }
    console.log({rates,checked,cold:[...cold]})
    assert.equal(cold.size,0)
-   return
  }
- if(env.SWEEP){
+ function sweep(){
    // Move the ranker's input independently of the eye. Hold the clock,
    // lens, weather, projection and exposure. Previously the room would
    // relight even though every receiver was at the same screen position.
@@ -146,8 +145,11 @@ module.exports=async function({ren,gl,city,p,T,checkGL,w,h,createCanvas}){
        assert(r.returnGreen<1,'Turn '+name)
      }
    }
-   return
  }
+ // Reuse the original warm set for all checks. Walk through the doors
+ // last because this path opens the glass and warehouse entrances.
+ if(env.APPROACH)return approach()
+ if(env.SWEEP)return sweep()
  for(const [name,at] of Object.entries(scenes)){
    if(env.ONLY&&!env.ONLY.split(',').includes(name))continue
    draw(name,at)
@@ -164,4 +166,8 @@ module.exports=async function({ren,gl,city,p,T,checkGL,w,h,createCanvas}){
  }
  if(!env.BASELINE)assert.equal(cold.size,0,'Standard lighting shader linked after warmup')
  console.log({means,checked,cold:[...cold],programs:ren.info.programs.length,memory:ren.info.memory})
+ if(env.DISTRICT_SWEEP==='1'&&!env.ONLY){
+   sweep()
+   approach()
+ }
 }

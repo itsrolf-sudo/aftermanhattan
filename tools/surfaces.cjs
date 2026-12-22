@@ -118,8 +118,9 @@ bake('cotton_duck',sample=>{
     const trough=max(0,-crease[i]),scuff=abs(crease[i])
     const stain=mask(water[i],.29,.69),tide=mask(abs(water[i]-.47),.105,.008)
     const lint=fibre[i]+fray[i]
-    const h=crease[i]+yarn*.163+lint*.091+dye[i]*.26
-    const f=yarn*12+lint*16+dye[i]*24+scuff*8-trough*16-stain*13-tide*7
+    const h=crease[i]+yarn*.181+lint*.115+dye[i]*.26
+    const fold=mask(trough,.025,.53)
+    const f=yarn*13+lint*17+dye[i]*30+scuff*9-trough*17-stain*17-tide*11-9*fold
     sample(i,h,140+f,134+f-3*stain,121+f-9*stain,
       .74+yarn*.106+.068*lint-.16*trough,.89-.04*yarn+.06*lint-.096*stain,0)
   }
@@ -165,11 +166,11 @@ bake('worn_enamel',sample=>{
     const rubbed=abrasion*(1-oxide)
     const exposed=max(score[i],pit)*(1-oxide*.89)
     const h=dent[i]+.139*peel[i]+.10*brush[i]+.11*pore[i]-.454*score[i]+.188*rim[i]-.36*pit+.062*oxide
-    const g=10*streak[i]+12*brush[i]+9*pore[i]+14*scuff[i]+7*peel[i]
-      -pit*44+rim[i]*32-37*score[i]+22*exposed-15*oil[i]
+    const g=16*streak[i]+16*brush[i]+12*pore[i]+21*scuff[i]+9*peel[i]
+      -pit*51+rim[i]*41-49*score[i]+29*exposed-22*oil[i]
     sample(i,h,181+g-39*oxide,172+g-74*oxide,158+g-93*oxide,
       .75-.28*pit-.19*score[i]+.042*rim[i]-.12*oxide+.085*pore[i],
-      .507-.164*rubbed-.165*exposed+.34*oxide+.064*brush[i]-.15*oil[i]+.086*streak[i],
+      .472-.17*rubbed-.151*exposed+.39*oxide+.073*brush[i]-.19*oil[i]+.123*streak[i],
       .311+.088*rubbed-.259*oxide+.559*exposed+.09*brush[i])
   }
 })

@@ -74,12 +74,28 @@ function letterpress(k,rand){
         c.restore()
       }
       text(name,256,72,416,61,salt)
+      // Gold flourishes survive on either side of the shorter headings.
+      if(i<2)for(const s of [-1,1]){
+        const x=256+s*(i?182:155)
+        bean(x,72,13,'#c6a675')
+        fill(x-12,96,24,1,'#c6a675')
+      }
       fill(35,125,442,2,'#b48d50')
       for(let j=0;j<list.length;j++){
         const y=174+j*57
         text(list[j],42,y,310,36,'#e9e6cb','italic','left')
         text([['3','3.50','4','4.50','5','6','5.50'],['3.50','5','6','5.50','5','6','4'],['4','5','4.50','6','6','8','3']][i][j],
           468,y,100,32,salt,'bold','right')
+      }
+      // Chalked over when the milk delivery and the morning bread
+      // both stopped. Let old prices show through the rough erasures.
+      if(i!==1){
+        const y=i?175:405
+        c.save();c.translate(250,y);c.rotate(-.026)
+        for(let j=0;j<6;j++)fill(-209+j*3,j-2,369+j*6,1.7,'#e2ba846e')
+        fill(93,-21,126,42,'#7d3828')
+        text('SOLD OUT',156,2,112,21,salt,'italic bold')
+        c.restore()
       }
       fill(35,551,442,2,'#b48d50')
       text(['OAT MILK   + .75','ROASTED ON ORCHARD','BAKED HERE DAILY'][i],256,596,416,25,'#c5b48e')
@@ -97,6 +113,11 @@ function letterpress(k,rand){
       text(['HOUSE No. 3','GUATEMALA','ETHIOPIA','DECAF'][i],128,263,210,31,salt)
       text(['WALNUT    ·    FIG','COCOA    ·    PLUM','TEA    ·    PEACH','MOLASSES'][i],128,299,221,18,salt)
       text('WHOLE BEAN   340 g',128,337,222,17,salt)
+      c.strokeStyle='#f9c778a6';c.lineWidth=2;c.strokeRect(11,11,234,342)
+      for(let j=0;j<18;j++){
+        c.save();c.translate(128,171);c.rotate(j*pi/9)
+        fill(-1,61,2,j%3?7:14,'#fbdba394');c.restore()
+      }
     })
     panel('slip',1024,985,256,364,'#f8ead1',()=>{
       text('MERCER  /  NYC',128,32,225,25,dye)
@@ -139,9 +160,13 @@ function letterpress(k,rand){
       text('ONE BAG EACH    /    6 PM',192,233,321,21,salt)
     })
     panel('radio',384,1621,128,115,'#143533',()=>{
-      text('CH  12',63,35,98,31,'#91f1ed')
-      fill(13,64,101,2,'#61bcbd')
-      for(let i=0;i<13;i++)fill(13+8*i,85,4,i%3?9:17,i<11?'#b8ffff':'#ce7732')
+      rect.radio=[387,1624,122,66]
+      rect.dose=[387,1697,122,36]
+      text('CH  12',63,25,98,31,'#91f1ed')
+      fill(13,43,101,2,'#61bcbd')
+      for(let i=0;i<13;i++)fill(13+8*i,48,4,i%3?9:17,i<11?'#b8ffff':'#ce7732')
+      fill(0,73,128,42,'#272f24')
+      text('18.0 g',64,95,111,29,'#f9cd80')
     })
     panel('beans',384,1736,128,157,'#301e17',()=>{
       for(let j=-1;j<15;j++)for(let i=-1;i<11;i++){
@@ -179,7 +204,13 @@ function letterpress(k,rand){
         fill(-2,-77,4,j%2===0?17:9,j>18?rust:dye)
         c.restore()
       }
-      text('BAR',93,124,91,24,dye)
+      for(let j=0;j<=5;j++){
+        const a=(j-2.5)*.81
+        text(String(3*j),93+49*Math.sin(a),94-49*Math.cos(a),26,16,dye)
+      }
+      text('BAR',93,122,91,20,dye)
+      fill(64,137,58,2,rust)
+      text('N.Y.',93,151,45,12,rust)
     })
     panel('sleeve',837,1536,187,357,'#b78951',()=>{
       bean(94,112,52,dye)
@@ -200,6 +231,18 @@ function letterpress(k,rand){
       fill(-400,-102,897,13,'#528790')
       c.strokeStyle=rust;c.lineWidth=6;c.beginPath();c.moveTo(-80,-100);c.lineTo(46,-100);c.lineTo(46,195);c.stroke()
       c.beginPath();c.arc(46,120,27,0,2*pi);c.stroke();c.restore()
+      // Ink annotations on the frequently folded passenger copy.
+      for(const [x,y,name] of [[149,187,'ORCHARD'],[347,345,'ESSEX'],[375,414,'PIER 36']]){
+        c.beginPath();c.arc(x,y,7,0,2*pi);c.fillStyle=rust;c.fill()
+        fill(x+12,y-10,113,23,'#fce9b9')
+        text(name,x+68,y+2,101,17,dye)
+      }
+      for(let i=1;i<4;i++){
+        fill(128*i-3,0,3,544,'#76624c30')
+        fill(128*i,0,3,544,'#fff6d753')
+      }
+      fill(14,486,483,44,dye)
+      text('NO WAKE    •    HAND SIGNALS AFTER DARK',256,508,461,19,salt)
       fill(15,15,481,73,dye);text('EAST SIDE    /    FLOOD ROUTES',256,52,460,29,salt)
     })
     panel('band',0,1893,1232,155,'#9d4c32',()=>{
@@ -215,8 +258,11 @@ function letterpress(k,rand){
     const key=id+'_'+w+'_'+h
     if(!cache.has(key)){
       const [u,v,a,b]=rect[id]
-      const g=id==='beans'?new T.CylinderGeometry(w,.049,h,16,1,true):new T.PlaneGeometry(w,h)
+      const g=id==='beans'?new T.CylinderGeometry(w,.049,h,16,1,true):
+        id==='dial'?new T.CircleGeometry(w*.5,16):new T.PlaneGeometry(w,h)
       const uv=g.attributes.uv
+      // Wrap the bean field around the glass hopper at the right scale.
+      if(id==='beans')for(let i=0;i<uv.count;i++)uv.setX(i,1-Math.abs(2*uv.getX(i)-1))
       for(let i=0;i<uv.count;i++)uv.setXY(i,(u+a*uv.getX(i))/2048,1-(v+b*(1-uv.getY(i)))/2048)
       cache.set(key,g)
     }
@@ -436,7 +482,7 @@ export function coffeeHouse(k){
     box(0,.246,-.103,.883,.351,.367,green,enamel)
     for(let s of [-1,1]){
       box(s*.439,.26,-.013,.031,.368,.524,0x386958,enamel)
-      for(let i=0;i<8;i++)box(s*.456,.158,-.23+i*.034,.006,.114,.014,ink,tin)
+      for(let i=0;i<8;i++)plane(s*.456,.158,-.23+i*.034,.014,.114,ink,tin,0,s*H)
       cyl(s*.435,.445,-.014,.021,.518,gold,chrome,10,H)
       box(s*.435,.259,.252,.041,.37,.01,gold,chrome)
     }
@@ -488,8 +534,11 @@ export function coffeeHouse(k){
       ring(x,.251,.152,.055,.004,ink,enamel)
       cyl(u,.384,.269,.039,.043,steel,chrome,16,H)
       cyl(u,.384,.293,.033,.006,china,enamel,16,H)
-      print('dial',u,.384,.2966,.044,.044)
-      rod([u,.384,.299],[u-.016,.4,.299],.002,ink,tin)
+      print('dial',u,.384,.2966,.059,.059)
+      const a=s===1?.564:-1.443
+      rod([u-.004*Math.sin(a),.384-.004*Math.cos(a),.299],
+          [u+.021*Math.sin(a),.384+.021*Math.cos(a),.299],.0013,0x962d14,tin)
+      cyl(u,.384,.3,.003,.004,gold,chrome,8,H)
       cyl(u,.285,.183,.034,.083,ink,enamel,12,H)
       cyl(u,.285,.232,.026,.014,gold,chrome,12,H)
       rod([u,.305,.125],[u+s*.066,.237,.235],.008,steel,chrome)
@@ -530,7 +579,7 @@ export function coffeeHouse(k){
     }
     cyl(0,.656,-.022,.13,.017,iron,tin,20)
     cyl(0,.675,-.022,.028,.024,gold,chrome,10)
-    print('radio',0,.309,.144,.043,.033)
+    print('dose',0,.309,.144,.055,.02)
     for(let s of [-1,1])cyl(.037*s,.312,.148,.008,.012,ink,tin,8,H)
     box(0,.304,.089,.11,.104,.096,iron,enamel)
     box(0,.309,.139,.069,.036,.009,steel,chrome)
@@ -760,8 +809,17 @@ export function coffeeHouse(k){
     box(-.809,1.919,-4.771,6.212,.049,.831,ink,tin)
     box(-.809,1.977,-4.771,6.226,.068,.883,0xba8a5c,walnut)
     box(-.809,1.967,-4.324,6.217,.009,.007,gold,chrome)
-    for(let i=0;i<75;i++)box(-3.845+i*.082,1.53,-4.39,.069,.731,.043,
-      [0x5c897e,0x5e8576,0x597b74,0x6e907e,0x487868][i%5],walnut)
+    // Roll one fluted oak panel from lower rail to upper rail. Tuck
+    // the flutes behind both rails and return each edge into the solid
+    // backing. No caps or hidden back surfaces need to be drawn.
+    const profile=[[-.041,-.401,.34],[-.03,-.369,1],[.029,-.369,.93],[.034,-.38,.76]]
+    const facing=surface('bar-front',300,1,(i,j,u,v)=>{
+      const column=Math.floor(i/4),[dx,d,shade]=profile[i%4]
+      const x=-3.823+column*.081+dx,y=1.121+.726*v
+      const tint=[0x67978c,0x579379,0x6f918f,0x739988,0x4c8574][(column+Math.floor(column/7))%5]
+      return [x,y,-4+d,.51*x,.51*y,tint,shade*(j?.927:.63+.16*Math.sin(column*5))]
+    })
+    mesh(facing,0,0,0,W,walnut)
     for(let y of [1.097,1.861]){
       box(-.808,y,-4.374,6.129,.104,.069,0x39504a,walnut)
       box(-.808,y+.027,-4.337,6.136,.008,.008,gold,chrome)
@@ -817,6 +875,11 @@ export function coffeeHouse(k){
     for(const [id,x,w,h,a] of [['ferry',1.254,.97,.47,-.052],['supply',-3.113,.51,.541,.032]]){
       box(x,1.506,-4.346,w+.035,h+.033,.047,oak,walnut,0,0,a)
       print(id,x,1.506,-4.321,w,h,0,0,a)
+      for(const s of [-1,1]){
+        const u=x+s*(w*.5-.029),y=1.506+h*.5-.035+(u-x)*a
+        box(u,y,-4.319,.016,.025,.008,iron,tin,0,0,a)
+        cyl(u,y,-4.311,.004,.008,gold,chrome,7,H)
+      }
     }
     for(let j=0;j<3;j++){
       const x=-2.618+1.633*j
@@ -902,6 +965,12 @@ export function coffeeHouse(k){
       }
       box(0,.153,0,1.175,.306,.817,iron,tin)
       box(0,2.226,0,1.175,.264,.817,green,tin)
+      for(const s of [-1,1])for(const x of [.037,.492])
+        box(s*x,1.222,.391,.012,1.76,.012,ink,tin)
+      for(let j=0;j<5;j++){
+        box(0,.314+j*.347,.328,1.094,.039,.017,iron,tin)
+        for(const s of [-1,1])box(.303*s,.314+j*.347,.338,.102,.026,.006,gold,chrome)
+      }
       print('sign',0,2.234,.413,.985,.166)
       for(let j=0;j<7;j++)box(0,.075+j*.025,.419,1.134,.012,.013,steel,tin)
       for(let j=0;j<5;j++){

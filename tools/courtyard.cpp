@@ -1,5 +1,5 @@
 // Offline indirect occlusion and fixture visibility. See bake-courtyard.mjs.
-#include "light-tree.h"
+#include "apertures.h"
 namespace {
 struct Bulb {V p;float flux,range;};
 // Cosine-weighted spiral. Its phase is fixed across welds and UV seams.
@@ -67,7 +67,7 @@ RGB tile(const Tree& tree, const vector<Bulb>& lights,int index){
 }
 }
 int main(int argc,char** argv){
-    if(argc!=3)return 1;
+    if(argc!=4)return 1;
     std::ifstream in(argv[1],std::ios::binary);
     uint32_t nt,nv,nl;
     in.read((char*)&nt,4);in.read((char*)&nv,4);in.read((char*)&nl,4);
@@ -88,5 +88,6 @@ int main(int argc,char** argv){
     vector<RGB> floor(512*1024);
     parallel(int(floor.size()),[&](int i){floor[i]=tile(tree,lights,i);});
     out.write((char*)floor.data(),floor.size()*sizeof(RGB));
+    apertures(tree,argv[3]);
     return !out;
 }

@@ -27,6 +27,25 @@ function mechanicalSheet(k,r){
     for(let y of [15,155,353,492]){
       fill('#181613bb',0,y,1024,12);fill('#827868',0,y,1024,6);fill('#c1b8ab',0,y,1024,2)
     }
+    // Bent fins, localized oxide runoff under seams, and pollen
+    // caught by the lower screen of the common coil stock.
+    for(let j=0;j<24;j++){
+      const x=(j*863)%948+31,y=28+(j*167)%422
+      c.save();c.translate(x,y);c.rotate(.3*Math.sin(j))
+      for(let i=-4;i<=4;i++){
+        const len=13+17*Math.abs(Math.cos(i*2.73+j))
+        for(let t=0;t<2;t++){
+          c.strokeStyle=t?'#a5a79a66':'#130e04ba';c.lineWidth=1.6
+          c.beginPath();c.moveTo(i*4+t,-len)
+          c.bezierCurveTo(i*4+t,0,i*4+t+17,-8,i*4+t,len)
+          c.stroke()
+        }
+      }
+      c.restore()
+    }
+    const sill=c.createLinearGradient(0,376,0,512)
+    sill.addColorStop(0,'#39220700');sill.addColorStop(.74,'#65441d71');sill.addColorStop(1,'#231b15bb')
+    fill(sill,0,376,1024,136)
     fill('#ded9cf',0,513,1024,512);
     // Reuse the unused half of the enamel swatch. The stopped fan's
     // basket, static impeller and deep intake all read from this atlas.
@@ -183,7 +202,10 @@ export function roofWorks(k,b,{maps,rod,cyl,line,jumper}){
         // Folded service cover with captive hex screws and drain slots.
         // Run the thermostat loom through a weatherproof gland.
         box(.57,.24,.636,.407,.028,.049,0x7a6e60,patina);
-        for(let u=.436;u<.718;u+=.048)box(u,.698,.636,.03,.011,.009,0x43392b,'iron');
+        for(let u=.436;u<.718;u+=.048){
+          plane(u,.698,.628,.03,.011,0x332721,'iron')
+          plane(u,.705,.629,.031,.004,zinc,'metal')
+        }
         box(.867,.534,-.319,.171,.343,.295,0xb4aba0,patina);
         stamp(3,.956,.578,-.319,.212,.103,white,0,pi*.5);
         pipe([[.875,.399,-.326],[.875,.235,-.326],[.917,.148,-.403],[1.016,.126,-.596],[1.016,.017,-.596]],.019,black,'iron');

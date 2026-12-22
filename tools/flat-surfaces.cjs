@@ -156,8 +156,8 @@ async function lime(sample){
   }
   // Chips cluster along cracks and among failing patches, with ragged
   // delaminations at each scale. No gravity stains baked across corners.
-  for(let j=0;j<69;j++){
-    const x=n*random(),y=n*random(),a=PI*random(),r=2+random()**2*38
+  for(let j=0;j<45;j++){
+    const x=n*random(),y=n*random(),a=PI*random(),r=2+random()**3*54
     for(let m=0;m<12;m++){
       const h=r*(.05+random()**2*.52)
       arc(x+signed()*r,y+signed()*r,a,h*1.8,h,signed()*h*.31,(i,u,v)=>{
@@ -170,15 +170,16 @@ async function lime(sample){
     const x=i%n,y=floor(i/n)
     const chip=lift[index(x+round(7*warpU[i]),y+round(7*warpV[i]))]
     const g=mineral[i],p=pores[i],d=chalk[i],a=scratch[i]
-    const wear=coat[i]+.221*d+.132*p+.157*g+.84*a+1.53*chip
+    const wear=coat[i]+.221*d+.132*p+.157*g+1.06*a+chip*(.95+.48*oxide[i])
     const gap=gate(wear,1.13,1.29),sand=gate(wear,1.36,1.62),lip=gate(wear,.935,1.14)*(1-gap)
     const wet=gate(oxide[i]+.15*d,-.18,1.2)
     const pit=pits[i],spot=gate(p+g*.5,1.28,1.73)
     const cloud=lime[i]*16+d*8+g*20+p*5+lap[i]*3.5-oxide[i]*5+signed()*4
-    const tone=cloud+lip*19-gap*24-sand*(32+17*p+13*warpU[i])-a*88-pit*46-spot*37
+    const limeLine=gate(oxide[i]+.49*chip+.18*d+.17*g,.64,1.06)
+    const tone=cloud+lip*16-gap*21-sand*(23+17*p+13*warpU[i])-a*104-pit*51-spot*37-16*limeLine
     const h=1.24*lime[i]+.39*lap[i]+.147*g+.06*p+.13*d-.57*gap-.53*sand+.196*lip-.59*pit-.48*a-.29*spot
     const ao=.996-.115*gap-.13*sand-.43*a-.26*pit-.17*spot
-    sample(i,177+tone-5*wet,174+tone-10*wet-7*gap,169+tone-18*wet-13*gap,h*1.26,ao,
+    sample(i,177+tone-5*wet,174+tone-10*wet-7*gap,169+tone-18*wet-13*gap-10*limeLine,h*1.26,ao,
       .839+d*.027+g*.031+gap*.067-.04*wet+.056*pit)
   }
 }
@@ -231,10 +232,10 @@ async function walnut(sample){
     const vessels=gate(p+.46*a+.43*f,.44,1.41)*(.27+dense*.42+gate(g,-.2,1.3)*.53)
     const growth=sin(phase*tau)*4.5+cos(phase*tau*.5+sin(radial))*3.4
     const raw=gate(old[i]+.46*lacquer[i]+glaze[i]*.51,.88,1.52)
-    const variation=tone[i]*13+g*12+a*6+p*5+f*36+growth-dense*14+s*92-cut*91-k*70-62*vessels+signed()*4
+    const variation=tone[i]*13+g*12+a*6+p*5+f*36+growth-dense*14+s*104-cut*107-k*78-62*vessels+signed()*4
     const h=.083*f+.036*p+.04*g+.061*a+.016*growth-.039*dense-.41*cut-.17*k-.24*vessels-.42*dent[i]+.075*lacquer[i]+.071*raw
     const ao=.991-.28*vessels-.135*k-.39*cut-.084*dense
-    const roughness=.406+.076*glaze[i]+.043*lacquer[i]+.031*g+.26*raw+.175*cut+.09*vessels+.145*s
+    const roughness=.374+.102*glaze[i]+.068*lacquer[i]+.032*g+.34*raw+.175*cut+.09*vessels+.145*s
     sample(i,148+variation+raw*10,151+variation+raw*11-k*5,152+variation+raw*19-k*6,h*1.23,ao,roughness)
   }
 }

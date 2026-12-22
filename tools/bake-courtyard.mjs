@@ -49,7 +49,7 @@ const lights=new Float32Array(lamps.flatMap(l=>[...l.pos.toArray(),l.intensity,l
 const input=dir+'/city.bin',output=dir+'/baked.bin'
 writeFileSync(input,Buffer.concat([Buffer.from(new Uint32Array([nt,nv,lamps.length]).buffer),...faces,...verts,Buffer.from(lights.buffer)]))
 console.log('Tracing',nt,nv,lamps.length,batches.size)
-execFileSync(dir+'/trace',[input,output],{stdio:'inherit'})
+execFileSync(dir+'/trace',[input,output,dir+'/windows.bin'],{stdio:'inherit'})
 const data=readFileSync(output)
 if(data.length!==nv+512*1024*3)throw Error('Truncated field')
 const colors={}

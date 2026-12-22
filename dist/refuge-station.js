@@ -266,7 +266,11 @@ export function refugeStation(k,r){
   box(5.946,2.483,-10.294,.484,.026,.166,gun,steel)
   for(let i=0;i<16;i++)for(let j=0;j<5;j++){
     if(!j&&i>3&&i<11)continue
-    box(5.731+i*.028,2.5,-10.243-j*.026,!j&&i===3?.216:.022,.014,.021,i===15&&j===2?red:j?0xbeb9ab:ash)
+    // The long cap spans key positions 3–10. Keep it centred between
+    // both modifiers. Row profiles tilt toward the watchkeeper.
+    const space=!j&&i===3, x=5.731+(space?6.5:i)*.028,z=-10.243-j*.026
+    box(x,2.502,z,space?.218:.022,.014,.021,i===15&&j===2?red:j?0xbeb9ab:ash,-.12)
+    // The worn glyphs are grouped with the medical and desk markings below.
   }
   ball(6.35,2.491,-10.277,.039,.03,.059,gun,steel)
   cable([[6.35,2.48,-10.325],[6.32,2.48,-10.414],[6.23,2.48,-10.467],[6.215,2.492,-10.61]])
@@ -286,7 +290,12 @@ export function refugeStation(k,r){
     for(let i=0;i<n;i++){
       const Y=y+(i+.5)*h/n
       box(x,Y,f+.007,w-.09,h/n-.009,.015,i%2?ash:blue,steel)
-      for(let j=0;j<7;j++)box(x-w*.325+j*.013,Y,f+.016,.006,h/n*.62,.006,jet)
+      for(let j=0;j<7;j++)plane(x-w*.325+j*.013,Y,f+.016,.006,h/n*.62,jet,steel)
+      for(let j=-3;j<=3;j++){
+        const a=j*.638
+        plane(x+w*.126+.045*Math.sin(a),Y+.045*Math.cos(a),f+.016,
+          .003,j%2?.007:.014,j===3?red:ivory,steel,0,0,-a)
+      }
       for(let j=0;j<3;j++)cyl(x+w*.269,Y+.029-j*.027,f+.017,.005,.01,white,j===i?lamp:link,6,rot)
       cyl(x+w*.126,Y,f+.028,.032,.033,tin,steel,14,rot)
       box(x+w*.126,Y+.011,f+.045,.004,.02,.003,jet)
@@ -332,10 +341,12 @@ export function refugeStation(k,r){
   // Field medical box and salvage jars, grouped at the end of the desk
   box(4.676,2.791,-10.769,.621,.642,.314,ivory,steel)
   box(4.676,2.791,-10.602,.579,.597,.029,0xece1cd,steel)
-  for(const s of [1,-1])box(4.676,2.825,-10.585,s===1?.077:.237,s===1?.237:.077,.006,red,fabric)
+  box(4.676,2.825,-10.585,.077,.237,.006,red,fabric)
+  for(const s of [1,-1])box(4.676+s*.0785,2.825,-10.585,.08,.077,.006,red,fabric)
   for(const y of [2.58,2.98])box(4.386,y,-10.581,.029,.062,.028,tin,steel)
   box(4.908,2.763,-10.555,.017,.146,.054,ash,steel)
   const info=k.canvas(512,256,c=>{
+    c.save();c.scale(.75,1)
     c.fillStyle='#c8bd9b';c.fillRect(0,0,512,256)
     c.font='bold 56px monospace';c.fillStyle='#50352a';c.fillText('FIRST AID',86,58)
     c.fillRect(35,74,442,3)
@@ -343,11 +354,35 @@ export function refugeStation(k,r){
     c.fillRect(0,136,512,120);c.fillStyle='#ebc387'
     c.font='bold 43px monospace';c.fillText('WQ 19   /   146.55',31,194)
     c.font='bold 24px monospace';c.fillText('COMMUNITY RADIO    •    FM',42,234)
+    c.restore()
+    const rows=['↑ZXCVBNM,./1230X',"ASDFGHJKL;'456+↵",'QWERTYUIOP[]789-','1234567890-=/%*+']
+    c.font='bold 12px monospace';c.textAlign='center'
+    for(let row=0;row<4;row++)for(let i=0;i<16;i++){
+      const x=384+(i%8)*16,y=row*32+(i>>3)*16
+      c.fillStyle=i===15&&row===1?'#a72d21':'#beb9ab';c.fillRect(x,y,16,16)
+      c.fillStyle='#30291c';c.fillText(rows[row][i]||'↑',x+8,y+12)
+    }
+    // Two entries in the watchkeeper's shift log.
+    c.fillStyle='#e7d9b0';c.fillRect(384,128,128,128)
+    c.fillStyle='#894636';c.font='bold 13px serif'
+    c.fillText('CHANNEL 19',448,147)
+    for(let j=0;j<6;j++){
+      c.fillStyle='#938476';c.fillRect(392,164+j*16,112,1)
+      c.fillStyle='#41352a';c.font='italic 12px serif'
+      c.fillText(['06.15   Lost signal','07.20   East span','back on line','09.42   Two seats','on the last boat','Tell Luz'][j],448,162+j*16,110)
+    }
   })
+  function decal(w,h,x,y,u,v){
+    const g=new T.PlaneGeometry(w,h),uv=g.attributes.uv
+    for(let i=0;i<4;i++)uv.setXY(i,(x+u*uv.getX(i))/512,1-(y+v*(1-uv.getY(i)))/256)
+    return g
+  }
+  for(let row=0;row<4;row++)for(let i=0;i<16;i++){
+    const cap=decal(.016,.016,385+(i%8)*16,1+row*32+(i>>3)*16,14,14)
+    k.mesh(cap,5.731+i*.028,2.5101,-10.269-row*.026,white,info,-rot-.12)
+  }
   for(const j of [0,1]){
-    const g=new T.PlaneGeometry(.316,.079)
-    const uv=g.attributes.uv
-    for(let i=0;i<4;i++)uv.setY(i,(uv.getY(i)+1-j)/2)
+    const g=decal(.316,.079,1,j*128+1,382,126)
     if(j){
       box(7.416,2.535,-10.23,.327,.13,.091,ash,steel)
       k.mesh(g,7.416,2.55,-10.183,white,info)
@@ -381,7 +416,8 @@ export function refugeStation(k,r){
     box(0,.006,0,.343,.012,.228,red,fabric)
     for(const s of [-1,1]){
       box(.084*s,.02,0,.166,.017,.216,ivory,fabric,0,0,-.049*s)
-      for(let j=0;j<(s<0?11:5);j++)box(.084*s,.029, -.084+j*.016,.068+.042*(j%2),.001,.002,ash,'plain',0,0,-.049*s)
+      if(s<0)k.mesh(decal(.153,.201,385,129,126,126),-.084,.0296,0,white,info,-rot,-.049)
+      else for(let j=0;j<5;j++)plane(.084,.0296,-.084+j*.016,.068+.042*(j%2),.002,ash,steel,-rot,.049)
     }
     rod([.122,.036,-.04],[.049,.036,.078],.005,gun,steel)
   })

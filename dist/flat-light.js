@@ -114,8 +114,8 @@ export const flatRadiance=`
   vec3 reflectedDir=reflect(-viewDirWorld,nWorld);
   float edge=pow(1.-clamp(dot(viewDirWorld,nWorld),0.,1.),4.);
   float mottled=.903+.149*stain+.047*grainNoise;
-  vec3 warm=vec3(1.21,.785,.49);
-  vec3 outside=ttFill*vec3(1.06,1.26,1.51)*(1.-ttStorm*.26)+vec3(1.2,1.58,2.)*ttFlash;
+  vec3 warm=vec3(1.31,.858,.55);
+  vec3 outside=ttFill*vec3(1.19,1.49,1.83)*(1.-ttStorm*.26)+vec3(1.2,1.58,2.)*ttFlash;
   vec3 smoothN=transpose(mat3(viewMatrix))*nonPerturbedNormal;
   // Preserve the directionality in the woven, lime and timber normals.
   bool hallSide=worldPt.z> -14.47;
@@ -161,8 +161,8 @@ export const flatRadiance=`
     float strength=min(1.,energy.x*1.6)/(1.+radius2*.21);
     #ifdef TT_GRAIN
       if(abs(worldPt.y-1.001)<.002&&smoothN.y>.98){
-        gloss*=.93+.26*stain+.17*polish;
-        highlight*=2.34;
+        gloss*=.99+.31*stain+.34*polish;
+        highlight*=3.25;
       }
     #endif
     sheen=(room*(.16+.91*edge+.82*metalnessFactor)+warm*strength*highlight*(.82+.85*metalnessFactor))*

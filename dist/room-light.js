@@ -84,11 +84,12 @@ export const interiorFinish=`
         float storefront=worldPt.x<0.?6.:(worldPt.z< -40.?56.:18.);
         float path=1.-smoothstep(.18,1.96,abs(worldPt.z+storefront+sign(worldPt.x)*1.6+.32*sin(worldPt.x)));
         float damper=ttRange<17.?billow(worldPt*vec3(1.04,.1,1.47))+.23*stain+.08*grainNoise:0.;
-        float wet=smoothstep(.63,.81,damper+.084*path+.122*(1.-smoothstep(10.,15.,abs(worldPt.x))));
+        float tracked=1.-smoothstep(10.,15.,abs(worldPt.x));
+        float wet=smoothstep(.611,.78,damper+.071*path+(.091+.14*ttWet)*tracked);
         wet*=1.-smoothstep(.67,.98,roughnessFactor);
-        polished=falloff*(.39+.81*wet+.1*path);
+        polished=falloff*(.35+1.26*wet+.14*path);
         // Glaze darkens in the joints first. Preserve dry chips on the lips.
-        diffuseColor.rgb*=(.72-.32*wet*falloff)*mix(vec3(1.),vec3(.78,.9,.99),path*.5);
+        diffuseColor.rgb*=(.705-.29*wet*falloff)*mix(vec3(1.),vec3(.78,.9,.99),path*.5);
         polished*=1.17;
         roughnessFactor=mix(roughnessFactor,.145,.83*wet*falloff);
       #endif
@@ -97,16 +98,27 @@ export const interiorFinish=`
         if(inHouse&&abs(level)<.012&&facing>.5){
           bool ground=worldPt.y<2.;
           float wear=ttRange<17.?billow(worldPt*.89)+.25*grainNoise+.23*stain:0.;
-          float patchWet=smoothstep(.61,.92,wear);
+          float edgeWater=1.-smoothstep(.13,1.67,min(8.36-abs(worldPt.x),6.16-abs(worldPt.z-25.5)));
+          float patchWet=smoothstep(.63,.827,wear+(ground?.13:.047)*edgeWater*(.4+.6*ttWet));
           float ridges=1.;
           if(ground&&ttRange<17.){
             vec2 cuts=abs(fract((worldPt.xz+vec2(.53,1.2))/vec2(2.76,3.11)+.5)-.5);
             ridges=smoothstep(.0006,.0024,min(cuts.x,cuts.y)+(grainNoise-.46)*.002);
             ridges=mix(1.,ridges,falloff);
+            // Aggregate, crushed joint edges and worn patches in the
+            // sealer share the existing concrete normal / cavity texel.
+            float joints=min(cuts.x,cuts.y);
+            float scuff=(1.-smoothstep(.0,.022,joints))*(1.-grainNoise);
+            float pores=clamp(2.7*(1.-cavities)+.37*(grainNoise-.49),0.,1.);
+            patchWet*=1.-.67*pores;
+            // The wear mask can saturate at a broken joint. Keep some
+            // diffuse reflection and fade with the rest of the sealer.
+            float patina=max(.16,1.-.61*scuff-.77*pores);
+            diffuseColor.rgb*=mix(vec3(1.),vec3(1.,.944,.88)*patina,falloff);
           }
-          diffuseColor.rgb*=mix(.32,1.,ridges)*(ground?.49:.82)*(1.-.21*patchWet*falloff);
-          polished=falloff*(ground?.93:.71)*(.48+.84*patchWet)*ridges;
-          roughnessFactor=mix(roughnessFactor,ground?.16:.28,(.58+.4*patchWet)*ridges*falloff);
+          diffuseColor.rgb*=mix(.32,1.,ridges)*(ground?.422:.78)*(1.-.21*patchWet*falloff);
+          polished=falloff*(ground?1.29:.83)*(.49+1.32*patchWet)*ridges;
+          roughnessFactor=mix(roughnessFactor,ground?.113:.228,(.615+.365*patchWet)*ridges*falloff);
         }
       #endif
     }
@@ -142,12 +154,12 @@ export const interiorSheen=`
     if(plane>=0.&&facingUp>.42){
       vec2 origin=vec2(mod(plane,2.),floor(.5*plane));
       vec3 hit=textureLod(ttGround,(origin+clamp(groundUV,.002,.998))*vec2(.5,.25),0.).rgb;
-      float contactLight=1.-.78*hit.r;
+      float contactLight=1.-.86*hit.r;
       mottled*=contactLight;
       if(plane<7.){
         poolEnergy=hit.b*hit.b*(inHouse?housePower.x:1.);
-        irradiance*=.62+.81*hit.g;
-        irradiance+=vec3(1.74,2.09,2.54)*hit.g*hit.g;
+        irradiance*=.57+.96*hit.g;
+        irradiance+=vec3(2.02,2.49,3.13)*hit.g*hit.g;
         sheen+=vec3(.084,.04,.014)*poolEnergy*spec;
       }
       sheen*=contactLight;

@@ -894,6 +894,13 @@ export function rooftop(k,b) {
         rod([x*.41,.132,-.277],[x*.41,.132,-.207],.022,zinc,'metal');
         box(x*.76,.391,.272,.049,.061,.013,0x71634f,'metal');
       }
+      // Stamped carrier ribs and polarity marks scratched through
+      // the lid enamel. Keep the centre clear of the warning plate.
+      for(const s of [-1,1]){
+        plane(s*.315,.497,-.052,.032,.006,0xe7dabe,'metal',-pi/2)
+        if(s<0)plane(s*.315,.497,-.052,.006,.032,0xe7dabe,'metal',-pi/2)
+        for(let j=0;j<3;j++)plane(s*(.141+j*.026),.204,.236,.011,.219,0x514a3e,'metal')
+      }
       box(.014,.112,.247,.167,.052,.021,black,'iron');
       for(let j=0;j<4;j++)box(-.039+j*.035,.113,.259,.024,.027,.006,
         j<=i%3?white:0x514e47,j<=i%3?k.glow(0x90e7ea,1.8):'metal');
@@ -904,8 +911,14 @@ export function rooftop(k,b) {
   }
   function barrel(x,z,tint=0x8b9d97){
     cyl(x,.471,z,.344,.934,tint,'metal',14);
-    for(let j of [.043,.331,.642,.905])cyl(x,j,z,.352,.035,0x796a53,'iron',14);
-    cyl(x+.175,.945,z,.047,.025,black,'iron',8);
+    // Roll the barrel hoops around the shell, emboss the lid and
+    // seat a sealed fill port inside a galvanized collar.
+    for(let j of [.043,.331,.642,.905])k.mesh(sleeve(.352,.035,14),x,j,z,0x796a53,'iron')
+    k.mesh(sleeve(.343,.033,14),x,.928,z,0x676054,'metal')
+    k.cyl(x+.175,.945,z,.054,.023,0x997b57,'iron',12)
+    k.cyl(x+.175,.963,z,.043,.016,black,'metal',8)
+    plane(x+.175,.972,z,.054,.012,zinc,'metal',-pi/2,0,.46)
+    if(near)works.stamp(7,x,.478,z+.35,.144,.064)
     wall(x,.471,z,.62,.93,.62);
     shadow(x,.015,z,1.14,1.14,.58);
   }
@@ -1099,7 +1112,11 @@ export function rooftop(k,b) {
       let pos=(j+.5)/count, width=.52+r()*.384,h=.64+r()*.58;
       const sag=t=>2.426-.656*t*(1-t);
       let y=sag(pos),u=x+w*pos;
-      for(let a of [-.37,.37])box(u+a*width,sag(pos+a*width/w)+.004,z,.027,.086,.024,0xd6b787,'timber');
+      for(let a of [-.37,.37]){
+        const px=u+a*width,py=sag(pos+a*width/w)+.004
+        box(px,py,z,.027,.086,.024,0xd6b787,'timber')
+        plane(px,py+.006,z+.013,.028,.011,0x514334,'metal')
+      }
       const g=new T.PlaneGeometry(width,h,8,8),p=g.attributes.position;
       const wear=new Float32Array(3*p.count);
       const tint=pick([0x7e7471,0xf5eccc,0xa56642,0x88a0ad,0x4e5157]);

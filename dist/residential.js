@@ -19,15 +19,15 @@ function printShop(k){
     function text(t,x,y,size,col,font='bold sans-serif',max=1000){
       c.fillStyle=col;c.font=font.replace(' ', ' '+size+'px ');c.fillText(t,x,y,max)
     }
-    function cell(name,x,y,w,h,bg,paint){
+    function cell(name,x,y,w,h,bg,paint,sourceW=w,sourceH=h){
       frames[name]=[x+2,y+2,w-4,h-4]
       c.save();c.translate(x,y);rect(0,0,w,h,bg)
       c.beginPath();c.rect(0,0,w,h);c.clip()
-      paint()
+      c.save();c.scale(w/sourceW,h/sourceH);paint();c.restore()
       for(let i=0;i<w*h*.025;i++)rect(n()*w,n()*h,.3+n()**3*4,n()*3,n()>.5?'#2c1d0e33':'#f9e7b82f')
       c.restore()
     }
-    cell('rooftop',0,0,320,332,'#e7d6b0',()=>{
+    cell('rooftop',0,0,224,226,'#e7d6b0',()=>{
       const blue='#374d67',red='#ae4129',green='#547445'
       for(let i=0;i<12;i++)rect(4,18+i*25,300,1,'#83969369')
       text('Our garden',27,41,34,blue,'italic serif')
@@ -47,8 +47,8 @@ function printShop(k){
       }
       c.strokeStyle='#c88416';c.beginPath();c.arc(258,76,18,0,2*PI);c.stroke()
       text('Luz  •  7',215,171,22,blue,'italic serif',85)
-    })
-    cell('october',320,0,320,332,'#e8ddbf',()=>{
+    },320,332)
+    cell('october',0,226,224,226,'#e8ddbf',()=>{
       rect(0,0,320,68,'#8b3728')
       text('OCTOBER',15,47,37,'#f7e4b7')
       text('2031',230,45,22,'#f7e4b7')
@@ -62,12 +62,100 @@ function printShop(k){
         if(day===14){c.strokeStyle='#872613';c.lineWidth=3;c.beginPath();c.ellipse(x+19,y+16,22,17,-.22,0,2*PI);c.stroke()}
       }
       text('Meet at the tanks • 6 pm',16,318,24,'#343b51','italic serif')
-    })
-    cell('shortwave',0,332,638,180,'#242321',()=>{
+    },320,332)
+    cell('shortwave',0,452,224,60,'#242321',()=>{
       for(let i=0;i<88;i++)rect(16+i*7,60,2,i%5===0?32:16,'#d6bc81')
       for(let j=0;j<9;j++)text([88,90,92,94,96,98,100,104,108][j],18+j*69,50,29,'#f4e3be')
       text('FM     |     AM     |     WEATHER      1    2    3    4    5    6    7',16,142,28,'#e8bc78','bold monospace',605)
       rect(491,12,5,154,'#f1502a')
+    },638,180)
+    // The wall print, tide chart and recipe occupy the spare space left by
+    // matching the refrigerator and radio art to their physical dimensions.
+    cell('bridge',224,0,416,316,'#e4cfa1',()=>{
+      const soot='#202929',wire='#273436',cream='#f2d59d'
+      const gradient=c.createLinearGradient(0,10,0,221)
+      gradient.addColorStop(0,'#48636b')
+      gradient.addColorStop(.61,'#cb9166')
+      gradient.addColorStop(1,'#fcc66c')
+      rect(10,10,396,296,soot)
+      rect(12,12,392,214,gradient)
+      c.fillStyle='#fdd589';c.beginPath();c.arc(293,140,47,0,2*PI);c.fill()
+      for(let i=0;i<36;i++)rect(15+n()*300,26+n()*96,8+n()*79,.5+n()*2,'#f6deb643')
+      rect(12,179,392,48,'#586766')
+      for(let i=0;i<320;i++){
+        const x=13+n()*366
+        rect(x,181+n()*43,1+n()*19,.4+n(),Math.abs(x-281)<45*n()?'#eeae60':'#354344')
+      }
+      for(let row=0;row<2;row++){
+        for(let x=12;x<395;){
+          const w=4+n()*9,h=6+n()**2*(row?30:46)
+          const col=row?'#3a3733':'#805346'
+          rect(x,181-h,w,h,col)
+          if(n()>.69)rect(x+w*.3,176-h,2,6,col)
+          for(let y=184-h;y<179;y+=4)if(n()<.48)rect(x+2,y,1.8,1.4,'#e6934a')
+          x+=w+n()*2
+        }
+      }
+      // Two towers, diagonal lattice trusses and paired suspension wires.
+      for(const [x,y,w] of [[304,92,13],[95,26,44]]){
+        for(let a of [-1,1])rect(x+w*(a-.128),y,.256*w,187-y,wire)
+        rect(x-w-.12*w,y,w*2.24,3+w*.07,wire)
+        for(let j=0;j<3;j++){
+          const a=y+4+(116-y)*j/3,b=y+4+(116-y)*(j+1)/3
+          for(let s of [-1,1])line([[x-w*s,a],[x+w*s,b]],wire,.058*w+1)
+          rect(x-w,b,w*2,w*.052+1,wire)
+        }
+        for(const a of [-1,1]){
+          rect(x+w*(a-.19),182,.38*w,7,soot)
+          rect(x+w*(a-.114),y,.019*w+1,127-y,'#a17353')
+        }
+      }
+      const deck=x=>95+x*.179
+      const cable=x=>{
+        const t=(x-95)/209
+        return t<0?26-150*t:t<1?26+66*t+223*t*(1-t):92+108*(t-1)
+      }
+      const span=[]
+      for(let x=13;x<=401;x+=4){
+        span.push([x,cable(x)])
+        line([[x,cable(x)],[x,deck(x)]],wire,.82)
+      }
+      line(span,wire,2.1)
+      line([[13,deck(13)],[401,deck(401)]],soot,7)
+      for(const [x,y] of [[52,200],[218,194]]){
+        line([[x-17,y],[x+12,y],[x+18,y-4]],soot,5)
+        rect(x-12,y-9,17,8,soot);rect(x-9,y-14,4,6,soot)
+        rect(x-9,y-8,11,2,cream)
+      }
+      rect(12,226,392,2,'#b8623a')
+      text('LOWER EAST SIDE',31,270,39,cream,'bold serif',355)
+      text('WILLIAMSBURG BRIDGE    •    NEW YORK CITY',65,293,13,'#e9ac68','bold sans-serif',290)
+    })
+    cell('tides',224,316,254,196,'#decea5',()=>{
+      const blue='#375b63',red='#a13b2e'
+      rect(6,6,242,24,blue)
+      text('EAST RIVER   /   PIER 36',16,24,17,'#f1deb5')
+      for(let j=0;j<7;j++){
+        const x=8+34*j
+        text(['MON','TUE','WED','THU','FRI','SAT','SUN'][j],x+2,46,11,blue)
+        for(let i=0;i<4;i++){
+          rect(x,54+22*i,32,20,'#c8b890')
+          const shift=296+48*j+371*i
+          const hour=Math.floor(shift/60)%24,min=String(shift%60).padStart(2,'0')
+          text(hour+':'+min,x+2,68+22*i,10,i%2?blue:red,'bold monospace',28)
+        }
+      }
+      c.beginPath();c.ellipse(58,85,18,12,.17,0,PI*2);c.lineWidth=2;c.strokeStyle=red;c.stroke()
+      text('Low tide at noon',14,164,22,blue,'italic serif')
+      text('Luz — pack the seeds!',36,185,17,red,'italic serif')
+    })
+    cell('recipe',478,316,162,196,'#e2cda0',()=>{
+      for(let j=0;j<10;j++)rect(9,21+18*j,144,1,'#776b585e')
+      text('Sopa de arroz',11,38,22,'#9d4528','italic serif',140)
+      for(const [i,line] of ['1 cup of rice','3 Roma tomatoes','4 cups of stock','1 small onion','garlic and salt'].entries()){
+        text(line,16,74+18*i,16,'#343e42','italic serif',127)
+      }
+      text('Abuela Vega',46,181,17,'#924125','italic serif')
     })
     cell('evac',640,0,384,253,'#ebddb9',()=>{
       rect(0,0,384,61,'#3e5751')
@@ -76,11 +164,30 @@ function printShop(k){
       text('Channel 4    /    6 PM',20,169,36,'#a4311c','bold sans-serif',345)
       text('Leave batteries with Rosa in 1B',20,216,25,'#2f353a','italic serif',340)
     })
-    cell('lease',640,253,384,155,'#2f403b',()=>{
+    cell('lease',640,253,202,82,'#2f403b',()=>{
       text('1A     •     VEGA',33,104,74,'#debf7a','bold serif',318)
-    })
-    cell('fuse',640,408,384,104,'#c9a035',()=>{
+    },384,155)
+    cell('fuse',640,335,202,56,'#c9a035',()=>{
       text('BACKUP POWER  /  24 V',15,68,35,'#221c13','bold sans-serif',349)
+    },384,104)
+    const names=['Rosa D.','Chen','RIVERA','Levine','Klein','Choi','L. Ramos',
+                 'Cohen','Jones','Osei','L. Wu','Patel','Ríos','Anders']
+    for(const [i,name] of names.entries()){
+      const unit=(1+Math.floor((i+1)/5))+'ABCDE'[(i+1)%5]
+      cell('mail'+i,842+i%2*91,253+37*Math.floor(i/2),91,37,i%3?'#cbb691':'#decca5',()=>{
+        rect(4,4,23,29,i%3?'#72412e':'#354341')
+        text(unit,6,24,14,'#eddfaa','bold serif',19)
+        text(name,30,24,16,'#30261f',i%3?'bold serif':'italic serif',54)
+        if(i===7||i===12)line([[33,26],[84,12]],'#7f3a22',2)
+      })
+    }
+    // The lending register was made from the reverse of an old cutting card.
+    cell('ledger',640,391,202,121,'#d8c7a4',()=>{
+      text('ORCHARD BOOK SHARE',9,20,14,'#833823','bold sans-serif',183)
+      for(let i=0;i<5;i++)rect(7,27+20*i,188,1,'#8a6658')
+      for(const [i,t] of ['1A   /   Rain Barrels','2C   /   Cell Testing','3D   /   The Last Ferry'].entries())
+        text(t,11,42+20*i,14,'#3f403b','italic serif',178)
+      line([[12,41],[141,34]],'#963f28',1.5)
     })
     for(let i=0;i<2;i++)cell('seed'+i,104*i,512,104,128,'#ddcc97',()=>{
       const col=i?'#415d39':'#a54421'
@@ -115,18 +222,36 @@ function print(k,id,x,y,z,w,h,ry=0,rz=0,rx=0){
 // Each oak strip has its own end cuts and grain origin. A continuous
 // subfloor carries the collision surface and shows through the gaps.
 export function oakFloor(k){
-  const colors=[0xc89d75,0xaa8055,0xcfaa77,0xd1a370,0xb58352,0xce9e65,0xb88a5e]
+  const colors=[0xb78c68,0x966d4e,0xc69b75,0xc09874,0xa37756,0xc0976c,0xad8365,0xb18663]
+  // Paint the cut ends and the dull, salt-darkened edge under the sash
+  // into the four existing vertices. Offset each strip independently to
+  // break the diagonal knots of a repeating run of fixed-length boards.
+  const plank=new T.PlaneGeometry(),{position:p,uv}=plank.attributes
+  const tint=new T.BufferAttribute(new Float32Array(12),3)
+  plank.setAttribute('color',tint)
+  let seed=281
+  const cut=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   const width=11.46/81
   for(let i=0;i<81;i++){
     let a=-10.71
     for(let j=0;a<-.021;j++){
-      let length=j===0?.67+(i*1.613)%2.4:2.62+.28*sin(41*i+j*11)
-      const b=Math.min(-.02,a+length)
+      const length=j===0?.43+2.47*cut():2.15+1.14*cut()
+      const b=a+length>-.27?-.02:a+length
       if(b-a>.006){
         const x=-5.73+(i+.5)*width
         const patch=i>=4&&i<9&&b> -1.13
-        const tint=patch?(i%2?0x9a7246:0xc0905a):colors[(i+5*j)%7]
-        k.plane(x,1.001,(a+b)/2,width-.0026,b-a-.003,tint,'walnut',-PI/2)
+        const stain=patch?(i%2?0x906642:0xaf8358):colors[Math.floor(cut()*colors.length)]
+        const w=width-.00115-.00065*cut(),h=b-a-.0016-.0012*cut()
+        const u=cut(),v=cut(),grain=(cut()<.5?1:-1)/(1.67+.49*cut())
+        for(let t=0;t<4;t++){
+          const X=t&1?w/2:-w/2,Z=t<2?h/2:-h/2
+          p.setXYZ(t,X,Z,0)
+          uv.setXY(t,u+Z*grain,v+X*.63)
+          const end=t<2?a:b,wet=end>-.25?.28+cut()*.3:0
+          const patina=1.07-.2*cut()-.13*Number(end< -10.5)
+          tint.setXYZ(t,patina-.91*wet,patina-.83*wet,patina-.52*wet)
+        }
+        k.mesh(plank,x,1.001,(a+b)/2,stain,'walnut',-PI/2)
         if(patch||b> -1.7&&i%3===0){
           const fastener=patch?0x373332:0x544231
           for(const s of [-1,1])k.plane(x+s*.039,1.0017,b-.032,.01,.01,fastener,'metal',-PI/2,0,i*.91)
@@ -140,19 +265,22 @@ export function oakFloor(k){
 // A cut and hung panel with gathered pleats. The hem hangs unevenly
 // and deep folds darken on both sides of the window.
 export function drape(k,x,top,z,width,height,side,color,seed){
-  const cols=24,rows=8
+  // Pleats need higher sampling across the width than along the fall.
+  const cols=31,rows=6
   const g=new T.PlaneGeometry(1,1,cols,rows),{position:p,uv}=g.attributes
   const shades=[]
   for(let i=0;i<p.count;i++){
     const u=uv.getX(i),v=uv.getY(i),t=1-v
-    const a=10*PI*u+seed+.51*sin(3.1*t+u*2.55+seed)+t*.72
+    const a=10*PI*u+seed+.51*sin(3.1*t+u*2.55+seed)+t*.72+.21*sin(13*u)
     const fold=cos(a)
     const draw=.065*sin(t*3.12)*(1-u)
-    const b=(u-.5)*width*(1+t*.107)
-    p.setXYZ(i,b+side*draw,-t*height+.019*sin(3*u+seed)*t+.023*fold*t*t,.049*fold+.02*t*sin(5*u+seed))
-    const l=(.75+.207*fold)*(v<.02||v>.98?.77:1)*(1-.23*t**6)
-    shades.push(l,l,l)
-    uv.setXY(i,1.4*u,v*3.7)
+    const b=(u-.5)*width*(1+t*.085)
+    p.setXYZ(i,b+side*draw,-t*height+.019*sin(3*u+seed)*t+.023*fold*t*t,.042*fold+.016*t*sin(5*u+seed))
+    const edge=Math.min(i%(cols+1),cols-i%(cols+1))
+    const l=(.78+.218*fold)*(v<.02||v>.98?.73:1)*(1-.31*t**6)
+    const border=edge===1||edge===3
+    shades.push(l*(border?.48:1),l*(border?.33:1),l*(border?.28:1))
+    uv.setXY(i,u*width/.53,v*height/.53)
   }
   g.setAttribute('color',new T.Float32BufferAttribute(shades,3))
   g.computeVertexNormals()
@@ -270,6 +398,15 @@ export function houseWorks(k,shade,cracks){
     print(k,'fuse',.125,2.896,.234,.23,.063)
     print(k,'evac',.55,2.661,.014,.387,.255,0,-.032)
     box(.542,2.783,.02,.083,.032,.002,0xad9159,'cloth')
+  })
+  // Replacement cards on the narrow brass slots. The existing 1A tag
+  // stays in the same place as the Vega family nameplate and brass lock.
+  at(-5.528,0,-2.86,PI/2,()=>{
+    for(let i=0;i<14;i++){
+      const x=-.644+(i+1)%5*.312,y=2.443-Math.floor((i+1)/5)*.33
+      box(x,y,.142,.119,.041,.01,0x8c7249,'metal')
+      print(k,'mail'+i,x,y,.1475,.11,.038,0,.019*sin(i*3))
+    }
   })
   // Original brass nameplate above the apartment entrance.
   at(-3.62,0,-3.058,-PI/2,()=>{
@@ -389,10 +526,44 @@ function breakfast(k){
 
 }
 
+// A WPA-era bridge print. The original double moulding hangs on two
+// picture hooks. The velvet cord meets the rail just above the mat.
+function familyPrints(k){
+  const {box,beam,plane,at}=k
+  const x=4.276,y=2.952
+  at(x,y,-6.096,0,()=>{
+    const w=1.276,h=.996
+    box(0,0,.024,w,h,.048,0x543728,'walnut')
+    plane(0,0,.049,w-.055,h-.055,0xc79e62,'metal')
+    plane(0,0,.05,w-.079,h-.079,0xe3d3af,'cloth')
+    print(k,'bridge',0,0,.051,1.102,.837)
+    for(const s of [-1,1]){
+      box(s*(w-.035)/2,0,.053,.035,h,.021,0x80533a,'walnut')
+      box(0,s*(h-.035)/2,.053,w-.07,.035,.021,0x704732,'walnut')
+      beam([s*.538,.498,.02],[s*.327,.72,.045],.006,.006,iron,'metal')
+      box(s*.327,.726,.032,.022,.065,.03,brass,'metal')
+    }
+  })
+  // The departure time on Tuesday is circled beside the packed trunk.
+  at(5.693,2.369,-8.381,-PI/2,()=>{
+    box(0,0,.019,.446,.342,.025,0x715032,'walnut')
+    print(k,'tides',0,0,.033,.411,.313,0,.016)
+    box(0,.169,.043,.139,.051,.018,0x948366,'metal')
+    box(0,.184,.045,.055,.046,.024,0x4a3a2a,'metal')
+    plane(0,.183,.058,.012,.012,brass,'metal')
+  })
+  // The family recipe hangs beside the sink, below the spare jars.
+  print(k,'recipe',-.34,2.523,-10.677,.204,.248,0,.043)
+  box(-.35,2.633,-10.674,.074,.025,.004,0xb19569,'cloth',0,0,-.085)
+}
+
 export function household(k,shade){
+  familyPrints(k)
   const {box,rod,cyl,shadow,at,plane}=k
   breakfast(k)
   at(2.322,1.466,-3.235,.122,()=>broadcast(k))
+  // The book return list rests askew on the last clothbound volume.
+  print(k,'ledger',3.17,1.5785,-3.094,.169,.104,0,.19,-PI/2)
   // A strip torn from the kitchen pad lists the neighbors on the net.
   at(2.828,1.466,-3.318,.041,()=>{
     box(0,.001,0,.314,.002,.079,ivory,'cloth')

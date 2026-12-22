@@ -17,9 +17,12 @@ const checking=process.argv.includes('--check')
 const groups=new Map(),boxes=new WeakMap(),p=new T.Vector3()
 const survey={
   part(b,mode,m,g){
-    if(mode!==1)return
+    if(mode!==1&&mode!==3)return
+    // The kit closes both ends of its cylindrical stock. Use a frustum
+    // inscribed in the polygonal sides, including tapered necks and rims.
+    const round=mode===3?{top:g.parameters.radiusTop,cos:Math.cos(Math.PI/g.parameters.radialSegments)}:null
     if(!boxes.has(b))boxes.set(b,[])
-    boxes.get(b).push({slot:b.ends.length,mt:m.clone()})
+    boxes.get(b).push({slot:b.ends.length,mt:m.clone(),round})
   },
   batch(section,b,m){
     if(b.vertices<24||b.simple||m.userData.flexibleCable)return
@@ -36,11 +39,23 @@ const key=(x,y,z)=>x*1000000+y*1000+z
 const unit=new T.Box3(new T.Vector3(-.5,-.5,-.5),new T.Vector3(.5,.5,.5))
 const lower=new T.Vector3(),higher=new T.Vector3()
 const n=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3()
-const include=(v,r)=>Math.abs(v.x)<=r.x&&Math.abs(v.y)<=r.y&&Math.abs(v.z)<=r.z
+function include(v,{r,round}){
+  if(Math.abs(v.y)>r.y)return false
+  if(!round)return Math.abs(v.x)<=r.x&&Math.abs(v.z)<=r.z
+  const radius=(1+(round.top-1)*(v.y+.5))*round.cos-round.pad
+  return radius>0&&v.x*v.x+v.z*v.z<=radius*radius
+}
 for(const [group,list] of groups){
   const grid=new Map()
   for(const obj of list)for(const box of obj.boxes){
-    const bounds=unit.clone().applyMatrix4(box.mt)
+    const bounds=unit.clone()
+    if(box.round){
+      // Use the actual vertices for the distance tier and mirror clip,
+      // never the outer box of a diagonal shaft.
+      const start=box.slot?obj.ends[box.slot-1]:0
+      bounds.makeEmpty()
+      for(let j=start;j<obj.ends[box.slot+1];j+=3)bounds.expandByPoint(p.fromArray(obj.positions,j))
+    }else bounds.applyMatrix4(box.mt)
     // The water reflection clips away the underside of foundations.
     // A solid intersecting that plane is open in the mirror, so it
     // cannot prove that a fitting on its other side is invisible.
@@ -50,6 +65,10 @@ for(const [group,list] of groups){
     const axes=new T.Vector3().setFromMatrixScale(box.mt)
     if(Math.min(...axes)<.0015)continue
     box.r=new T.Vector3(.5-.00005/axes.x,.5-.00005/axes.y,.5-.00005/axes.z)
+    if(box.round){
+      box.round.pad=.00005/Math.min(axes.x,axes.z)
+      box.extent=Math.sqrt(box.size)+.088*Math.max(span.x,span.y,span.z)
+    }
     box.inv=box.mt.clone().invert()
     box.obj=obj
     const lo=bounds.min.floor(),hi=bounds.max.floor()
@@ -68,7 +87,7 @@ for(const [group,list] of groups){
       lower.setScalar(Infinity);higher.setScalar(-Infinity)
       for(let q=base;q<limit;q+=3){p.fromArray(pos,q);lower.min(p);higher.max(p)}
       const h=higher.y-lower.y,w=higher.x-lower.x,d=higher.z-lower.z
-      const size=h*w+h*d+w*d
+      const size=h*w+h*d+w*d,extent=Math.sqrt(size)+.088*Math.max(w,h,d)
       // Only permanent supports or fittings at least as prominent as
       // their attachments may hide them. Never cross a room/section.
       for(let i=start;i<finish;i+=3){
@@ -79,8 +98,9 @@ for(const [group,list] of groups){
         if(!cell)continue
         for(const box of cell){
           if(box.obj===obj&&box.slot===j||box.size<Math.min(1.1,size*.82))continue
-          if(include(p.copy(a).applyMatrix4(box.inv),box.r)&&include(p.copy(b).applyMatrix4(box.inv),box.r)
-            &&include(p.copy(c).applyMatrix4(box.inv),box.r)){
+          if(box.round&&box.extent<extent)continue
+          if(include(p.copy(a).applyMatrix4(box.inv),box)&&include(p.copy(b).applyMatrix4(box.inv),box)
+            &&include(p.copy(c).applyMatrix4(box.inv),box)){
             remove.push(i/3)
             break
           }

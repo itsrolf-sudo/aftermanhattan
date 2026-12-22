@@ -38,6 +38,14 @@ The cyan marker indicates the object in reach. The prompt below it identifies th
 
 The interface is drawn with scaled SVG paths and CSS. The Performance preset reduces the panel effects, and the system reduced-motion preference disables transitions and freezes the opening view. The pause screen holds the last frame. There is no background blur or extra game render pass for the UI.
 
+## Rooms and storefronts in v42
+
+At East Broadway, the counter now holds wrapped orders behind glass. Look for the rebuilt equipment at Mercer Coffee and a waistcoat being fitted in the vintage store window. The pizza shop, vintage store and laundry are still window displays. Their doors and collision volumes are unchanged. Follow the marks on the power equipment up through Orchard House to the greenhouse. Look closely at the wiring, repaired bedding and provisions in the camps. Inside 127 Orchard, the tenants left a stocked pantry, artwork and a patchwork quilt.
+
+Window light is traced ahead of time through the actual openings and furniture, with one diffuse bounce. The response travels in the fourth channel of the existing district lighting texture. Weather and time of day modulate it at runtime. Local lights filter visibility across their depth samples, so a bright lamp on the other side of a wall stays occluded.
+
+See the [v42 rendering checks](tests/interiors-v42.md) for the visual audit, frame times and memory measurements.
+
 ## Rendering and memory in v41
 
 The main camera and canal reflection can skip offscreen geometry in landscape while keeping shared surfaces in the same order. Small fittings share existing lighting programs, and the loader releases temporary canvases for finished artwork earlier. The graphics settings and interaction controls are unchanged.
@@ -317,7 +325,7 @@ node tests/flats.mjs
 
 The dock meshes live in `salvage.js`, `carting.js`, `freight.js`, `market-cart.js`, `bike.js`, `street.js` and `docks.js`. The dive layer shares the new finishes through `submerged-props.js`. A course list in `turnings.js` determines which rings make the distant silhouette. The two index sets share positions, vertex shading, seam vertices and UVs. Preserve both sides of a cavity in that list. Mark moving geometry separately from the rigid coverage surfaces used by `interior-depth.js`.
 
-With Node 24 and `@napi-rs/canvas` available, use `node tools/prop-surfaces.cjs` for the four material sets and `node tools/wharf.cjs` for the label sheet. The press uses a halftone of the existing street reflection capture. Its layout comes from `dist/wharf.js`. The older numbered crate stencils occupy the lower-right corner. Run `node tools/bake-light.mjs` after changing the rigid geometry. The generated WebPs are already in the release.
+With Node 24 and `@napi-rs/canvas` available, use `node tools/prop-surfaces.cjs` for the four material sets and `node tools/wharf.cjs` for the label sheet. The press uses a halftone of the existing street reflection capture. Its layout comes from `dist/wharf.js`. The older numbered crate stencils occupy the lower-right corner. Rebuild the contact and window fields together after changing the rigid geometry, using the lighting commands below. The generated WebPs are already in the release.
 
 Run `node tests/props.mjs` to check the printed regions, texture channels, probe rays into the bins, and each distance transition. Set `PROPS=1 PAIR_DIST=/path/to/version27/dist` for the exact layout comparison in `tests/district.mjs` and the rattle, collision and placement comparison in `tests/props.mjs`. The renderer also accepts `PROPS=1` for four exterior walking routes. Leave it unset for the standard tour.
 
@@ -394,12 +402,12 @@ node tools/bake-courtyard.mjs "$work"
 g++ -O3 -std=c++17 -pthread tools/lamp-depth.cpp -o "$work/lamps"
 node tools/bake-lamps.mjs "$work"
 node tools/bake-reach.mjs
-node tools/bake-light.mjs
+node tools/bake-light.mjs "$work"
 node tests/fixtures.mjs
 node tests/courtyard.mjs
 ```
 
-The inset bake finds hidden triangles inside opaque supports in the same scene section. It excludes moving cables, alpha materials, alternate topology and the independently charted apartment. A box crossing the waterline cannot hide a triangle in this calculation because the reflection clips the bottom of the box. The check reconstructs the original primitive ranges and compares retained indices and positions. Run it before the contact and lamp bakes. Use `node tests/structure.mjs` to compare culled and complete structural depth for both cameras.
+The inset bake finds hidden triangles inside opaque boxes and the inscribed volumes of capped columns, pipes and tapers in the same scene section. It excludes moving cables, alpha materials, alternate topology and the independently charted apartment. A box crossing the waterline cannot hide a triangle in this calculation because the reflection clips the bottom of the box. The check reconstructs the original primitive ranges and compares retained indices and positions. Run it before the contact and lamp bakes. Use `node tests/structure.mjs` to compare culled and complete structural depth for both cameras.
 
 To recreate the new interior textures, run `node tools/bake-tile.cjs`, `node tools/hall-textiles.cjs`, `node tools/provisions.cjs` and `node tools/loft-art.cjs` from the repository root. After baking the lighting and any changed apartment receivers, run `ROOM_ATLAS=dist/assets/room-returns.webp W=192 Q=2 node tests/renderer.cjs`. This renders nine six-face room captures with border padding for the roughness mip levels, with the previous reflection gain set to zero. Rebuild the atlas when the furniture layout changes.
 

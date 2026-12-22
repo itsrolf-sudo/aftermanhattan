@@ -4,6 +4,49 @@ import * as T from 'three'
 // to the centre of each pane bank, sill at the supplied base height.
 const steel=0xdacfb8,coal=0x282520,rust=0x8a462f,oak=0xa0764f,half=Math.PI/2
 
+// Fold the crust into a raised arc and map the cheese to the cut face.
+// Profile rows progress inwards from the heel to a thin, drooping point.
+function lastSlice(k,print,index){
+  const n=7
+  const rows=[[.2,.001],[.202,.017],[.191,.029],[.175,.024],[.171,.013],[.164,.013],[.09,.008],[.005,.003]]
+  const base=new T.PlaneGeometry(1,1,n,rows.length-1)
+  const pos=base.attributes.position,uv=base.attributes.uv,light=[]
+  const top=new T.PlaneGeometry(1,1,n,3)
+  for(let j=0;j<rows.length;j++)for(let i=0;i<=n;i++){
+    const a=(i/n-.5)*.766,nib=Math.sin(i*4+index*8+j)
+    const [d,h]=rows[j],r=d+.002*nib
+    const x=r*Math.sin(a),z=r*Math.cos(a),y=h*(1+.11*nib)
+    const p=j*(n+1)+i
+    pos.setXYZ(p,x,y,z)
+    uv.setXY(p,x/.47,z/.47)
+    const shade=[.43,.81,1,.71,.6,.5,.42,.36][j]+.12*nib
+    light.push(shade,.94*shade,.8*shade)
+    if(j>=4){
+      const l=p-4*(n+1)
+      top.attributes.position.setXYZ(l,x,y+.0008,z)
+      top.attributes.uv.setXY(l,.5+x*7,index?1-r*5.52:r*5.52)
+    }
+  }
+  // The strips face out of the crust and up across the inside.
+  for(const sheet of [base,top]){
+    sheet.index.array.reverse()
+    sheet.computeVertexNormals()
+  }
+  base.setAttribute('color',new T.Float32BufferAttribute(light,3))
+  k.mesh(base,0,0,0,0xd98a45,'cloth')
+  print('pie',0,0,0,0,0,0,0,top)
+  for(const edge of [0,n]){
+    const side=new T.PlaneGeometry(1,1,1,4)
+    for(let j=0;j<5;j++){
+      const p=(3+j)*(n+1)+edge
+      for(let i=0;i<=1;i++)side.attributes.position.setXYZ(j*2+i,
+        pos.getX(p),i?pos.getY(p):0,pos.getZ(p))
+    }
+    if(!edge)side.index.array.reverse()
+    side.computeVertexNormals()
+    k.mesh(side,0,0,0,0xaa4f21,'cloth')
+  }
+}
 export function sliceShop(k,x,base,print){
   const {box,cyl,beam,plane}=k
   k.at(x,base+.235,-.224,0,()=>{
@@ -32,6 +75,7 @@ export function sliceShop(k,x,base,print){
       cyl(X,.049,-.034,.215,.006,0x594033,'iron',22)
       cyl(X,.053,-.034,.162,.005,0x987457,'iron',18)
     }
+    for(let i=0;i<2;i++)k.at(.029,.0555,-.034,-.53+1.01*i,()=>lastSlice(k,print,i))
     // Slice server on the last pan. Spare plates on top of the case.
     cyl(-.596,.065,.016,.117,.014,steel,'metal',3)
     beam([-.506,.069,.015],[-.314,.074,.092],.026,.019,coal,'metal')
@@ -47,8 +91,10 @@ export function sliceShop(k,x,base,print){
     }
     // Empty spice shakers, with only a little chilli powder left in one.
     for(const s of [-1,1]){
-      cyl(.725+s*.066,.36,-.069,.05,.114,s===1?0x852f1b:0xab956b,'iron',10)
-      cyl(.725+s*.066,.426,-.069,.052,.02,steel,'metal',10)
+      const u=.725+s*.066
+      cyl(u,.36,-.069,.05,.114,s===1?0x852f1b:0xab956b,'metal',10)
+      cyl(u,.426,-.069,.052,.02,steel,'metal',10)
+      for(let j=0;j<7;j++)k.plane(u+.028*Math.sin(j*2.69),.437,-.069+.026*Math.cos(j*2.69),.006,.006,coal,'metal',-half,0,j)
     }
   })
   const oven=x+.671
@@ -92,6 +138,25 @@ export function sliceShop(k,x,base,print){
   cyl(X,1.646,-1.153,.196,.08,0x94382c,'metal',15,0,0,0,.182)
 }
 
+// A striped terry towel bears against the front rim of the folding
+// basket. The free end falls forward under its own weight.
+function terry(k,x,y){
+  const path=[[-.184,.24],[-.065,.245],[-.033,.251],[-.019,.23],[-.011,.112],
+    [-.004,.061],[-.003,.05],[0,.043],[.003,.037],[.005,.021],[.005,.014]]
+  const n=13,g=new T.PlaneGeometry(1,1,n,path.length-1),p=g.attributes.position,uv=g.attributes.uv
+  const light=[]
+  for(let i=0;i<p.count;i++){
+    const j=Math.floor(i/(n+1)),u=uv.getX(i),[z,h]=path[j]
+    const thread=Math.sin(17*u+.19*j)+.3*Math.sin(33*u-.3*j)
+    const col=new T.Color([5,6,8,9].includes(j)?0xa13527:0xfbe2b0)
+    col.multiplyScalar(.84+.154*thread)
+    light.push(col.r,col.g,col.b)
+    p.setXYZ(i,(u-.5)*.227+.017*j*.17,h+.005*thread+.011*(u-.5),z+(j<3?0:.012*thread))
+    uv.setXY(i,u*.5,(h-z)*2)
+  }
+  g.setAttribute('color',new T.Float32BufferAttribute(light,3));g.computeVertexNormals()
+  k.mesh(g,x,y,0,0xffffff,'cloth')
+}
 // Turn an open steel lip around a recessed drum. LatheGeometry uses the
 // y axis, rotated forward once per unit. The motor cabinet is stepped back,
 // so the painted perforations are visible through real curved glass.
@@ -126,6 +191,12 @@ export function spinCycle(k,x,base,print){
     mesh(rim,u,y,0,i===0?0x897462:steel,'metal',half)
     mesh(pane,u,y,-.001,0xffffff,k.glazing('shop'))
     box(u+.263,y,.029,.046,.199,.052,0x444946,'metal')
+    box(u+.26,y,.058,.031,.137,.012,steel,'metal')
+    for(const s of [-1,1])k.plane(u+.263,y+.084*s,.056,.007,.007,coal,'metal')
+    for(let j=0;j<8;j++){
+      const a=j*Math.PI/4+.36
+      k.plane(u+.269*Math.sin(a),y+.269*Math.cos(a),.0264,.011,.009,coal,'metal',0,0,a)
+    }
     box(u-.271,y,.023,.047,.143,.033,0xbcb9ae,'metal')
     print('cycle',u-.086,base+.815,-.004,.614,.135)
     print('coin',u+.309,base+.81,-.004,.087,.158)
@@ -140,7 +211,10 @@ export function spinCycle(k,x,base,print){
     k.at(x+.334+.169*j,top,j===0?-.165:-.106,j===0?.293:j===2?-.1:0,()=>{
       const h=j===0?.204:.234
       box(0,h/2,0,.143,h,.102,j===2?0x567671:rust,'cloth')
-      print('soap',0,h/2,.053,.139,h-.007)
+      if(j===2){
+        print('rinse',0,h*.581,.053,.139,.149)
+        box(0,h*.139,.052,.129,.011,.004,0xeab060,'cloth')
+      }else print('soap',0,h/2,.053,.139,h-.007)
       if(j===1)box(0,.253,.003,.139,.044,.004,0xb69f7e,'cloth',.32)
     })
   }
@@ -156,6 +230,9 @@ export function spinCycle(k,x,base,print){
   for(let i=-5;i<=5;i++)box(bx+.044*i,top+.13,-.047,.012,.181,.014,steel,'metal')
   box(bx+.043,top+.204,-.188,.321,.053,.269,0xbe8867,'cloth')
   print('cloth',bx+.043,top+.204,-.052,.28,.05)
+  terry(k,bx+.021,top)
+  // A few wash tokens were left beside the basket.
+  for(let i=0;i<3;i++)cyl(x-.227+.043*i,top+.003,-.092-.041*(i%2),.018,.006,i?0x918577:0xc88a48,'metal',10)
   const lip=new T.RingGeometry(.221,.29,18)
   const port=new T.CircleGeometry(.219,18)
   for(let i=0;i<3;i++)for(let j=0;j<2;j++){
@@ -221,13 +298,17 @@ function form(k,x,base,print){
   const g=lathe(18,rows)
   const p=g.attributes.position,uv=g.attributes.uv
   const pigment=[],baseTone=new T.Color(0xf1d29c),trim=new T.Color(0x614831)
+  // Drape the unfinished waistcoat against the same dress form. The
+  // visible canvas wedge follows the lapels down to the first button.
+  const vest=new T.Color(0x466977),edging=new T.Color(0x2b3941)
   for(let i=0;i<p.count;i++){
     const X=p.getX(i),Y=p.getY(i),Z=p.getZ(i)
     const bust=Math.max(0,1-(Math.abs(X)-.083)**2*90)*Math.max(0,1-(Y-1.145)**2*78)
     const f=Z>0?.74+.19*bust:.662
     p.setZ(i,Z*f)
     uv.setXY(i,uv.getX(i)*2.2,Y*2)
-    const c=Y<.68||Y>1.4?trim:baseTone
+    const neck=Z>0&&Math.abs(X)<(Y-1.061)*.34,hem=Y<.796
+    const c=Y<.68||Y>1.4?trim:Y>1.318||neck||Y<.727?baseTone:hem?edging:vest
     const a=(.79+.115*Math.cos(Y*7))*(Math.abs(X)<.007?.75:1)
     pigment.push(c.r*a,c.g*a,c.b*a)
   }
@@ -244,22 +325,52 @@ function form(k,x,base,print){
     box(x+u,base+.936,z+.116*Math.sqrt(1-u*u/.022),.004,i%2?.019:.034,.004,coal,'plain')
   }
   box(x-.07,base+.802,z+.132,.042,.254,.006,0xdc9645,'cloth',-.09,0,-.26)
-  for(let i=0;i<3;i++)box(x,base+1.038+i*.084,z+[.113,.145,.15][i],.009,.009,.01,0x6b4530,'wood')
-  k.beam([x+.049,base+1.364,z+.049],[x+.098,base+1.236,z+.128],.003,.003,coal,'plain')
-  print('price',x+.107,base+1.178,z+.15,.084,.139,.165)
+  // Use vertices from the form for the folded edge, including the
+  // shoulder break and bust. The right ticket is pinned through the fold.
+  for(const s of [-1,1]){
+    const edge=new T.PlaneGeometry(1,1,1,5),v=edge.attributes.position
+    for(let j=0;j<6;j++){
+      const row=10-j
+      for(let l=0;l<=1;l++){
+        const col=l+(row>=9?2:row>=7?1:0),u=(s<0?18-col:col)*rows.length+row
+        v.setXYZ(j*2+(s<0?1-l:l),p.getX(u),p.getY(u),p.getZ(u)+.007+l*.001)
+      }
+    }
+    edge.computeVertexNormals()
+    mesh(edge,x,base,z,0x93a5a8,'cloth')
+  }
+  for(let i=0;i<3;i++){
+    const y=[.822,.869,1.019][i],d=[.129,.118,.112][i]
+    cyl(x,base+y,z+d,.009,.01,0xcca260,'metal',8,half)
+  }
+  k.beam([x+.076,base+1.322,z+.128],[x+.12,base+1.243,z+.165],.003,.003,coal,'plain')
+  print('price',x+.129,base+1.179,z+.166,.084,.139,.165)
 }
 
 function bundle(k,x,y,z,j,color,print){
   // The fronts are rounded folds with compressed edges at the sides.
   const g=new T.BoxGeometry(.48,.089,.367,3,2,1),p=g.attributes.position
+  const shade=[]
   for(let i=0;i<p.count;i++){
     const u=p.getX(i),v=p.getY(i),corner=Math.abs(v)>.04
     if(corner)p.setX(i,u*.956)
     p.setZ(i,p.getZ(i)*(corner?.925:1)+.006*Math.cos(u*16+j))
+    const edge=!corner?1:v<0?.45:.75
+    shade.push(edge,edge,edge)
   }
+  g.setAttribute('color',new T.Float32BufferAttribute(shade,3))
   g.computeVertexNormals()
   k.mesh(g,x,y,z,color,'cloth')
-  if(j===0)print('cloth',x,y,z+.191,.459,.086)
+  if(j===0){
+    // Tuck the selvedge and size tab around the same compressed front.
+    const tab=new T.PlaneGeometry(1,1,3,2),v=tab.attributes.position
+    for(let i=0;i<v.count;i++){
+      const n=2*(2*3+4*2)+i
+      v.setXYZ(i,p.getX(n),p.getY(n),p.getZ(n)+.002)
+    }
+    tab.computeVertexNormals()
+    print('cloth',x,y,z,0,0,0,0,tab)
+  }
 }
 
 export function vintage(k,x,base,print,garment){

@@ -1053,6 +1053,12 @@ function handbills(k){
       line(g,card[6],304,287,122,15,paper);
       line(g,'NO  CASH  ON  PREMISES',304,318,130,12,black);
       line(g,'PROTECTED  BY  METRO  SECURITY',304,335,127,7,black);
+      // The inspector's stamp hits a slightly different place on each form.
+      g.save();g.translate(332,227);g.rotate((id%4-2)*.113);
+      g.strokeStyle='#854732bd';g.lineWidth=1.3;g.beginPath();g.arc(0,-2,28,0,2*PI);g.stroke();
+      g.beginPath();g.arc(0,-2,24,0,2*PI);g.stroke();
+      line(g,'LES  '+(413+id),0,0,39,8,'#8e422e');
+      g.restore();
       for(let x=232;x<375;x+=17){
         g.fillStyle=x%2?'#b6844d':'#cbbe9a';g.fillRect(x,354,14,21);
         g.fillStyle=black;g.fillRect(x,358,14,3);
@@ -1196,13 +1202,15 @@ function display(k,x,w,id,hero){
   const first=x-(n-1)*.5*step;
   // The same print shop supplied the window and product labels. Crop
   // actual trading names directly from the existing paper texture.
-  const brand=(X,Y,Z,width,height,stamp)=>{
-    const g=new T.PlaneGeometry(width,height),uv=g.attributes.uv;
-    for(let i=0;i<4;i++){
+  const brand=(X,Y,Z,width,height,stamp,wrap=0)=>{
+    const g=new T.PlaneGeometry(width,height,wrap?2:1),{uv,position}=g.attributes;
+    for(let i=0;i<uv.count;i++){
+      if(wrap)position.setZ(i,-Math.abs(position.getX(i))*wrap);
       const a=uv.getX(i),b=1-uv.getY(i);
       uv.setXY(i,((id%4)*384+(stamp?228+a*152:11+a*204))/2048,
         1-((id>>2)*384+(stamp?3+b*153:13+b*74))/2048);
     }
+    if(wrap)g.computeVertexNormals();
     mesh(g,X,Y,Z,0xefe2cc,handbills(k));
   };
   const sign=(X,Y,Z,width,height)=>transfer(k,id,0,X,Y,Z,width,height);
