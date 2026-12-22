@@ -38,6 +38,12 @@ The cyan marker indicates the object in reach. The prompt below it identifies th
 
 The interface is drawn with scaled SVG paths and CSS. The Performance preset reduces the panel effects, and the system reduced-motion preference disables transitions and freezes the opening view. The pause screen holds the last frame. There is no background blur or extra game render pass for the UI.
 
+## Rendering the food route in v45
+
+The shop, shelter and street views reuse depth work for rigid surfaces. Curved fittings are checked against the main camera and canal reflection independently of the sun. The v44 models, recipes, textures, materials, distance thresholds and presets are unchanged. See the [v45 performance report](tests/performance-v45.md) for the comparison to v43 and v44.
+
+Build a separate local test with `node tools/offline.cjs After-Manhattan-Device-Test.html --device`. Open the file in a hardware-accelerated browser, select **Run test**, and keep the window and orientation fixed. The test follows the six food stops four times per stop. It uses Balanced on devices with a fine primary pointer and Performance on coarse pointers, at the game's normal pixel limits. It reports browser frame intervals, including display refresh limits. Audio, menus and user input are outside this test. The ordinary build does not include it.
+
 ## Food and supplies in v44
 
 Look through the Orchard Pizza window for the pepperoni pie and two slices, or compare the breakfast trays at Mercer Coffee with the orders in both deli cases. Visit the rooftop kitchen and Orchard House for the same ingredients in different stages of preparation. Use the filter tap and drink to see the water follow the enamel cup as it tips. Existing controls, doors and routes are unchanged.

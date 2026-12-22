@@ -452,3 +452,56 @@ console.log('Stock reflects from the dock and stays behind the foundation under 
   assert(checked>50000&&saved>100000)
   console.log('Wide view checked',checked,'projected vertices and skipped',saved,'indices.')
 }
+
+// Cooked food, can shoulders and handles have many different slopes in
+// one small cell. Verify actual surviving triangle IDs, including a move
+// just short of the cache limit. A double-sided control is never culled
+// on winding. Rebuild a complete shadow stream on every turn.
+{
+  const g=new T.SphereGeometry(.58,48,27).toNonIndexed().translate(0,2.12,0)
+  const pos=g.attributes.position
+  const count=pos.count
+  const m=new T.MeshStandardMaterial()
+  const mesh=new T.Mesh(g,m)
+  mesh.castShadow=true
+  new T.Group().add(mesh)
+  const cam=new T.PerspectiveCamera(76,1,.055,650)
+  const a=new T.Vector3(),b=a.clone(),c=a.clone(),v=a.clone(),eye=a.clone()
+  for(const side of [T.FrontSide,T.DoubleSide]){
+    m.side=side
+    g.setIndex(Array.from({length:count},(_,i)=>i))
+    const batch=partition(mesh,{ends:[count,count*3]})
+    const choose=visibility({walls:[],partitions:[batch]},cam)
+    let checked=0,omitted=0
+    for(let i=0;i<72;i++){
+      cam.aspect=i%2?16/9:9/16
+      cam.updateProjectionMatrix()
+      cam.position.set(Math.sin(i*.38)*6,2.75+2.24*Math.cos(i*.65),Math.cos(i*.38)*6)
+      cam.lookAt(0,2.12,0);cam.updateMatrixWorld()
+      choose(true,1)
+      mesh.onBeforeShadow()
+      assert.equal(new Set(g.index.array.subarray(0,g.drawRange.count)).size,count)
+      for(const mirror of [false,true]){
+        mesh.onBeforeRender(null,null,mirror?reflected:cam)
+        const {start,count:n}=g.drawRange
+        const ids=new Set(g.index.array.subarray(start,start+n))
+        eye.copy(cam.position)
+        eye.x+=.144
+        if(mirror)eye.y=-eye.y
+        for(let j=0;j<count;j+=3){
+          a.fromBufferAttribute(pos,j)
+          b.fromBufferAttribute(pos,j+1).sub(a)
+          c.fromBufferAttribute(pos,j+2).sub(a)
+          if(side===T.DoubleSide||b.cross(c).dot(v.subVectors(eye,a))>0){
+            assert(ids.has(j),'Missing curved surface '+j+' at pose '+i)
+            checked++
+          }
+        }
+        omitted+=count-n
+      }
+    }
+    if(side===T.FrontSide)assert(omitted>count*14)
+    else assert.equal(omitted,0)
+    console.log('Curved surfaces',side,checked,'checked',omitted/3,'back faces omitted.')
+  }
+}

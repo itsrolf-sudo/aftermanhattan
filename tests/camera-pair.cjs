@@ -11,6 +11,12 @@ if(!env.PAIR_DIST)throw Error('Set PAIR_DIST to the previous dist directory.');
 const folder=fs.mkdtempSync(path.join(os.tmpdir(),'after-pair-'));
 const file=i=>path.join(folder,i+'.json');
 const dirs=[env.PAIR_DIST,env.DIST||path.join(__dirname,'../dist')];
+// Optional pre-regression reference. Keep the original comparison and
+// validation between before and after, since the earlier art is different.
+// Every build occupies every position equally over six consecutive frames.
+if(env.REFERENCE_DIST)dirs.push(env.REFERENCE_DIST);
+const orders=dirs.length===2?[[0,1],[1,0]]:
+  [[0,1,2],[2,1,0],[1,2,0],[0,2,1],[2,0,1],[1,0,2]];
 // A current hand comparison uses the same loading policy as each game.
 // Keep older checkouts comparable by using the compatibility path on
 // both sides if either predates the queue. GAME_QUEUE=0 overrides this.
@@ -34,18 +40,17 @@ function next(child){
   });
 }
 async function compare(){
-  let first=0;
+  let frame=0;
   const waiting=await Promise.all(runs.map(next));
-  while(waiting[0]&&waiting[1]){
-    for(const index of [first,1-first]){
+  while(waiting.every(Boolean)){
+    for(const index of orders[frame++%orders.length]){
       const pending=next(runs[index]);
       runs[index].send('draw');
       waiting[index]=await pending;
     }
-    first=1-first;
   }
-  assert.deepEqual(waiting,[false,false]);
-  const [before,after]=runs.map((_,i)=>{
+  assert.deepEqual(waiting,runs.map(()=>false));
+  const [before,after,reference]=runs.map((_,i)=>{
     const result=JSON.parse(fs.readFileSync(file(i),'utf8'));
     delete result.root;
     return result;
@@ -66,9 +71,14 @@ async function compare(){
     }
   }
   const both={before,after};
+  if(reference){
+    assert.deepEqual(reference.settings,after.settings);
+    assert.deepEqual(reference.weather,after.weather);
+    both.reference=reference;
+  }
   fs.writeFileSync(env.OUT||'paired.json',JSON.stringify(both,null,2)+'\n');
-  fs.unlinkSync(file(0));fs.unlinkSync(file(1));fs.rmdirSync(folder);
-  console.table([before.overall,after.overall]);
+  runs.forEach((_,i)=>fs.unlinkSync(file(i)));fs.rmdirSync(folder);
+  console.table(Object.fromEntries(Object.entries(both).map(([name,r])=>[name,r.overall])));
 }
 compare().catch(e=>{
   console.error(e);

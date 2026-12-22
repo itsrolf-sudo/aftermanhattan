@@ -1406,6 +1406,9 @@ export function water(k,renderer,camera,sunDir) {
     const mtx=camera.matrixWorld.elements,inv=camera.projectionMatrixInverse.elements;
     const sealed=k.flatSealed||inside&&Math.sign(cameraPosition.x)*forward.x>
       Math.abs(mtx[0]*inv[0])+Math.abs(mtx[4]*inv[5])+.01;
+    // Rain is on the exterior-only layer. Its velocity history continues
+    // updating, so looking back out of a shop never resets the drops.
+    if(sealed&&k.rainMesh)k.rainMesh.visible=false;
     copied=false;
     underside.visible=cameraPosition.y<.065&&forward.y+Math.abs(mtx[1]*inv[0])+Math.abs(mtx[5]*inv[5])>-.018;
     if(underside.visible)selectWater(camera);

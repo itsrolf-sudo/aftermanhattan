@@ -178,6 +178,7 @@ export function rain(k,camera){
     u.shutterPixel.value=2/Math.max(viewport.w,1)
   }
   k.scene.add(mesh)
+  k.rainMesh=mesh
   const old=new T.Vector3(),motion=new T.Vector3()
   let last=-1
   return function update(t,dt,q){

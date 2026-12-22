@@ -36,7 +36,7 @@ const cam=new T.PerspectiveCamera(79,.5625,.055,650)
 const select=visibility(k,cam)
 const dep=interiorDepth(k,cam)
 const batches=k.partitions
-console.log('batches, groups, probes',batches.length,batches.reduce((n,b)=>n+b.groups.length,0),batches.reduce((n,b)=>n+b.table.length/9,0))
+console.log('batches, groups, probes',batches.length,batches.reduce((n,b)=>n+b.groups.length,0),batches.reduce((n,b)=>n+b.passes.length,0))
 const locations=[
   ['dock',-4.8,2.7,4,.183,-.016],['roof',-8.395,19.38,10.64,-.297,-.17],
   ['shop',-13.045,2.7,-5.48,1.88,-.176],['cafe',11.973,2.7,-57.483,-1.858,-.148],

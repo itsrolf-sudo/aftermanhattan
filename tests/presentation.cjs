@@ -109,7 +109,7 @@ async function step(ms=16.67){
   }
   await new Promise(resolve=>setImmediate(resolve))
   assert.equal(gl.getError(),gl.NO_ERROR)
-  assert.equal($('load').classList.contains('failed'),false,$('diagnosis')?.textContent)
+  if($('load'))assert.equal($('load').classList.contains('failed'),false,$('diagnosis')?.textContent)
 }
 let probes=0,changes=0
 const pixels=new Uint8Array(width*height*4)
@@ -133,6 +133,20 @@ function resize(x,y){
 }
 async function main(){
   vm.runInContext(script,dom.getInternalVMContext())
+  if($('stage')&&$('summary')&&$('start')){
+    await new Promise(resolve=>setImmediate(resolve))
+    $('start').click()
+    for(let i=0;i<1500&&$('start').disabled;i++){
+      if(!pending.size)await new Promise(resolve=>setTimeout(resolve,35))
+      await step()
+    }
+    assert.equal($('summary').hidden,false,$('text').textContent)
+    assert.equal(d.querySelectorAll('tbody tr').length,7)
+    assert.match($('text').textContent,/432 measured frames/)
+    assert.equal(uploaded,loaded)
+    console.log('Device test completed six locations with',uploaded,'texture uploads.')
+    return
+  }
   for(let i=0;i<600&&!$('load').classList.contains('ready');i++){
     if(!pending.size)await new Promise(resolve=>setTimeout(resolve,35))
     await step()

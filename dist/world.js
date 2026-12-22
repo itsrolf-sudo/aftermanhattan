@@ -106,9 +106,9 @@ export function* worldSteps(renderer,w,h,q=1,canPresent,loader){
     showLitter(t,wind,eye,q)
     light.prepare(t,feet,indoor,intro,hold?0:blur,hold?0:dt)
     const capture=k.stationFeed?.(renderer,camera,select,t,q)
-    select(renderer.shadowMap.needsUpdate,q,changed||!!capture)
+    const reselected=select(renderer.shadowMap.needsUpdate,q,changed||!!capture)
     river.update(t,dt,wind,feet)
-    coverage.update()
+    coverage.update(reselected)
     try{return light.render(canPresent)}
     finally{coverage.depth.visible=false}
   }

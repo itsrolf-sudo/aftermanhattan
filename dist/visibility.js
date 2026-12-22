@@ -53,20 +53,67 @@ class Cell {
     return views
   }
 }
+// Sloping, rigid faces such as the curved shoulders of a can used to
+// bypass the axial tests. Within the original non-axial run distinguish
+// the sign of each coefficient and its dominant axis. The test uses the
+// whole run's box and the maximum possible dot product in that sector.
+// No per-vertex work while moving, no change to the caster set.
+// The high six bits of the flag carry the sector. This stays within
+// the 24 exact integer bits of Float32 and preserves the nine-word row.
 const stride=9
-function refine(c,points,table,starts,indices){
+function sectorOf(p,a,b,c){
+  const u=p[b]-p[a],v=p[b+1]-p[a+1],w=p[b+2]-p[a+2]
+  const r=p[c]-p[a],s=p[c+1]-p[a+1],t=p[c+2]-p[a+2]
+  const x=v*t-w*s,y=w*r-u*t,z=u*s-v*r
+  const ax=Math.abs(x),ay=Math.abs(y),az=Math.abs(z)
+  const axis=ay>=ax&&ay>=az?1:az>ax?2:0
+  // Each nondominant coefficient has magnitude in [0,1]. For
+  // corner-facing normals both are at least half the dominant one.
+  const corner=Math.min(ax,ay,az)*2>=Math.max(ax,ay,az)
+  return 1+axis*8+(x<0?1:0)+(y<0?2:0)+(z<0?4:0)+(corner?24:0)
+}
+function frontSector(c,e,y,code){
+  const bits=code-1
+  const x=(bits&1?c.x1-e.x:e.x-c.x0)+.31
+  const v=(bits&2?c.y1-y:y-c.y0)+.33
+  const z=(bits&4?c.z1-e.z:e.z-c.z0)+.31
+  const corner=bits>=24,axis=(corner?bits-24:bits)>>3
+  const floor=corner?.5:0
+  return (axis===0?x:Math.max(floor*x,x))+
+         (axis===1?v:Math.max(floor*v,v))+
+         (axis===2?z:Math.max(floor*z,z))>=0
+}
+const sectors=Array.from({length:49},()=>[])
+function refine(c,points,table,starts,indices,rigid){
   c.offset=table.length
   for(let j=c.first;j<c.last;j+=2){
     const limit=starts[j+2]
-    for(let first=starts[j];first<limit;first+=48){
-      const end=Math.min(first+48,limit)
+    let first=starts[j]
+    // Only split dense non-axial runs. The split is stable within a
+    // sector. Never sort flexible material, transparent or two-sided faces.
+    const split=rigid&&starts[j+1]===1&&limit-first>=96
+    if(split){
+      for(let i=first;i<limit;i+=3){
+        const a=indices[i],b=indices[i+1],d=indices[i+2]
+        sectors[sectorOf(points,3*a,3*b,3*d)].push(a,b,d)
+      }
+    }
+    let code=0,next=split?first:limit
+    while(first<limit){
+      while(first===next){
+        const bin=sectors[++code]
+        indices.set(bin,first)
+        next+=bin.length;bin.length=0
+      }
+      const end=Math.min(first+48,next)
       let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity
       for(let t=first;t<end;t++){
         const a=indices[t]*3,x=points[a],y=points[a+1],z=points[a+2]
         x0=Math.min(x,x0);y0=Math.min(y,y0);z0=Math.min(z,z0)
         x1=Math.max(x,x1);y1=Math.max(y,y1);z1=Math.max(z,z1)
       }
-      table.push(x0,y0,z0,x1,y1,z1,starts[j+1],first,end)
+      table.push(x0,y0,z0,x1,y1,z1,starts[j+1]|(code<<SHIFT),first,end)
+      first=end
     }
   }
   c.end=table.length
@@ -139,6 +186,12 @@ export function partition(mesh,b){
   let cursor=0
   const groups=Array.from(cells.values()),table=[],starts=[0]
   const bins=Array.from({length:SHIFT},()=>[]),twoSided=mesh.material.side!==T.FrontSide
+  // Keep facade and street ranges in their original order, including
+  // overlapping weathering and equal-depth detail in distant views.
+  const section=mesh.parent.name
+  const sortSlopes=!twoSided&&!mesh.material.transparent&&!mesh.material.defines?.TT_POLY&&
+    mesh.material.onBeforeCompile===T.Material.prototype.onBeforeCompile&&
+    !section.startsWith('Tenements ')&&section!=='Walks'&&section!=='Manhattan'
   for(const c of groups){
     const initial=cursor
     c.first=starts.length-1
@@ -161,8 +214,9 @@ export function partition(mesh,b){
     }
     c.spans=null;c.last=starts.length-1;c.mask=mask
     if(!c.simple&&mesh.material.isMeshStandardMaterial&&!mesh.material.alphaTest&&
-       !mesh.material.userData.flexibleCable&&c.x1-c.x0+c.y1-c.y0+c.z1-c.z0>1.05&&
-       cursor-initial>=96)refine(c,points,table,starts,sorted)
+       !mesh.material.userData.flexibleCable&&cursor-initial>=96&&
+       (c.x1-c.x0+c.y1-c.y0+c.z1-c.z0>1.05||sortSlopes&&cursor-initial>=360))
+      refine(c,points,table,starts,sorted,sortSlopes)
     if(c.simple){
       c.simple=new index.constructor(c.simple)
       c.coarse=false
@@ -470,6 +524,33 @@ function intersects(planes,x0,x1,y0,y1,z0,z1){
   return true
 }
 
+// A fine run inside an accepted cell need only test the planes which
+// still cross the cell. In particular a rotation high on a rooftop can
+// otherwise repeat six tests for every single fitting on a railing.
+function crossingPlanes(volume,c){
+  if(volume.open||volume.subsea)return 63
+  const planes=volume.planes
+  let bits=0
+  for(let i=0;i<6;i++){
+    const p=planes[i],n=p.normal
+    if(n.x*(n.x>0?c.x0:c.x1)+n.y*(n.y>0?c.y0:c.y1)+n.z*(n.z>0?c.z0:c.z1)+p.constant<0)bits|=1<<i
+  }
+  return bits
+}
+function inRun(volume,c,mask,reflected){
+  if(reflected&&c.y1<-.04)return false
+  if(!mask)return true
+  if(mask===63)return inView(volume,c,reflected)
+  const planes=volume.planes
+  while(mask){
+    const i=31-Math.clz32(mask)
+    const p=planes[i],n=p.normal
+    if(n.x*(n.x>0?c.x1:c.x0)+n.y*(n.y>0?c.y1:c.y0)+n.z*(n.z>0?c.z1:c.z0)+p.constant < -(travel+.059))return false
+    mask^=1<<i
+  }
+  return true
+}
+
 // A reused visibility list must include a turn in any direction, even at
 // the furthest corner of an ultrawide or portrait camera. Grow each half
 // angle by the 3D rotation budget projected onto that axis. Perspective
@@ -569,33 +650,32 @@ export function visibility(k,camera){
   const clip={x0:0,y0:0,z0:0,x1:0,y1:0,z1:0,mask:0}
   // A lamp can reach an open window while almost all the lit stock in
   // the same cell is behind a pier. Repeat the solid occlusion tests on
-  // 16-triangle runs in portrait. Preserve the full caster interval.
+  // 16-triangle runs in both layouts. Preserve the full caster interval.
   function refineView(c,state,batch,eye,room,s,z){
     const {table,passes}=batch
+    const long=c.end-c.offset>=stride*5
+    const mainPlanes=long&&(state&MASK)?crossingPlanes(frustum,c):63
+    const mirrorPlanes=long&&(state&(MASK<<SHIFT))?crossingPlanes(mirror,c):63
     let changed=false
     for(let i=c.offset;i<c.end;i+=stride){
-      const flag=table[i+6]
+      const packed=table[i+6],flag=packed&MASK
       const a=state&flag,b=state&(flag<<SHIFT)
       let bits=0
       if(a||b){
         clip.mask=flag
         clip.x0=table[i];clip.y0=table[i+1];clip.z0=table[i+2]
         clip.x1=table[i+3];clip.y1=table[i+4];clip.z1=table[i+5]
-        if(batch.narrow){
-          if(a&&inView(frustum,clip,false)&&faces(clip,eye,eye.y)&&
-             !(room&&outsideOpening(clip,eye,s,z,false))&&!covered(clip,eye,blocks,eye.y)&&
-             !(batch.house&&behindDeck(clip,eye,eye.y,decks)))bits=1
-          if(b&&inView(mirror,clip,true)&&faces(clip,eye,-eye.y)&&
-             !(room&&outsideOpening(clip,eye,s,z,true))&&!covered(clip,eye,blocks,-eye.y)&&
-             !(batch.house&&behindDeck(clip,eye,-eye.y,decks)))bits|=2
-        }else{
-          // In wide views avoid moving a shared run between pass lists.
-          // Keep the original ordering of equal-depth surfaces and skip
-          // testing the second view if the first one needs the geometry.
-          if(a&&faces(clip,eye,eye.y)&&intersects(frustum.planes,clip.x0,clip.x1,clip.y0,clip.y1,clip.z0,clip.z1)||
-             b&&faces(clip,eye,-eye.y)&&intersects(mirror.planes,clip.x0,clip.x1,clip.y0,clip.y1,clip.z0,clip.z1))
-            bits=(a?1:0)|(b?2:0)
-        }
+        const sector=packed>>SHIFT
+        if(a&&(!sector||frontSector(clip,eye,eye.y,sector))&&faces(clip,eye,eye.y)&&inRun(frustum,clip,mainPlanes,false)&&
+           !(room&&outsideOpening(clip,eye,s,z,false))&&!covered(clip,eye,blocks,eye.y)&&
+           !(batch.house&&behindDeck(clip,eye,eye.y,decks)))bits=1
+        if(b&&(!bits||batch.narrow)&&(!sector||frontSector(clip,eye,-eye.y,sector))&&
+           faces(clip,eye,-eye.y)&&inRun(mirror,clip,mirrorPlanes,true)&&
+           !(room&&outsideOpening(clip,eye,s,z,true))&&!covered(clip,eye,blocks,-eye.y)&&
+           !(batch.house&&behindDeck(clip,eye,-eye.y,decks)))bits|=2
+        // A shared range in a wide view stays in the same pass list
+        // whenever either camera sees it. This keeps tie order intact.
+        if(bits&&!batch.narrow)bits=(a?1:0)|(b?2:0)
       }
       const slot=i/stride
       if(passes[slot]!==bits){passes[slot]=bits;changed=true}
@@ -604,7 +684,7 @@ export function visibility(k,camera){
   }
   return function select(shadows,q,changedRooms=false){
     const eye=camera.position
-    if(!changedRooms&&!shadows&&!hadShadows&&detail===q&&height===k.viewportHeight&&aspect===camera.aspect&&Math.abs(angle-camera.fov)<zoom&&prev.distanceToSquared(eye)<travel*travel&&Math.abs(camera.quaternion.dot(rotation))>turnCos)return
+    if(!changedRooms&&!shadows&&!hadShadows&&detail===q&&height===k.viewportHeight&&aspect===camera.aspect&&Math.abs(angle-camera.fov)<zoom&&prev.distanceToSquared(eye)<travel*travel&&Math.abs(camera.quaternion.dot(rotation))>turnCos)return false
     height=k.viewportHeight
     const refresh=shadows||hadShadows
     prev.copy(eye);rotation.copy(camera.quaternion);aspect=camera.aspect;angle=camera.fov;detail=q;hadShadows=shadows
@@ -621,6 +701,9 @@ export function visibility(k,camera){
     frustum.open=null
     const sealed=k.flatSealed=!!(apartment&&windowsInView(eye,frustum,k.flatWalls,open))
     if(apartment){frustum.open=open;frustum.eye=eye}
+    // The mirror contributes to the *ordering* of the colour ranges,
+    // even in a shop where water is wholly out of view. Keep its mask
+    // stable across the door so equal-depth product decals never swap.
     const reflect=eye.y>-.44&&!sealed
     if(reflect){
       viewVolume(mirror,projection,camera,mirrorInset[q])
@@ -724,7 +807,7 @@ export function visibility(k,camera){
           const coarse=d>lod*lod
           if(c.coarse!==coarse){c.coarse=coarse;changed=true}
         }
-        if(c.end&&state&&refineView(c,state,batch,eye,room,s,z))changed=true
+        if(c.end&&(state&~SHADOW)&&refineView(c,state,batch,eye,room,s,z))changed=true
         // The last, shadow-only interval is never part of a colour draw.
         // Keep it resident after the shadow pass until the visible ranges
         // actually change. Avoid a second full index upload on the next frame.
@@ -742,6 +825,12 @@ export function visibility(k,camera){
         const a=c.state&MASK,b=(c.state>>SHIFT)&MASK
         if(c.coarse){
           if(a||b||(c.state&SHADOW))append(a?(b?1:0):b?2:3,c.simple,0,c.simple.length)
+          continue
+        }
+        // A shadow-only cell is a single contiguous interval regardless
+        // of face orientation. Leave its fine visibility cache untouched.
+        if(!a&&!b){
+          if(c.state&SHADOW)append(3,elements,starts[c.first],starts[c.last])
           continue
         }
         if(c.end){
@@ -790,6 +879,7 @@ export function visibility(k,camera){
         index.addUpdateRange(0,count);index.needsUpdate=true
       }
     }
+    return true
   }
 }
 

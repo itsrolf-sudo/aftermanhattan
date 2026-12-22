@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>After Manhattan · Device test</title>
+<link rel="stylesheet" href="interface.css">
+<style>
+  body{margin:0;display:grid;place-items:center;background:#081013;color:#e6eeee;font:15px system-ui,sans-serif;overflow:auto;min-height:100dvh}
+  #view{display:block;width:100%;height:100%;position:fixed;inset:0}
+  main{position:relative;width:min(520px,89vw);padding:28px 0;line-height:1.55}
+  h1{font:normal clamp(26px,6vw,42px) Georgia,serif;margin:8px 0 24px;letter-spacing:.01em}
+  small,#stage{font:12px ui-monospace,monospace;text-transform:uppercase;color:#95e4e5;letter-spacing:.13em}
+  #stage{position:fixed;left:4vw;bottom:6vh;padding:10px 15px;background:#071416db}
+  p{color:#bdc9c8}button{font:inherit;font-weight:650;cursor:pointer;border:0;background:#98e5df;color:#061213;padding:13px 24px}
+  table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid #345054;padding:6px 0}td:first-child,th:first-child{text-align:left}
+  [hidden],#view[hidden]{display:none}
+</style>
+<canvas hidden id="view"></canvas>
+<div id="stage" hidden role="status"></div>
+<main>
+  <small>After Manhattan &nbsp; / &nbsp; Device test</small>
+  <h1 id="heading">Lower East Side</h1>
+  <p id="text">Measure frame pacing along the six-stop food route on this device. Keep this tab in the foreground and hold your device in one orientation. The test moves the camera automatically. It includes no audio and saves no personal data.</p>
+  <table id="summary" hidden><thead><tr><th>Stop</th><th>FPS</th><th>P95 ms</th><th>Peak ms</th></tr></thead><tbody></tbody></table>
+  <p id="detail"></p>
+  <button id="start">Run test</button>
+</main>
+<script type="module" src="boot.js"></script>
+</html>
