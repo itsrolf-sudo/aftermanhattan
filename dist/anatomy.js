@@ -274,7 +274,8 @@ export function anatomy(){
   const g=new T.BufferGeometry()
   const attr=(key,a,n)=>g.setAttribute(key,new T.Float32BufferAttribute(a,n))
   attr('tailor',fit,3);attr('position',pos,3);attr('uv',uv,2);attr('color',pigment,3);attr('skinZone',zone,3)
-  g.setAttribute('skinIndex',new T.Uint16BufferAttribute(joint,4));attr('skinWeight',weight,4)
+  // All 23 joints fit in unnormalized bytes. Keep the weights at full precision.
+  g.setAttribute('skinIndex',new T.Uint8BufferAttribute(joint,4));attr('skinWeight',weight,4)
   // Switching outerwear truncates the index list before the nail
   // plates. It never rebuilds a buffer or changes material programs.
   g.gloveCount=indices.length
@@ -336,6 +337,29 @@ export function bindHand(geometry,material){
     if(mode==='spoon')return out.set(0,.086,-.022)
     return out.set(0,.085,-radius-.014)
   }
+  // This detached palette has a fixed identity wrist. Its immediate
+  // children already have their final transforms after local composition.
+  function palmJoint(bone){
+    bone.updateMatrix()
+    bone.matrixWorld.copy(bone.matrix)
+    bone.matrixWorldNeedsUpdate=false
+  }
+  // Middle, distal and helper joints of digits 0–3 only flex around
+  // local X and advance along local Y. Carry the parent X column and
+  // affine row unchanged. Keep the regular matrices for CPU grip tests.
+  function hinge(bone){
+    const local=bone.matrix.elements,world=bone.matrixWorld.elements,parent=bone.parent.matrixWorld.elements
+    const {x,w}=bone.quaternion,c=1-x*(x+x),s=w*(x+x),distance=bone.position.y
+    local[5]=local[10]=c
+    local[6]=s;local[9]=-s
+    for(let i=0;i<3;i++){
+      const y=parent[4+i],z=parent[8+i]
+      world[i]=parent[i]
+      world[4+i]=y*c+z*s
+      world[8+i]=z*c-y*s
+      world[12+i]=y*distance+parent[12+i]
+    }
+  }
   let lockedRadius=0,lockedMode
   function pose(mode,pressure,radius,breath,elbowDir,load=0){
     const press=mode==='point',flat=mode==='brace',swim=mode==='swim',phone=mode==='phone'
@@ -343,14 +367,12 @@ export function bindHand(geometry,material){
     const force=clamp(pressure,0,1)
     arm.quaternion.setFromUnitVectors(axis,elbowDir)
     carpal.quaternion.identity().slerp(arm.quaternion,.5)
+    palmJoint(arm);palmJoint(carpal)
     const bar=rung||mode==='grasp'||drink
     const hold=bar||spoon
     // A planted grip has no finger sway. Only the forearm bone changes
     // as the elbow takes the load. Re-solve on release or a new radius.
-    if(hold&&force===1&&radius===lockedRadius&&mode===lockedMode){
-      arm.updateMatrixWorld(true);carpal.updateMatrixWorld(true)
-      return
-    }
+    if(hold&&force===1&&radius===lockedRadius&&mode===lockedMode)return
     lockedMode=hold&&force===1?mode:null
     lockedRadius=radius
     const gather=force*(1-force)
@@ -443,7 +465,13 @@ export function bindHand(geometry,material){
       const q=bones[2+3*i].quaternion,s=1/sqrt(2+2*q.w)
       bones[18+i].quaternion.set(q.x*s,q.y*s,q.z*s,(1+q.w)*s)
     }
-    root.updateMatrixWorld(true)
+    for(let i=0;i<4;i++){
+      const id=1+i*3
+      palmJoint(bones[id])
+      hinge(bones[id+1]);hinge(bones[id+2]);hinge(bones[18+i])
+    }
+    // The thumb also opposes, so retain the full compound transforms.
+    bones[13].updateMatrixWorld(true)
   }
   return {mesh,rig,pose,gripCenter}
 }

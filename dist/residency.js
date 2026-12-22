@@ -35,21 +35,40 @@ export function uploadPrints(prints,renderer){
   prints.length=0
 }
 
+// Maximum decoded RGBA size, rounded up to MiB. Unlisted sheets fit
+// within 1024². tests/residency.mjs checks every shipped file against
+// these bounds. Reserve before starting a decode, including cache hits.
+const sizes=new Map([
+  ['canyon',18],['brick_wall_006',16],['red_bricks_04',16],['rough_wood',16],
+  ['wood_planks_grey',16],['goods',16],['irradiance',10],['orchard-flat',9],
+  ['frontages',8],['flatwalls',7],['flatwalls_n',7],['flatwalls_r',7],
+  ['wharf',6],['loft-art',6],['room-returns',6],['lamp-depth',6]
+])
+const MiB=1048576,capacity=18*MiB
+export function surfaceBytes(url){
+  return (sizes.get(url.slice(7,-5))??4)*MiB
+}
+
 // One bounded queue for the district, lighting and actor libraries.
 // Keep the manager's normal progress/error contract (including
 // offline URL remapping). Only admit another decoded plate after its
 // predecessor has been uploaded with its final wrap, format and mip setup.
 export function surfaceQueue(renderer,limit=3,manager=T.DefaultLoadingManager){
   const queue=[],images=new T.ImageLoader(new T.LoadingManager())
-  let busy=0
+  let busy=0,available=capacity
   function pump(){
     while(busy<limit&&queue.length){
-      const {url,texture}=queue.shift()
+      // Keep FIFO order. Even the largest atlas can always start once
+      // earlier uploads have returned their space.
+      if(queue[0].bytes>available)return
+      const {url,texture,bytes}=queue.shift()
+      available-=bytes
       busy++
       function finish(error){
         if(error)manager.itemError(url)
         manager.itemEnd(url)
         busy--
+        available+=bytes
         pump()
       }
       images.load(manager.resolveURL(url),image=>{
@@ -70,7 +89,7 @@ export function surfaceQueue(renderer,limit=3,manager=T.DefaultLoadingManager){
     const texture=new T.Texture()
     texture.onUpdate=releasePixels
     manager.itemStart(url)
-    queue.push({url,texture})
+    queue.push({url,texture,bytes:surfaceBytes(url)})
     // Allow the caller to finish configuring the material even if the
     // browser can immediately return a cached image.
     if(queue.length===1)queueMicrotask(pump)

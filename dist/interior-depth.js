@@ -16,14 +16,14 @@ export function interiorDepth(k,camera){
     if((!b.house&&!flat&&!street&&!shop)||m.side!==T.FrontSide||m.transparent||m.alphaTest||!m.depthWrite||
        !m.isMeshStandardMaterial||m===k.mats.film||
        (m.onBeforeCompile!==T.Material.prototype.onBeforeCompile&&!m.wearMap))continue
-    const p=mesh.geometry.attributes.position.array
+    const p=mesh.geometry.attributes.position.array,{starts,elements:source}=b
     for(const c of b.groups){
       if(c.simple||c.limitDistance<(flat?58:shop?18:35))continue
       const ranges=[]
       let mask=0
-      for(let j=0;j<c.runs.length;j+=2){
-        const source=c.runs[j+1],first=positions.length/3
-        for(let i=0;i<source.length;i+=3){
+      for(let j=c.first;j<c.last;j+=2){
+        const end=starts[j+2],first=positions.length/3
+        for(let i=starts[j];i<end;i+=3){
           const a=3*source[i],b=3*source[i+1],d=3*source[i+2]
           const x=p[b]-p[a],y=p[b+1]-p[a+1],z=p[b+2]-p[a+2]
           const u=p[d]-p[a],v=p[d+1]-p[a+1],w=p[d+2]-p[a+2]
@@ -32,8 +32,8 @@ export function interiorDepth(k,camera){
           positions.push(p[a],p[a+1],p[a+2],p[b],p[b+1],p[b+2],p[d],p[d+1],p[d+2])
         }
         if(positions.length/3===first)continue
-        mask|=c.runs[j]
-        ranges.push(c.runs[j],first,positions.length/3)
+        mask|=starts[j+1]
+        ranges.push(starts[j+1],first,positions.length/3)
       }
       if(mask)cells.push({mesh,c,ranges,mask,inside:flat||shop,street,state:-1})
     }

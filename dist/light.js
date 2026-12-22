@@ -896,8 +896,12 @@ export function atmosphere(k,renderer,camera,sunRay){
   }
   let presentedWidth=0,presentedHeight=0
   function render(canPresent){
+    const clear=renderer.autoClear
     try{
       if(!pass(target,scene,camera)||!s.map)return false
+      // From this point each draw replaces its entire colour-only target.
+      // Leave the world, the planar mirror and the sun depth clears alone.
+      renderer.autoClear=false
       u.shade.value=s.map.texture
       if(!pass(aerial,airPass)||!pass(bright,glare))return false
       if(measure){
@@ -908,6 +912,7 @@ export function atmosphere(k,renderer,camera,sunRay){
       }
       if(!pass(filmTarget,post))return false
     }finally{
+      renderer.autoClear=clear
       renderer.setRenderTarget(null)
     }
     if(gl.isContextLost()||(canPresent&&!canPresent()))return false
@@ -918,7 +923,6 @@ export function atmosphere(k,renderer,camera,sunRay){
       renderer.setSize(width,height,false)
       presentedWidth=width;presentedHeight=height
     }
-    const clear=renderer.autoClear
     try{
       renderer.autoClear=false
       renderer.render(aa,postCamera)

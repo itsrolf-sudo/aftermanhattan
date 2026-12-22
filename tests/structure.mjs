@@ -105,8 +105,9 @@ for(const section of sections)for(const mesh of section.children){
     let n=0
     for(const c of cells)if(c.limitDistance>=1000){
       if(c.simple)(tiers??=[]).push(c)
-      for(let i=1;i<c.runs.length;i+=2){
-        ref.set(c.runs[i],n);n+=c.runs[i].length
+      const {runs}=c
+      for(let i=1;i<runs.length;i+=2){
+        ref.set(runs[i],n);n+=runs[i].length
       }
     }
     ref=ref.subarray(0,n)
@@ -138,8 +139,11 @@ function refreshReference(){
     for(const c of groups.get(b.mesh))if(c.limitDistance>=1000){
       if(c.simple&&c.coarse){
         all.set(c.simple,n);n+=c.simple.length
-      }else for(let i=1;i<c.runs.length;i+=2){
-        all.set(c.runs[i],n);n+=c.runs[i].length
+      }else{
+        const {runs}=c
+        for(let i=1;i<runs.length;i+=2){
+          all.set(runs[i],n);n+=runs[i].length
+        }
       }
     }
     b.ref=all.subarray(0,n);b.count=n

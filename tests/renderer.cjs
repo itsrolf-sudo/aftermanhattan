@@ -3,6 +3,8 @@
 // Node + ANGLE/GLES benchmark. Fixed 60 Hz simulation, unrestricted wall time.
 // DIST=../original/dist OUT=baseline.json node tests/renderer.cjs
 // OUT=after.json BASE=baseline.json node tests/renderer.cjs
+// GAME_QUEUE=1 uses the live scene loader with simulated local image I/O.
+// Leave unset for compatibility with builds that predate surfaceQueue.
 // Options: W=512 Q=1 WARM=8 N=24 VIEWS=012 WEATHER=dynamic.
 // Set OPTICS=1 for a separate measurement of the moving camera and iris.
 // Use WEATHER=storm for a settled downpour. Output includes weather state.
@@ -20,6 +22,7 @@ const esbuild=require('esbuild');
 const {createCanvas,loadImage,Path2D}=require('@napi-rs/canvas');
 const env=process.env;
 const root=path.resolve(env.DIST||path.join(__dirname,'../dist'));
+const queued=env.GAME_QUEUE==='1';
 const probe=env.REFLECTION_ATLAS||env.ROOM_ATLAS;
 const w=Number(env.W||(probe?768:512)),h=probe?w:Number(env.H||Math.floor(w*9/16)),q=Number(env.Q||1);
 const warm=Number(env.WARM||8),n=Number(env.N||24),which=env.VIEWS||'012';
@@ -33,7 +36,7 @@ global.self=global;
 global.document={createElement:()=>createCanvas(1,1),createElementNS:()=>cv};
 const built=esbuild.buildSync({
   define:{WeakMap:'Map'},bundle:true,write:false,platform:'node',
-  stdin:{contents:"export {world,views} from './world.js';export {player} from './player.js';export * as T from 'three'",resolveDir:root},
+  stdin:{contents:(queued?"export {surfaceQueue} from './residency.js';export {worldSteps} from './world.js';":"")+"export {world,views} from './world.js';export {player} from './player.js';export * as T from 'three'",resolveDir:root},
   alias:{three:path.join(root,'three.module.min.js')}
 });
 const hands=env.HANDS==='1'&&require('./hands.cjs');
@@ -58,6 +61,7 @@ if(env.PROPS==='1'){
   views[4]=[-5.29,1.65,19.97,3.86,-.108]
 }
 const settings={width:w,height:h,quality:q,warmup:warm,frames:n,hz:60,which,views:views.slice(0,which.includes('5')?6:which.includes('4')?5:which.includes('3')?4:3),renderer:gl.getParameter(gl.RENDERER),lpThreads:env.LP_NUM_THREADS};
+if(queued)settings.queue=w<h?2:4;
 if(env.ROUND_TRIP==='1')settings.roundTrip=true;
 if(env.GPU_TIME==='1')settings.timer='EXT_disjoint_timer_query_webgl2';
 const baseline=env.BASE?JSON.parse(fs.readFileSync(env.BASE,'utf8')):null;
@@ -82,24 +86,87 @@ function checkGL(label){
 function asRaw(cv){
   const w=cv.width,h=cv.height;
   const a=cv.getContext('2d').getImageData(0,0,w,h).data;
-  const raw=new Uint8Array(a.length);
-  for(let y=0;y<h;y++)raw.set(a.subarray(4*w*y,4*w*(y+1)),4*w*(h-y-1));
+  const raw=new Uint8Array(a.buffer,a.byteOffset,a.byteLength),stride=w*4;
+  const row=new Uint8Array(stride);
+  for(let i=0,j=raw.length-stride;i<j;i+=stride,j-=stride){
+    row.set(raw.subarray(i,i+stride));
+    raw.copyWithin(i,j,j+stride);
+    raw.set(row,j);
+  }
   return {data:raw,width:w,height:h};
+}
+async function decode(url){
+  const image=await loadImage(fs.readFileSync(path.join(root,url)));
+  const canvas=createCanvas(image.width,image.height);
+  try{
+    canvas.getContext('2d').drawImage(image,0,0);
+    return asRaw(canvas);
+  }finally{canvas.width=canvas.height=1}
 }
 async function load(){
   const files=fs.readdirSync(path.join(root,'assets')).filter(a=>/\.(webp|jpe?g|png)$/i.test(a));
   const tex=new Map();
-  await Promise.all(files.map(async file=>{
-    const image=await loadImage(fs.readFileSync(path.join(root,'assets',file)));
-    const canvas=createCanvas(image.width,image.height);
-    canvas.getContext('2d').drawImage(image,0,0);
-    tex.set('assets/'+file,asRaw(canvas));
-  }));
+  // Support older revisions without starting every native decoder at
+  // once. Keep the original CPU texture set for the synchronous loader.
+  for(const file of files){
+    const url='assets/'+file;
+    tex.set(url,await decode(url));
+  }
   T.TextureLoader.prototype.load=function(url){
     const raw=tex.get(url);
     if(!raw)throw Error('Missing texture '+url);
     const t=new T.Texture(raw);t.needsUpdate=true;return t;
   };
+}
+// Feed local files through the same slots, final texture settings, manager
+// callbacks and upload path as the title. Native GLES needs a packed,
+// bottom-up array for each DOM image. It does not need a permanent atlas
+// of the uncompressed source files. All of this is outside timed frames.
+async function buildQueued(ren){
+  let count=0,uploads=0,fail,done;
+  const drained=new Promise((resolve,reject)=>{done=resolve;fail=reject});
+  const manager=new T.LoadingManager(done,undefined,url=>fail(Error('Failed to upload '+url)));
+  const original=T.ImageLoader.prototype.load,init=ren.initTexture;
+  T.ImageLoader.prototype.load=function(url,ok){
+    count++;
+    decode(url).then(ok).catch(fail);
+  }
+  ren.initTexture=function(t){
+    if(!t.isDataTexture&&t.image?.data){
+      pack(t);
+      uploads++;
+    }
+    return init.call(ren,t);
+  }
+  try{
+    const loader=mod.exports.surfaceQueue(ren,settings.queue,manager);
+    const stages=mod.exports.worldSteps(ren,w,h,q,undefined,loader);
+    let step;
+    do{step=stages.next()}while(!step.done);
+    const built=performance.now();
+    await drained;
+    if(!count||count!==uploads)throw Error('Incomplete surface uploads');
+    result.queuedUploads=count;
+    return {city:step.value,built};
+  }finally{
+    T.ImageLoader.prototype.load=original;
+    ren.initTexture=init;
+  }
+}
+function pack(t){
+  // Browsers select the R and G channels on DOM image upload. The
+  // native GLES adapter accepts packed byte arrays instead.
+  if(t.format===T.RedFormat){
+    const {width,height,data}=t.image,r=new Uint8Array(width*height);
+    for(let i=0;i<r.length;i++)r[i]=data[i*4]
+    t.image={width,height,data:r};
+  }
+  if(t.format===T.RGFormat){
+    const {width,height,data}=t.image,rg=new Uint8Array(width*height*2);
+    for(let i=0;i<rg.length;i+=2){rg[i]=data[i*2];rg[i+1]=data[i*2+1]}
+    t.image={width,height,data:rg};
+  }
+  t.isDataTexture=true;t.flipY=false;t.needsUpdate=true;
 }
 function adapt(scene){
   const seen=new Set();
@@ -108,19 +175,7 @@ function adapt(scene){
     if(t.isData3DTexture||t.isDataTexture)return;
     seen.add(t);
     if(t.image.getContext)t.image=asRaw(t.image);
-    // Browsers select the R and G channels on DOM image upload. The
-    // native GLES adapter accepts packed byte arrays instead.
-    if(t.format===T.RedFormat){
-      const {width,height,data}=t.image,r=new Uint8Array(width*height);
-      for(let i=0;i<r.length;i++)r[i]=data[i*4]
-      t.image={width,height,data:r};
-    }
-    if(t.format===T.RGFormat){
-      const {width,height,data}=t.image,rg=new Uint8Array(width*height*2);
-      for(let i=0;i<rg.length;i+=2){rg[i]=data[i*2];rg[i+1]=data[i*2+1]}
-      t.image={width,height,data:rg};
-    }
-    t.isDataTexture=true;t.flipY=false;t.needsUpdate=true;
+    pack(t);
   }
   scene.traverse(a=>{
     if(!a.material)return;
@@ -241,13 +296,19 @@ async function main(){
   ren.debug.onShaderError=(gl,p,vs,fs)=>{throw Error('Shader error '+[gl.getProgramInfoLog(p),gl.getShaderInfoLog(vs),gl.getShaderInfoLog(fs)].join(' '))};
   ren.info.autoReset=false;
   const startLoad=performance.now()
-  await load();
-  const build=performance.now()
-
-  const city=world(ren,w,h,q), p=player(city.k,{effect(){},step(){}});
+  let city,assetsMs;
+  if(queued){
+    const loaded=await buildQueued(ren);
+    city=loaded.city;
+    assetsMs=performance.now()-loaded.built;
+  }else{
+    await load();
+    assetsMs=performance.now()-startLoad;
+    city=world(ren,w,h,q);
+  }
+  const p=player(city.k,{effect(){},step(){}});
   adapt(city.k.scene);
-  const boot=performance.now()
-  result.buildMs=boot-build;result.assetsMs=build-startLoad
+  result.assetsMs=assetsMs;result.buildMs=performance.now()-startLoad-assetsMs
   result.renderer=gl.getParameter(gl.RENDERER)
   console.log('Startup',result.buildMs, result.assetsMs,process.memoryUsage())
   const sky=city.k.weather

@@ -28,21 +28,43 @@ function sideOf(p,a,b,c){
 // or a full bank of rails. Give dense runs a second, much cheaper test
 // without changing the original LOD, caster membership or draw order.
 // Store the bounds in one flat table, not per-triangle objects.
+// Consecutive face runs share one element array and a compact directory
+// [start, mask, start, mask, ..., end]. A cell only keeps its two directory
+// offsets. Diagnostics can still request the original individual views,
+// without retaining a TypedArray object per run throughout gameplay.
+class Cell {
+  #directory
+  constructor(directory,x0,y0,z0,x1,y1,z1,inside,limitDistance){
+    this.#directory=directory
+    this.x0=x0;this.y0=y0;this.z0=z0
+    this.x1=x1;this.y1=y1;this.z1=z1
+    this.inside=inside;this.limitDistance=limitDistance
+    this.spans=[];this.state=-1
+    this.mask=this.first=this.last=this.offset=this.end=0
+    this.simple=this.coarse=this.sunFar=this.sunBits=undefined
+    this.x=this.y=this.z=this.r=0
+  }
+  get runs(){
+    const {starts,elements}=this.#directory,views=[]
+    for(let i=this.first;i<this.last;i+=2)
+      views.push(starts[i+1],elements.subarray(starts[i],starts[i+2]))
+    return views
+  }
+}
 const stride=9
-function refine(c,points,table){
+function refine(c,points,table,starts,indices){
   c.offset=table.length
-  const runs=c.runs
-  for(let j=0;j<runs.length;j+=2){
-    const indices=runs[j+1]
-    for(let first=0;first<indices.length;first+=48){
-      const end=Math.min(first+48,indices.length)
+  for(let j=c.first;j<c.last;j+=2){
+    const limit=starts[j+2]
+    for(let first=starts[j];first<limit;first+=48){
+      const end=Math.min(first+48,limit)
       let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity
       for(let t=first;t<end;t++){
         const a=indices[t]*3,x=points[a],y=points[a+1],z=points[a+2]
         x0=Math.min(x,x0);y0=Math.min(y,y0);z0=Math.min(z,z0)
         x1=Math.max(x,x1);y1=Math.max(y,y1);z1=Math.max(z,z1)
       }
-      table.push(x0,y0,z0,x1,y1,z1,j,first,end)
+      table.push(x0,y0,z0,x1,y1,z1,starts[j+1],first,end)
     }
   }
   c.end=table.length
@@ -50,7 +72,7 @@ function refine(c,points,table){
 export function partition(mesh,b){
   if(mesh.geometry.index.count<180||mesh.material.transparent)return null
   const geometry=mesh.geometry,source=geometry.index,points=geometry.attributes.position.array
-  const cells=new Map(),room=mesh.parent.name.startsWith('Inside ')
+  const directory={},cells=new Map(),room=mesh.parent.name.startsWith('Inside ')
   let start=0,offset=0
   for(let j=0;j<b.ends.length;j+=2){
     const end=b.ends[j],limit=b.ends[j+1]
@@ -89,7 +111,7 @@ export function partition(mesh,b){
     const key=Math.floor((x0+x1)/size)+192*(Math.floor((z0+z1)/size)+256*(Math.floor((y0+y1)/size)+128*(limitDistance+(inside?1024:0)+(simple?2048:0))))
     let cell=cells.get(key)
     if(!cell){
-      cell={x0,y0,z0,x1,y1,z1,inside,limitDistance,spans:[],state:-1}
+      cell=new Cell(directory,x0,y0,z0,x1,y1,z1,inside,limitDistance)
       cells.set(key,cell)
     }else{
       cell.x0=Math.min(cell.x0,x0);cell.x1=Math.max(cell.x1,x1)
@@ -106,10 +128,11 @@ export function partition(mesh,b){
   if(cells.size===1&&source.count<400)return null
   const index=source.array, sorted=new index.constructor(index.length)
   let cursor=0
-  const groups=Array.from(cells.values()),table=[]
+  const groups=Array.from(cells.values()),table=[],starts=[0]
   const bins=Array.from({length:SHIFT},()=>[]),twoSided=mesh.material.side!==T.FrontSide
   for(const c of groups){
-    const initial=cursor,runs=[]
+    const initial=cursor
+    c.first=starts.length-1
     let mask=0
     for(let j=0;j<c.spans.length;j+=2){
       const a=c.spans[j],e=c.spans[j+1]
@@ -123,14 +146,14 @@ export function partition(mesh,b){
       const bin=bins[i]
       if(!bin.length)continue
       sorted.set(bin,cursor)
-      runs.push(1<<i,sorted.subarray(cursor,cursor+bin.length))
+      starts.push(1<<i,cursor+bin.length)
       mask|=1<<i
       cursor+=bin.length;bin.length=0
     }
-    c.spans=null;c.runs=runs;c.mask=mask
+    c.spans=null;c.last=starts.length-1;c.mask=mask
     if(!c.simple&&mesh.material.isMeshStandardMaterial&&!mesh.material.alphaTest&&
        !mesh.material.userData.flexibleCable&&c.x1-c.x0+c.y1-c.y0+c.z1-c.z0>1.05&&
-       cursor-initial>=96)refine(c,points,table)
+       cursor-initial>=96)refine(c,points,table,starts,sorted)
     if(c.simple){
       c.simple=new index.constructor(c.simple)
       c.coarse=false
@@ -146,7 +169,9 @@ export function partition(mesh,b){
   const bounds=geometry.boundingBox
   const center=room?(bounds.min.z+bounds.max.z)*.5:0
   const bay=room?center< -40?-56:center< -12?-18:-6:0
-  return {mesh,groups,bay,table:new Float32Array(table),passes:new Uint8Array(table.length/stride)}
+  directory.starts=new Uint32Array(starts)
+  directory.elements=sorted
+  return {mesh,groups,bay,...directory,table:new Float32Array(table),passes:new Uint8Array(table.length/stride)}
 }
 
 // The rear wall begins at 20.71 m. Foundations, ceilings and party walls
@@ -423,13 +448,17 @@ function inView(frustum,c,reflected){
     const r=4.65*(c.y1-e.y+.52)
     if(dx*dx+dz*dz>r*r)return false
   }
-  const pad=travel+.059
+  return intersects(frustum.planes,c.x0,c.x1,c.y0,c.y1,c.z0,c.z1)&&
+         (!frustum.open||!outsideSashes(c,frustum.eye,frustum.open))
+}
+// Cells, billboard groups and refinement boxes have different layouts.
+// Load their bounds once. The inner loop sees only numeric coordinates.
+function intersects(planes,x0,x1,y0,y1,z0,z1){
   for(let i=0;i<6;i++){
-    const plane=frustum.planes[i],n=plane.normal
-    const y=reflected?-n.y:n.y
-    if(n.x*(n.x>0?c.x1:c.x0)+y*(y>0?c.y1:c.y0)+n.z*(n.z>0?c.z1:c.z0)+plane.constant < -pad)return false
+    const p=planes[i],n=p.normal
+    if(n.x*(n.x>0?x1:x0)+n.y*(n.y>0?y1:y0)+n.z*(n.z>0?z1:z0)+p.constant < -(travel+.059))return false
   }
-  return !frustum.open||!outsideSashes(c,frustum.eye,frustum.open)
+  return true
 }
 
 // A reused visibility list must include a turn in any direction, even at
@@ -515,7 +544,14 @@ export function visibility(k,camera){
     }
   }
   let hadShadows=false,aspect=0,angle=0,detail=-1,height=0
-  const buckets=[[],[],[],[]]
+  // Reuse peak capacity between material batches. The elements are
+  // references to immutable geometry already owned by the district.
+  const buckets=[[],[],[],[]],used=new Uint32Array(4)
+  function append(pass,source,start,end){
+    const list=buckets[pass],n=used[pass]
+    list[n]=source;list[n+1]=start;list[n+2]=end
+    used[pass]=n+3
+  }
   const clip={x0:0,y0:0,z0:0,x1:0,y1:0,z1:0,mask:0}
   // A lamp can reach an open window while almost all the lit stock in
   // the same cell is behind a pier. Repeat the solid occlusion tests on
@@ -524,7 +560,7 @@ export function visibility(k,camera){
     const {table,passes}=batch
     let changed=false
     for(let i=c.offset;i<c.end;i+=stride){
-      const flag=c.runs[table[i+6]]
+      const flag=table[i+6]
       const a=state&flag,b=state&(flag<<SHIFT)
       let bits=0
       if(a||b){
@@ -563,7 +599,11 @@ export function visibility(k,camera){
     const sealed=k.flatSealed=!!(apartment&&windowsInView(eye,frustum,k.flatWalls,open))
     if(apartment){frustum.open=open;frustum.eye=eye}
     const reflect=eye.y>-.44&&!sealed
-    if(reflect)viewVolume(mirror,projection,camera,mirrorInset[q])
+    if(reflect){
+      viewVolume(mirror,projection,camera,mirrorInset[q])
+      // Reflect the six new planes once instead of every object bound.
+      for(const plane of mirror.planes)plane.normal.y=-plane.normal.y
+    }
     if(k.horizon){
       let dirty=false
       for(const c of k.horizon.groups){
@@ -665,40 +705,38 @@ export function visibility(k,camera){
         if(refresh&&mesh.castShadow)setLayers(batch,shadows)
         continue
       }
-      const geo=mesh.geometry,index=geo.index
+      const geo=mesh.geometry,index=geo.index,{starts,elements}=batch
       for(const c of groups)if(c.state){
         if(!shadows)c.state&=~SHADOW
         const a=c.state&MASK,b=(c.state>>SHIFT)&MASK
         if(c.coarse){
-          if(a||b||(c.state&SHADOW))buckets[a?(b?1:0):b?2:3].push(c.simple,0,c.simple.length)
+          if(a||b||(c.state&SHADOW))append(a?(b?1:0):b?2:3,c.simple,0,c.simple.length)
           continue
         }
-        const runs=c.runs
         if(narrow&&c.end){
           const {table,passes}=batch
           for(let i=c.offset;i<c.end;i+=stride){
             const mask=passes[i/stride]
             if(!mask&&!(c.state&SHADOW))continue
-            const items=buckets[mask===1?0:mask===3?1:mask===2?2:3]
-            items.push(runs[table[i+6]+1],table[i+7],table[i+8])
+            append(mask===1?0:mask===3?1:mask===2?2:3,elements,table[i+7],table[i+8])
           }
           continue
         }
-        for(let j=0;j<runs.length;j+=2){
-          const bit=runs[j]
+        for(let j=c.first;j<c.last;j+=2){
+          const bit=starts[j+1]
           const pass=(a&bit)?((b&bit)?1:0):((b&bit)?2:3)
-          if(pass<3||(c.state&SHADOW))buckets[pass].push(runs[j+1],0,runs[j+1].length)
+          if(pass<3||(c.state&SHADOW))append(pass,elements,starts[j],starts[j+2])
         }
       }
       let count=0
       for(let i=0;i<4;i++){
         const list=buckets[i]
-        for(let j=0;j<list.length;j+=3){
+        for(let j=0;j<used[i];j+=3){
           const source=list[j],start=list[j+1],end=list[j+2]
           if(start===0&&source.length===end){index.array.set(source,count);count+=end}
           else for(let t=start;t<end;t++)index.array[count++]=source[t]
         }
-        list.length=0
+        used[i]=0
         if(i===0)batch.first=count
         if(i===1)batch.direct=count
         if(i===2)batch.mirror=count-batch.first

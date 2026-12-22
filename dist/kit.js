@@ -154,16 +154,26 @@ function sizeArray(Type,old,length){
   result.set(old)
   return result
 }
+// All building stages can remain open together. Limit spare capacity on
+// big batches and promote only the handful that outgrow 16-bit indices.
+function grow(n){return n<4096?2*n:n+Math.ceil(n/3)}
+function release(array){array?.buffer.transferToFixedLength?.(0)}
 function reserve(b,vertices,elements){
   if(b.capacity<vertices){
-    const size=b.capacity=Math.max(vertices,b.capacity*2,96)
+    const size=b.capacity=Math.max(vertices,grow(b.capacity),96)
     b.p=sizeArray(Float32Array,b.p,3*size)
-    b.n=sizeArray(b.normalMax===127?Int8Array:Int16Array,b.n,3*size)
-    b.u=sizeArray(Float32Array,b.u,2*size)
+    if(b.normalMax)b.n=sizeArray(b.normalMax===127?Int8Array:Int16Array,b.n,3*size)
+    if(b.textured)b.u=sizeArray(Float32Array,b.u,2*size)
     b.c=sizeArray(Uint16Array,b.c,3*size)
     if(b.radius)b.rim=sizeArray(Int8Array,b.rim,2*size)
   }
-  if(elements>b.i.length)b.i=sizeArray(Uint32Array,b.i,Math.max(elements,b.i.length*2,144))
+  const count=b.i.length
+  if(vertices>=65536&&b.i instanceof Uint16Array){
+    const wide=new Uint32Array(elements>count?Math.max(elements,grow(count)):count)
+    wide.set(b.i.subarray(0,b.count))
+    release(b.i)
+    b.i=wide
+  }else if(elements>count)b.i=sizeArray(b.i.constructor,b.i,Math.max(elements,grow(count),144))
 }
 // Index each flat end from its perimeter. This preserves the circular
 // silhouette, hard rim and planar UVs with four fewer triangles per tube.
@@ -274,10 +284,11 @@ export function createKit(scene,loader=new T.TextureLoader(),prints){
     const material=paint.userData.steady&&!section?.flat?steady:paint
     material.vertexColors=true
     if(!batches.has(material))batches.set(material,{
-      capacity:0,vertices:0,count:0,i:new Uint32Array(0),ends:[],radius:rounds.get(material),
+      capacity:0,vertices:0,count:0,i:new Uint16Array(0),ends:[],radius:rounds.get(material),
+      textured:material!==mats.plain&&material!==mats.glass&&material!==mats.rope,
       // Keep full normals on skyline glass and custom shaders that
       // use the length or orientation to select an entire elevation.
-      normalMax:material.isMeshStandardMaterial&&section?.name!=='Manhattan'?127:32767
+      normalMax:material.isMeshBasicMaterial?0:material.isMeshStandardMaterial&&section?.name!=='Manhattan'?127:32767
     })
     const b=batches.get(material)
     if(rx?.isQuaternion)q.copy(rx)
@@ -342,14 +353,17 @@ export function createKit(scene,loader=new T.TextureLoader(),prints){
     for(let i=0;i<N;i++){
       v.fromBufferAttribute(a.position,i).applyMatrix4(mt)
       pos[j]=v.x;pos[j+1]=v.y;pos[j+2]=v.z
-      v.fromBufferAttribute(a.normal,i).applyNormalMatrix(n)
-      // Signed normalized bytes reproduce axial building faces exactly.
-      // PBR shaders renormalize interpolated normals before adding relief.
-      normal[j]=Math.round(v.x*b.normalMax);normal[j+1]=Math.round(v.y*b.normalMax);normal[j+2]=Math.round(v.z*b.normalMax)
+      if(normal){
+        v.fromBufferAttribute(a.normal,i).applyNormalMatrix(n)
+        // Signed normalized bytes reproduce axial building faces exactly.
+        // PBR shaders renormalize interpolated normals before adding relief.
+        normal[j]=Math.round(v.x*b.normalMax);normal[j+1]=Math.round(v.y*b.normalMax);normal[j+2]=Math.round(v.z*b.normalMax)
+      }
       colorData[j]=Math.round(Math.min(65535,a.color?R*a.color.getX(i):R))
       colorData[j+1]=Math.round(Math.min(65535,a.color?G*a.color.getY(i):G))
       colorData[j+2]=Math.round(Math.min(65535,a.color?B*a.color.getZ(i):B))
       j+=3
+      if(!uv)continue
       let u=a.uv?a.uv.getX(i):0,t=a.uv?a.uv.getY(i):0
       if(scale&&mode){
         let su=mode===1&&i<8?d:spanU,sv=mode===1&&i>=8&&i<16?d:spanV
@@ -461,28 +475,29 @@ export function createKit(scene,loader=new T.TextureLoader(),prints){
     if(!m.isMeshBasicMaterial)g.setAttribute('normal',new T.BufferAttribute(sizeArray(b.n.constructor,b.n,len),3,true))
     // Store unit-square atlas coordinates losslessly at texel scale. Tiled
     // and encoded deck UVs retain their full floating-point range.
-    const uv=b.u.subarray(0,b.vertices*2)
     // Bare stock, simple glass and rope sample no UV channels. Skip
     // those uploads while retaining custom material and lightmap inputs.
-    if(m!==mats.plain&&m!==mats.glass&&m!==mats.rope&&(!m.isMeshBasicMaterial||m.map||m.alphaMap)){
+    if(b.u&&(!m.isMeshBasicMaterial||m.map||m.alphaMap)){
+      const uv=b.u.subarray(0,b.vertices*2)
       let unit=true
       for(let i=0;i<uv.length;i++)if(uv[i]<0||uv[i]>1){unit=false;break}
       if(unit){
         const packed=new Uint16Array(uv.length)
         for(let i=0;i<uv.length;i++)packed[i]=Math.round(65535*uv[i])
+        release(b.u)
         g.setAttribute('uv',new T.BufferAttribute(packed,2,true))
       }else g.setAttribute('uv',new T.BufferAttribute(sizeArray(Float32Array,b.u,uv.length),2))
-    }
+    }else release(b.u)
     if(b.rim){
       // Square-root companding leaves extra precision in the dark
       // pigments. These two attributes together cost less than RGB16.
       const tint=new Uint8Array(len)
       for(let i=0;i<len;i++)tint[i]=Math.round(Math.sqrt(b.c[i]*(255/257)))
+      release(b.c)
       g.setAttribute('color',new T.BufferAttribute(tint,3,true))
       g.setAttribute('rimSpan',new T.BufferAttribute(sizeArray(b.rim.constructor,b.rim,b.vertices*2),2))
     }else g.setAttribute('color',new T.BufferAttribute(sizeArray(b.c.constructor,b.c,len),3,true))
-    const elements=b.i.subarray(0,b.count)
-    g.setIndex(new T.BufferAttribute(b.vertices<65536?new Uint16Array(elements):sizeArray(Uint32Array,b.i,b.count),1))
+    g.setIndex(new T.BufferAttribute(sizeArray(b.i.constructor,b.i,b.count),1))
     // Packed channels have new owners. Discard wider builder inputs.
     b.p=b.n=b.u=b.c=b.i=b.rim=null
     g.computeBoundingBox()

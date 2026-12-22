@@ -253,10 +253,21 @@ export function climbingBody(k,camera){
   root.layers.set(1)
   // Keep the entire rig outside scene updates while detached.
   const update=T.Group.prototype.updateMatrixWorld
-  root.updateMatrixWorld=function(force){if(this.visible)update.call(this,force)}
+  // The district's scene parent is static. Secondary camera passes can
+  // visit this tree several times between poses. Refresh once per pose
+  // and still honour forced propagation when the parent transform changes.
+  let dirty=true
+  root.updateMatrixWorld=function(force){
+    if(!this.visible||!(dirty||force||this.matrixWorldNeedsUpdate))return
+    update.call(this,force)
+    dirty=false
+  }
+  function activeBranch(force){if(this.visible)update.call(this,force)}
+  phone.root.updateMatrixWorld=activeBranch
   const halves=[-1,1].map(side=>{
     const group=new T.Group()
     group.layers.set(1)
+    group.updateMatrixWorld=activeBranch
     group.scale.x=side
     settle.add(group)
     const hand=new T.Group(),fingers=bindHand(hands,surface)
@@ -840,20 +851,22 @@ export function climbingBody(k,camera){
       hands.compact.setDrawRange(0,thermal?hands.compact.gloveCount:Infinity)
     }
     spoon.visible=phone.root.visible=false
-    breath=.64*sin(t*1.76)+.36*sin(t*2.59+.46)
+    dirty=true
     surface.userData.wet.value=p?.wet||0
     if(k.heldItem)k.heldItem.mesh.visible=false
     const edge=a?.swim&&!a.down||p?.mantle?.wet
     const catching=edge&&(a?a.blend>.001:p.mantle.t>=-Math.min(.22,p.mantle.approach))
     crossing=!!(catching&&wasSwimming&&(a?a.blend<1:p.mantle.t<.404))
     if(!crossing)wasSwimming=false
-    if(a?.blend>.001){ladder(a);return}
     root.visible=false
-    if(!p||a&&!(edge&&p.swim))return
+    const climbing=a?.blend>.001
+    if(!climbing&&(!p||a&&!(edge&&p.swim)))return
     // Start the arm swing below the frustum before it enters, even
     // on a phone's wider vertical FOV.
     const glance=!a&&!p.mantle&&camera.rotation.x<-.69
-    if(!(glance||p.phone||p.swim||p.mantle||p.reach||k.heldItem))return
+    if(!(climbing||glance||p.phone||p.swim||p.mantle||p.reach||k.heldItem))return
+    breath=.64*sin(t*1.76)+.36*sin(t*2.59+.46)
+    if(climbing){ladder(a);return}
     torso.visible=false
     visible(0,false);visible(1,false)
     root.position.copy(camera.position)

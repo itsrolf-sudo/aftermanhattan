@@ -60,10 +60,10 @@ function pack(job,view,planes){
     if(c.sunBits!==bits){changed=true;c.sunBits=bits}
   }
   if(!changed)return g.drawRange.count
+  const {starts,elements}=job.batch
   let count=0
   for(const c of groups){
     if(!c.sunBits)continue
-    const runs=c.runs
     if(!g.index){
       const src=job.source.geometry.index.array
       g.setIndex(new T.BufferAttribute(new src.constructor(src.length),1).setUsage(T.DynamicDrawUsage))
@@ -73,10 +73,10 @@ function pack(job,view,planes){
       count+=c.simple.length
       continue
     }
-    for(let j=0;j<runs.length;j+=2)if(runs[j]&c.sunBits){
-      const elements=runs[j+1]
-      g.index.array.set(elements,count)
-      count+=elements.length
+    const out=g.index.array
+    for(let j=c.first;j<c.last;j+=2)if(starts[j+1]&c.sunBits){
+      const end=starts[j+2]
+      for(let i=starts[j];i<end;i++)out[count++]=elements[i]
     }
   }
   g.setDrawRange(0,count)

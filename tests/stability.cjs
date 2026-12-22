@@ -32,6 +32,8 @@ module.exports=function stability({ren,gl,city,p,checkGL,w,h}){
       film=scene.children[0].material.uniforms.tDiffuse.value
       assert.equal(film,lastTarget.texture,'Resolve sampled a stale image')
       assert.equal(ren.autoClear,false)
+      assert.equal(scene.children[0].material.depthTest,false)
+      assert.equal(scene.children[0].material.depthWrite,false)
       assert.equal(gl.canvas.width,lastTarget.width)
       assert.equal(gl.canvas.height,lastTarget.height)
       screens++

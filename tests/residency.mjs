@@ -1,12 +1,57 @@
 import assert from 'node:assert/strict'
+import {readFileSync,readdirSync} from 'node:fs'
 import {registerHooks} from 'node:module'
 import * as T from '../dist/three.module.min.js'
 const three=new URL('../dist/three.module.min.js',import.meta.url).href
 registerHooks({resolve(name,context,next){return next(name==='three'?three:name,context)}})
-const {surfaceQueue,staticMaps,uploadPrints}=await import('../dist/residency.js')
+const {surfaceQueue,surfaceBytes,staticMaps,uploadPrints}=await import('../dist/residency.js')
 
+// Inspect the WebP dimensions without allocating any decoded surfaces.
+const root=new URL('../dist/assets/',import.meta.url)
+function dimensions(data){
+  assert.equal(data.toString('ascii',8,12),'WEBP')
+  switch(data.toString('ascii',12,16)){
+    case 'VP8X':return [data.readUIntLE(24,3)+1,data.readUIntLE(27,3)+1]
+    case 'VP8 ':return [data.readUInt16LE(26)&16383,data.readUInt16LE(28)&16383]
+    case 'VP8L':return [1+(data.readUInt16LE(21)&16383),1+((data.readUIntLE(22,3)>>6)&16383)]
+    default:throw Error('Unexpected WebP header')
+  }
+}
+const files=readdirSync(root).filter(f=>f.endsWith('.webp'))
+const cost=new Map(),limitBytes=18*1048576
+for(const file of files){
+  const [w,h]=dimensions(readFileSync(new URL(file,root))),url='assets/'+file
+  const actual=w*h*4
+  assert(actual>0&&actual<=surfaceBytes(url)&&surfaceBytes(url)<=limitBytes,file)
+  cost.set(url,actual)
+}
 const original=T.ImageLoader.prototype.load
 try{
+  // Saturate the loader with the largest images first. Complete in
+  // reverse order and fail a large sheet to verify its slot recovers.
+  const urls=[...cost.keys()].sort((a,b)=>cost.get(b)-cost.get(a))
+  for(const limit of [2,4]){
+    const pending=[]
+    let active=0,peak=0,done=0,errors=0
+    T.ImageLoader.prototype.load=function(url,ok,_,fail){
+      active+=cost.get(url)
+      peak=Math.max(active,peak)
+      assert(active<=limitBytes)
+      pending.push(()=>{
+        if(url===urls[1])fail()
+        else ok({width:1,height:1})
+      })
+    }
+    const manager=new T.LoadingManager(()=>done++,url=>{active-=cost.get(url)},()=>errors++)
+    const queue=surfaceQueue({initTexture:t=>t.onUpdate(t)},limit,manager)
+    for(const url of urls)queue.load(url)
+    await Promise.resolve()
+    while(pending.length)pending.pop()()
+    assert.equal(done,1)
+    assert.equal(active,0)
+    assert.equal(errors,1)
+    console.log('Decoded peak with',limit,'slots across',urls.length,'surfaces',peak)
+  }
   for(const limit of [2,4]){
     const files=[],list=[],failed=[]
     let current=0,peak=0,finished=0,uploads=0,progress=0

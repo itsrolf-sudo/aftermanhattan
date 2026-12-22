@@ -11,8 +11,15 @@ if(!env.PAIR_DIST)throw Error('Set PAIR_DIST to the previous dist directory.');
 const folder=fs.mkdtempSync(path.join(os.tmpdir(),'after-pair-'));
 const file=i=>path.join(folder,i+'.json');
 const dirs=[env.PAIR_DIST,env.DIST||path.join(__dirname,'../dist')];
+// A current hand comparison uses the same loading policy as each game.
+// Keep older checkouts comparable by using the compatibility path on
+// both sides if either predates the queue. GAME_QUEUE=0 overrides this.
+const queue=env.GAME_QUEUE??(env.HANDS==='1'&&dirs.every(dir=>{
+  const module=path.join(dir,'residency.js');
+  return fs.existsSync(module)&&fs.readFileSync(module,'utf8').includes('function surfaceQueue(');
+})?'1':'0');
 const runs=dirs.map((dir,i)=>fork(path.join(__dirname,'renderer.cjs'),[],{
-  env:{...env,DIST:dir,PAIR_RENDER:'1',BASE:'',OUT:file(i),OPTICS:'',REFLECTION_ATLAS:''}
+  env:{...env,GAME_QUEUE:queue,DIST:dir,PAIR_RENDER:'1',BASE:'',OUT:file(i),OPTICS:'',REFLECTION_ATLAS:''}
 }));
 function next(child){
   return new Promise((resolve,reject)=>{
@@ -45,6 +52,18 @@ async function compare(){
   });
   assert.deepEqual(before.settings,after.settings);
   assert.deepEqual(before.weather,after.weather);
+  // Use only for optimizations which must preserve every output pixel.
+  // This is opt-in so comparisons across intentional art changes still work.
+  if(env.EXACT==='1'){
+    assert.deepEqual(before.rows.map(r=>r.name),after.rows.map(r=>r.name));
+    for(const [i,row] of after.rows.entries()){
+      const ref=before.rows[i];
+      assert.ok(ref.imageHash&&row.imageHash,'Missing readback at '+row.name);
+      assert.equal(row.imageHash,ref.imageHash,'Changed image at '+row.name);
+      assert.deepEqual(row.samples.map(x=>[x.triangles,x.calls,x.passes]),
+                       ref.samples.map(x=>[x.triangles,x.calls,x.passes]),row.name);
+    }
+  }
   const both={before,after};
   fs.writeFileSync(env.OUT||'paired.json',JSON.stringify(both,null,2)+'\n');
   fs.unlinkSync(file(0));fs.unlinkSync(file(1));fs.rmdirSync(folder);

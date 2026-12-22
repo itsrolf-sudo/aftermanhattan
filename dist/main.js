@@ -37,7 +37,9 @@ export async function init(title){
     weather:0,timeMode:0,mode:defaultGraphics(touch),view:0,active:false,meter:false,muted:false,
     canFull:!!document.fullscreenEnabled,full:!!document.fullscreenElement}
   document.addEventListener('visibilitychange',()=>snd.mute(document.hidden||state.muted||fatal))
-  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'})
+  // Only the final, depth-independent FXAA pass reaches the canvas.
+  // The scene, sun and reflection own their full depth attachments.
+  const gl=canvas.getContext('webgl2',{alpha:false,depth:false,antialias:false,powerPreference:'high-performance'})
   if(!gl){fail('This walk requires WebGL 2. Enable hardware acceleration or open it in another browser.');return}
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('The graphics device was disconnected. Reload to return to the dock.')})
   const renderer=new T.WebGLRenderer({canvas,context:gl,antialias:false})

@@ -286,7 +286,13 @@ exports.run=async function({city,p,ren,T,gl,checkGL,w,h,createCanvas,describe,ti
       if(save)console.log(file,name,calls,triangles,rig?.visible?'rig':'')
       previous.copy(p.feet)
     }
-    if(timing)result.rows.push({...summarize(name,samples),samples})
+    if(timing){
+      const row={...summarize(name,samples),samples}
+      // The final readback is already required for the blank-frame check.
+      // Compare every channel after timing, without retaining the pixels.
+      if(env.PAIR_RENDER==='1')row.imageHash=require('node:crypto').createHash('sha256').update(pixels).digest('hex')
+      result.rows.push(row)
+    }
   }
   if(env.WARM_RIG==='1'){
     assert(warmDraws>0)
