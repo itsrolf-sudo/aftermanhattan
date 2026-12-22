@@ -36,6 +36,7 @@ global.window=Object.assign(new EventTarget(),{AudioContext:class{constructor(){
 const {createKit}=await import('../dist/kit.js')
 const {district}=await import('../dist/city.js')
 const {water}=await import('../dist/water.js')
+const {climbingBody}=await import('../dist/climb-body.js')
 const {volume}=await import('../dist/sky.js')
 const {player}=await import('../dist/player.js')
 const {sound}=await import('../dist/sound.js')
@@ -57,6 +58,7 @@ const p=player(k,{...snd,
   step(surface,...detail){events[surface]=(events[surface]||0)+1;snd.step(surface,...detail)},
   effect(name,...detail){events[name]=(events[name]||0)+1;snd.effect(name,...detail)}
 })
+const pose=climbingBody(k,camera)
 const sections=new Map(),costs=[]
 let tick=0,ticks,depth=0,voices=0,rain=0
 function mark(name){
@@ -76,6 +78,7 @@ async function frame(){
   camera.updateMatrixWorld()
   const wind=k.weather.advance(camera.position,t,dt,baseWind)
   for(const fn of k.dynamic)fn(t,dt,wind,p.feet)
+  pose(p.climbing,t,dt)
   river.update(t,dt,wind,p.feet)
   const before=performance.now()
   snd.update(camera,p.feet,t,dt,wind,p.indoor,p.swimming)
@@ -190,6 +193,7 @@ async function tour(){
 async function render(){
   snd.intro()
   snd.bind(k)
+  assert.equal(typeof k.waterField.paddle,'function')
   await snd.ready()
   assert.equal(snd.stats().errors,0)
   assert(snd.stats().clips>0)
@@ -209,6 +213,7 @@ async function render(){
     {mean:average.toFixed(3),p95:costs[Math.floor(costs.length*.95)].toFixed(3)})
   console.log({events,voices,rain,stats})
   snd.dispose()
+  assert.equal(k.waterField.paddle,null)
   for(const name of ['wood','metal','roof','tile','water','ladder','hinge','splash','jump','stance'])assert(events[name],name)
   assert(voices>0)
   assert(rain>.05,'Cloud-driven shower did not reach the listener')

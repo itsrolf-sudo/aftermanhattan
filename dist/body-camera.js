@@ -182,13 +182,32 @@ export function bodyCamera(k,feet,eye){
     const rail=climb?climb.sway:0,reach=climb?climb.lean:0
     const arm=brace.tick(rail,35,dt),chest=pull.tick(reach,29,dt)
     const duck=climb?climb.duck:mantle?mantle.duck:0
+    // The hand clock keeps a slow catch in phase even during a head
+    // turn. At depth the bilateral pull replaces the alternating roll.
+    const pov=k.pov
     const swing=walk*submerged
-    const stroke=swing>.0001?sin(phase*PI*2-.7):0
+    let stroke=0,shoulderRoll=0
+    if(swing>.0001){
+      const cycle=afloat&&pov?pov.stroke*PI*2:phase*PI
+      stroke=sin(2*cycle-.7)
+      if(deep>0)stroke+=(sin(cycle-.7)-stroke)*deep
+      shoulderRoll=swing*(1-deep)*sin(cycle+.44)
+    }
+    const act=ground&&pov?.reach
+    let workLean=0
+    if(act){
+      // Press into the fitting, then yield to its motion. Apply to the
+      // existing dampers so camera settings and wall clearance still apply.
+      const t=act.age-act.contact
+      workLean=act.effort*smoothstep(t,-.19,.016)*(1-smoothstep(t,.032,.39))
+      if(act.filled)workLean-=.008*smoothstep(act.age,1,1.45)*(1-smoothstep(act.age,1.54,1.97))
+      else if(act.item?.socket?.taste)workLean-=.005*smoothstep(act.age,.43,.76)*(1-smoothstep(act.age,.91,1.18))
+    }
     const airborne=!ground&&!afloat&&!climb&&!mantle?clamp(v.y/4.4,-1,1):0
     const x=lateral.tick(.023*transfer+.0031*posture+.0028*waist+.006*inhale*submerged-
-      .43*lean+.026*swing*foot*handoff,20-6*submerged,dt)
+      .43*lean+.022*shoulderRoll+.32*workLean,20-6*submerged,dt)
     const z=fore.tick(.005*inhale+.023*sprint+.027*crouch+.074*duck-.011*back+
-      .023*swing*stroke-.0035*look+.009*slope,19-6*submerged,dt)
+      .023*swing*stroke+workLean-.0035*look+.009*slope,19-6*submerged,dt)
     const bounce=lift.tick(gait+.0036*inhale+(stair?.003*transfer:0)-.009*slope,
       21.6-5.1*landing-2.8*softness,dt)
     const contact=heel.tick(0,48-13*softness,dt)
@@ -197,11 +216,11 @@ export function bodyCamera(k,feet,eye){
     // The head counter-rotates against torso translation, keeping a
     // distant fixation point steady. Close contact still moves the lens.
     const roll=bank.tick(-lean+.0088*transfer+.00088*posture+.0019*waist+
-      .46*arm+.014*swing*foot*handoff+((ground||afloat) ? .74*waves*surface.roll : 0),17,dt)
+      .46*arm+.014*shoulderRoll-.19*workLean+((ground||afloat) ? .74*waves*surface.roll : 0),17,dt)
     const swivel=neck.tick(-.0042*transfer+.091*x+.00074*posture-.0018*(follow-.54*waist)+
-      .23*arm+.008*swing*foot*handoff,19,dt)
+      .23*arm+.008*shoulderRoll,19,dt)
     const tiltGoal=.00145*inhale-.0018*look-.103*bounce-.009*sprint-.006*crouch-
-      .043*duck+.014*airborne+.007*swing*stroke+.006*deep*v.y+.009*slope+((ground||afloat) ? .66*waves*surface.pitch : 0)
+      .043*duck-.24*workLean+.014*airborne+.007*swing*stroke+.006*deep*v.y+.009*slope+((ground||afloat) ? .66*waves*surface.pitch : 0)
     const pitchDelta=nod.tick(tiltGoal,20,dt)
     lens.yaw=yaw+angular*clamp(swivel,-.027,.027)
     lens.pitch=clamp(pitch+angular*clamp(pitchDelta,-.046,.046),-1.53,1.53)

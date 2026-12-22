@@ -611,8 +611,8 @@ function packaging(k) {
 // coordinates so the wake stays where the hand entered, even on a turn.
 // The same fixed-size pools serve both bare hands and gloves.
 export function paddleWake(k){
-  const hands=[0,1].map(()=>({p:new T.Vector3(),previous:new T.Vector3(),
-    frame:-1,last:-Infinity,hit:-Infinity,height:0,load:0,air:0}));
+  const hands=[-1,1].map(side=>({side,p:new T.Vector3(),previous:new T.Vector3(),
+    frame:-1,last:-Infinity,hit:-Infinity,pull:-Infinity,height:0,load:0,lastLoad:0,air:0}));
   const crests=Array.from({length:8},()=>({t:-Infinity,x:0,y:0,z:0,vx:0,vz:0,power:0}));
   let slot=0,until=-Infinity;
   function hand(i,t,p,load){
@@ -623,7 +623,7 @@ export function paddleWake(k){
     if(cut){
       until=-Infinity;
       for(const a of crests)a.t=-Infinity;
-      for(const h of hands){h.last=h.hit=-Infinity;h.air=0}
+      for(const h of hands){h.last=h.hit=h.pull=-Infinity;h.air=0}
     }
     for(const h of hands){
       if(h.frame!==t){h.last=-Infinity;h.air=0;continue}
@@ -647,7 +647,19 @@ export function paddleWake(k){
           a.y=levelAt(a.x,a.z,a.t,wind);
           a.vx=.26*vx;a.vz=.26*vz;
           a.power=clamp(.12+.71*Math.abs(vy)+.16*speed,.14,1.23)*(vy<0?1:.72);
-          if(vy<0)h.air+=5*a.power;
+          if(vy<0){
+            h.air+=5*a.power;
+            if(vy<-.11&&speed>.24&&t-h.pull>.32){
+              h.pull=t;
+              k.waterField?.paddle?.(h.side,speed,0);
+            }
+          }
+        }
+        // Underwater the hands never cross the surface. Trigger on the
+        // pressure stroke instead. Avoid a second cue after a surface catch.
+        if(h.lastLoad<.65&&h.load>=.65&&offset<-.078&&speed>.28&&t-h.pull>.62){
+          h.pull=t;
+          k.waterField?.paddle?.(h.side,speed,-offset);
         }
         // Entrained air off the leading edge and small beads released
         // during the pull. Integrate by distance, including low frame rates.
@@ -661,7 +673,7 @@ export function paddleWake(k){
           }
         }else h.air=0;
       }else if(dt!==0)h.air=0;
-      previous.copy(p);h.height=offset;h.last=t;
+      previous.copy(p);h.height=offset;h.lastLoad=h.load;h.last=t;
     }
     if(t>until)return falling;
     for(const a of crests){

@@ -291,7 +291,7 @@ export function climbingBody(k,camera){
   const rest=new V(0,-1,0)
   // Prime the shared joint solver and both contact lists at startup.
   // Each action is procedural, with no clip downloads or lazy rig binds.
-  for(const mode of ['brace','swim','rest','grasp','phone','drink','spoon']){
+  for(const mode of ['brace','swim','grasp','phone','drink','spoon']){
     halves[0].fingers.pose(mode,.76,mode==='drink'?.041:mode==='spoon'?.011:.017,.2,rest,.31)
   }
   halves[0].fingers.pose('rung',1,.032,0,rest)
@@ -324,7 +324,7 @@ export function climbingBody(k,camera){
   }
   // All targets are expressed in one orthonormal frame per pose. Only
   // after solving the arm do we derive the wrist-relative forearm bone.
-  function solve(i,mode,curl,radius,extension=0,load=0){
+  function solve(i,mode,curl,radius,extension=0,load=0,pointMix=0){
     const {hand,fingers,forearm,upper}=halves[i],skin=fingers.mesh
     wrist.copy(skin.position).applyQuaternion(hand.quaternion).add(hand.position)
     // Full detail at close range. At distance only switch the index
@@ -355,6 +355,15 @@ export function climbingBody(k,camera){
     face.copy(Z).applyQuaternion(hand.quaternion).multiplyScalar(.33)
     face.x-=.32;face.y+=.62;face.z+=.72
     poseLink(forearm,cuff,elbow,.278,face)
+    // Gather the ribbed knit under a flexed wrist. Let the jacket fill
+    // out at the elbow as the two sewn lengths fold against one another.
+    // The longitudinal scale and both ends stay on the solved limb axis.
+    const flex=clamp(1+toward.dot(face.copy(Y).applyQuaternion(hand.quaternion)),0,1)
+    const folded=clamp(1+reachDir.dot(toward)/.58,0,1)
+    const gather=clamp(.9-forearm.scale.y,-.11,.1)*.32+.035*folded
+    forearm.scale.x=1+gather+.034*flex
+    forearm.scale.z=1+gather-.021*flex
+    upper.scale.z=1+.046*folded
     if(mode!=='rung'){
       // A shoulder rolls forward when reaching. Run the back of the
       // jacket into the torso behind the lower edge of the view, even
@@ -370,7 +379,7 @@ export function climbingBody(k,camera){
     }
     poseLink(upper,elbow,shoulder,.289,face.set(-.32,.62,.72))
     toward.applyQuaternion(inverse.copy(hand.quaternion).invert())
-    fingers.pose(mode,curl,radius,breath,toward,load)
+    fingers.pose(mode,curl,radius,breath,toward,load,pointMix)
   }
   // The last free stroke is relative to the shoulders. Preserve both
   // its position and rotation as the grip migrates to a fixed support.
@@ -401,23 +410,34 @@ export function climbingBody(k,camera){
       const grip=a.hands[i],step=a.boots[i]
       const rail=grip.rail,lift=grip.release
       const blend=a.blend,away=1-blend
-      const strain=blend*(grip.load||0)
-      shoulder.set(ex+.199-.011*strain,eye.y-.232+.024*strain,eye.z+.082-.016*strain)
+      // Take the first bar with the higher hand. The trailing shoulder
+      // follows while the other side carries the load. Stagger only the
+      // travel, never the actual point of contact with the ladder.
+      const other=a.hands[1-i]
+      const leadingHand=clamp((grip.y-other.y)/a.spacing,-1,1)
+      const seat=blend+.34*leadingHand*blend*away
+      const free=grip.free??smoothstep(lift,.02,.79)
+      const strain=seat*(1-free)*(.32*(grip.load||0)+.68*other.release)
+      const liftOff=seat*lift
+      shoulder.set(ex+.199-.014*strain+.013*liftOff,
+        eye.y-.232+.032*strain+.027*liftOff,eye.z+.082-.019*strain-.046*liftOff)
       local(grip,hand.position,a,s)
-      if(!crossing)hand.position.lerp(heel.set(ex+.306,eye.y-.69,eye.z-.025),away)
+      if(!crossing)hand.position.lerp(heel.set(ex+.306,eye.y-.69,eye.z-.025),1-seat)
       const tilt=clamp((hand.position.y-eye.y)*1.32-.46,-1.29,-.18)
-      const radius=lerp(a.swim?.026:a.fire?.027:.032,a.swim?.026:a.fire?.039:.046,rail)
-      const force=blend*(1-(grip.free??smoothstep(lift,.02,.79)))
-      hand.rotation.set(lerp(tilt,-1.57,rail)-lift*.254+.034*a.lean,
-        -.137*lift*(1-rail),-rail*PI*.5+away*.19+.077*lift,'ZXY')
+      const radius=lerp(a.swim?.026:a.fire?.027:.032,a.swim?.032:a.fire?.039:.046,rail)
+      // Release before sliding up the rail. Pronation follows the elbow
+      // in flight and rotates about the rung axis under load.
+      const force=smoothstep(seat,.43,.984)*(1-free)
+      hand.rotation.set(lerp(tilt,-1.57,rail)-liftOff*(a.down?.14:.26)+.061*strain+.034*a.lean,
+        -.137*liftOff*(1-rail),-rail*PI*.5+(1-seat)*.19+.077*liftOff,'ZXY')
       fingers.gripCenter(fingers.mesh.position,radius).negate()
       if(crossing&&blend<1){
         const {scull}=halves[i]
         scull.x+=ex;scull.y+=eye.y;scull.z+=eye.z
-        fromSwim(i,blend)
+        fromSwim(i,seat)
         scull.x-=ex;scull.y-=eye.y;scull.z-=eye.z
       }
-      solve(i,'rung',force,radius,0,lift)
+      solve(i,'rung',force,radius,0,liftOff)
       hip.set(ex+.109,eye.y-.726,eye.z+.119)
       local(step,shoe.position,a,s)
       // Roll the leading foot over the landing instead of letting the
@@ -451,29 +471,56 @@ export function climbingBody(k,camera){
   }
   // target is a contact in the horizontal body frame. pivot is the same
   // contact on the anatomical model in wrist coordinates.
-  function reach(i,mode,amount,press,r=.017,load=0){
+  const tapWrist=new V(),tapRotation=new T.Quaternion()
+  function shoulderDrop(){
+    // When reduced motion holds the lens still, the working shoulder
+    // can continue down toward a hip-height handle independently.
+    const drawer=k.pov?.reach?.kind==='drawer'
+    return .114*smoothstep(-target.y,.58,1.04)+(drawer?clamp(-target.y-.735,0,.188):0)
+  }
+  function reach(i,mode,amount,press,r=.017,load=0,transfer=1){
     if(amount<.001&&!(mode==='brace'&&crossing))return
     visible(i,true)
     const {hand,fingers}=halves[i]
-    shoulder.set(.187,-.204-.114*smoothstep(-target.y,.58,1.04),.069)
+    shoulder.set(.187,-.204-shoulderDrop(),.069)
     end.copy(target).sub(tip.copy(pivot).applyQuaternion(q))
     toHand.subVectors(end,shoulder)
     const length=toHand.length()
     // Lean into low counters with the shoulder girdle. Keep the elbow
     // and forearm at their solved lengths as the cup leaves its stand.
     const counter=mode==='spoon'||mode==='drink'
-    const shift=counter?clamp(length-.72,0,.112):0
+    const shift=counter?clamp(length-.72,0,.112):mode==='grasp'||mode==='point'?clamp(length-.708,0,.086):0
     if(shift)shoulder.addScaledVector(toHand,shift/length)
     const maxLength=mode==='brace'?.85:counter?.806:.765
     if(length-shift>maxLength)end.copy(shoulder).addScaledVector(toHand,maxLength/length)
     const arc=amount*(1-amount)
-    hand.position.set(.295,-.627,-.105).lerp(end,amount)
-    hand.position.x+=.128*arc
-    hand.position.y+=.151*arc
-    // The hand turns ahead of the forearm on approach. The additional
-    // rotation vanishes at both endpoints without easing the hardware.
-    hand.quaternion.copy(neutral).slerp(q,amount+.29*arc)
-    if(arc>0)hand.quaternion.multiply(turn.setFromAxisAngle(Y,-.31*arc))
+    hand.position.copy(end)
+    hand.quaternion.copy(q)
+    if(arc>0){
+      // The sleeve starts alongside the hip. Looking down moves the
+      // launch point behind the lower edge, even at portrait FOV.
+      const down=smoothstep(-camera.rotation.x,.09,1.08)
+      const sign=2*i-1
+      eye.set(.268*sign,-.493,-.038).applyQuaternion(aim)
+      eye.x*=sign
+      hand.position.set(.284,-.545,-.074).lerp(eye,down).lerp(end,amount)
+      shoulder.z+=.172*down*(1-amount)*(1-amount)
+      // Sweep around a counter, or tuck the reaching elbow in for a tap.
+      hand.position.x+=(counter?.206:mode==='point'?.069:.126)*arc
+      hand.position.y+=(counter?.258:.152)*arc
+      hand.position.z+=(mode==='grasp'?.139:.052)*arc
+      // The hand turns ahead of the forearm on approach. The additional
+      // rotation vanishes at both endpoints without easing the hardware.
+      hand.quaternion.copy(neutral).slerp(q,amount+.29*arc)
+      hand.quaternion.multiply(turn.setFromAxisAngle(Y,-.31*arc))
+    }else if(transfer<1){
+      // Move from the spring lever to the waiting cup in a single
+      // sweep. Both endpoints are wrist sockets, not object centres.
+      hand.position.lerp(tapWrist,1-transfer)
+      hand.position.z+=.25*transfer*(1-transfer)
+      hand.position.y+=.105*transfer*(1-transfer)
+      hand.quaternion.slerp(tapRotation,1-transfer)
+    }
     fingers.mesh.position.setScalar(0)
     if(mode==='brace'&&crossing){
       // One envelope, from the last actual paddle to the dry support.
@@ -489,7 +536,7 @@ export function climbingBody(k,camera){
       const above=.043*(1-smoothstep(amount,.8,1))
       hand.position.y=lerp(lastSwimY-root.position.y+halves[i].scull.y,end.y+above,lift)
     }
-    solve(i,mode,press,r,.086,load)
+    solve(i,mode,press,r,.086,load,1-transfer)
   }
   function grip(r,mode){
     halves[1].fingers.gripCenter(pivot,r,mode)
@@ -522,24 +569,37 @@ export function climbingBody(k,camera){
     reach(0,'phone',1,.87,.016)
     const poke=smoothstep(tap,0,.155)*(1-smoothstep(tap,.187,.418))
     if(poke>0){
-      target.set(0,-.056,.006).applyQuaternion(a.quaternion).add(a.position)
-      alignPoint(toward.set(-.51,.34,-.91).applyQuaternion(a.quaternion))
+      // Aim the rounded index pad, not the nail, at the glass. Clear
+      // the raised case on the way in and on the lift after a press.
+      const pad=k.gloves?.0084:.0072
+      target.set(-.0044,-.0558,pad+.138*(1-poke)).applyQuaternion(a.quaternion).add(a.position)
+      alignPoint(toward.set(-.51,.34,-.91))
+      q.premultiply(a.quaternion)
       reach(1,'point',poke,yieldTap)
     }
   }
   function carry(p,a){
     const item=k.heldItem||a.item
     const putting=a?.kind==='place',taking=a?.kind==='carry'
-    const progress=putting?smoothstep(a.age,0,a.contact):taking?1-smoothstep(a.age,a.contact,a.contact+.333):0
-    const release=putting?smoothstep(a.age,a.contact+.013,a.contact+.333):taking?1-smoothstep(a.age,0,a.contact):0
+    const progress=putting?smoothstep(a.age,0,a.contact):taking?1-smoothstep(a.age,a.contact+.023,a.contact+.366):0
+    const release=putting?smoothstep(a.age,a.contact+.054,a.contact+.333):taking?1-smoothstep(a.age,0,a.contact):0
+    const gripForce=putting?1-smoothstep(a.age,a.contact,a.contact+.115):taking?smoothstep(a.age,a.contact-.076,a.contact):1
     const sway=(p.swing||0)*(1-progress),dip=(p.dip||0)*(1-progress)
-    const step=sin(p.bob*PI)
-    target.set(.075+.094*wide+.004*breath+.019*sway,-.116+.006*step+.018*dip,-.331).applyQuaternion(aim)
+    const step=sin(p.bob*PI-.27)*(p.stride||0)
+    const lower=p.stow?smoothstep(p.stow,0,1)*(1-progress):0
+    target.set(.075+.094*wide+.004*breath+.019*sway+.006*step,-.116+.006*step+.018*dip,-.331).applyQuaternion(aim)
     // Keep a held bottle on the near side of a wall or a counter.
     tmpWorld.copy(target).applyQuaternion(root.quaternion).add(root.position)
     const stop=p.blocked(root.position,tmpWorld,.085)
     target.clampLength(0,Math.max(.119,stop))
-    if(progress>0)target.lerp(map(end.copy(a.target)),progress)
+    if(lower>0)target.lerp(end.set(.237,-.428,.035).applyQuaternion(aim),lower)
+    if(progress>0){
+      // Lift the bottom ring clear before drawing the bottle back. On
+      // placement the same path sets it down vertically and unloads it.
+      const y=target.y
+      target.lerp(map(end.copy(a.target)),smoothstep(progress,0,.89))
+      target.y=lerp(y,end.y,progress)+.186*progress*(1-progress)
+    }
     // Rotate the bottle and the grip about one pivot, keeping the
     // bottle upright as it lands on the support.
     const pitch=.047*dip+.027*(breath+step)*(1-progress),bank=-.093*sway
@@ -548,18 +608,26 @@ export function climbingBody(k,camera){
       const m=item.mesh
       m.visible=true
       m.position.copy(target).applyQuaternion(root.quaternion).add(root.position)
-      m.quaternion.copy(root.quaternion).multiply(tilt).multiply(inverse.setFromAxisAngle(Y,PI))
+      let spin=PI
+      if(progress>0&&a.restYaw!==undefined){
+        const delta=a.restYaw-p.yaw-PI
+        // Keep the same winding if the player turns through the back
+        // of the shelf during a pickup, including across +/- pi.
+        a.turns??=Math.round(delta/(2*PI))
+        spin+=(delta-a.turns*2*PI)*progress
+      }
+      m.quaternion.copy(root.quaternion).multiply(tilt).multiply(inverse.setFromAxisAngle(Y,spin))
     }
     q.setFromEuler(xyz.set(-1.31+.043*breath*(1-progress),0,-PI*.5,'ZXY')).premultiply(tilt)
     grip(item.radius,'drink')
-    reach(1,'drink',1-release,smoothstep(1-release,.57,1),item.radius,.29+.34*progress)
+    reach(1,'drink',1-release,gripForce,item.radius,.29+.34*progress+.12*abs(step))
   }
   const tmpWorld=new V()
   // The bowl and stem of the spoon move as one with
   // the grasp. Pass through the bowl, lift clear, pause, then put it back.
   function taste(t){
     const amount=smoothstep(t,0,.204)*(1-smoothstep(t,1.246,1.52))
-    if(amount<=0)return
+    if(amount<.001)return
     const up=smoothstep(t,.292,.736),down=smoothstep(t,.915,1.237)
     const lift=up-down,tipIn=smoothstep(t,.63,.805)*(1-smoothstep(t,.89,1.016))
     const dip=smoothstep(t,.15,.23)*(1-smoothstep(t,.247,.34))
@@ -584,8 +652,19 @@ export function climbingBody(k,camera){
     // Release the spring tap, sweep across the drainboard, and close
     // the fingers before moving the cup. Pull it clear of the spout
     // horizontally before raising the elbow. Reverse on set-down.
-    const amount=smoothstep(t,.431,.745)*(1-smoothstep(t,2.044,2.341))
-    const pressure=smoothstep(t,.599,.782)*(1-smoothstep(t,2.054,2.216))
+    const amount=1-smoothstep(t,2.092,2.341)
+    const pressure=smoothstep(t,.652,.782)*(1-smoothstep(t,2.044,2.166))
+    const transfer=smoothstep(t,.408,.731)
+    if(transfer<1){
+      // The valve has just sprung back. Reconstruct its final pointing
+      // pose from the actual tip, even when simulation skips a frame.
+      map(target)
+      alignPoint(toward.copy(target).sub(tip.set(.195,-.245,0)))
+      tapRotation.copy(q)
+      tapWrist.copy(target).sub(tip.copy(pivot).applyQuaternion(q))
+      shoulder.set(.187,-.204-shoulderDrop(),.069)
+      tapWrist.sub(shoulder).clampLength(0,.851).add(shoulder)
+    }
     const lift=smoothstep(t,.811,1.303)*(1-smoothstep(t,1.565,2.041))
     const tipIn=smoothstep(t,1.186,1.44)*(1-smoothstep(t,1.545,1.791))
     const clear=smoothstep(lift,0,.31)*(1-smoothstep(lift,.31,1))
@@ -602,7 +681,7 @@ export function climbingBody(k,camera){
     cup.quaternion.copy(root.quaternion).multiply(cupTilt)
     q.setFromEuler(xyz.set(-1.321+.099*tipIn,0,-PI*.5,'ZXY')).premultiply(cupTilt)
     grip(r,'drink')
-    reach(1,'drink',amount,pressure,r,.18+.5*tipIn)
+    reach(1,'drink',amount,pressure,r,.18+.5*tipIn,transfer)
   }
   function operate(a){
     const {age:t,door,item,side}=a,handle=door?.handle
@@ -610,10 +689,10 @@ export function climbingBody(k,camera){
     if(socket?.taste){map(target.copy(socket.pos));taste(t);return}
     if(tap){
       tap.press(smoothstep(t,.17,.24)*(1-smoothstep(t,.28,.408)),target)
-      if(a.filled&&t>.431){drink(t,tap);return}
+      if(a.filled&&t>=.408){drink(t,tap);return}
     }
     const hardware=!!(door||item.axis||socket?.radius)
-    const stop=door?.523:hardware?.632:tap?.279:.309
+    const stop=door?.523:hardware?.632:tap?.408:.309
     const lift=smoothstep(t,0,a.contact)*(1-smoothstep(t,stop,stop+(tap?.16:.271)))
     if(lift<=0)return
     let r=.017
@@ -633,31 +712,43 @@ export function climbingBody(k,camera){
       r=item.radius
     }else if(!tap)target.copy(socket?.pos||a.target)
     map(target)
-    const press=smoothstep(t,.111,a.contact+.008)*(1-smoothstep(t,stop-.029,stop+.144))
+    const press=smoothstep(t,hardware?.139:.111,a.contact)*(1-smoothstep(t,tap?.28:stop-.026,tap?.408:stop+.106))
     const facing=-target.z/Math.max(.01,target.length())
-    const active=lift*smoothstep(facing,-.32,.29)
+    // Judge the reach cone against the gaze as well as the torso.
+    // Looking down at a moving drawer foreshortens its horizontal span.
+    const sight=hardware?-tmpWorld.copy(target).applyQuaternion(view).z/Math.max(.01,target.length()):facing
+    const active=tap?lift:lift*smoothstep(Math.max(facing,sight),-.32,.29)
     if(hardware){
       normal.applyQuaternion(toLocal)
       const vertical=a.kind==='pull'||a.kind==='cabinet'||socket?.vertical
+      // Roll under load about the axis of the fitting. The pivot is
+      // solved after this rotation so even a thin lever stays seated.
+      const load=press*smoothstep(t,a.contact,stop)
       if(vertical){
         sideward.set(0,-1,0)
         along.crossVectors(normal,sideward).normalize()
         q.setFromRotationMatrix(axes.makeBasis(sideward,along,normal))
-        q.multiply(turn.setFromAxisAngle(X,-1.02+.083*press))
+        const follow=door?(door.goal?1:-1)*side:-1
+        q.multiply(turn.setFromAxisAngle(X,-1.02+.083*press+.157*follow*load))
       }else{
         bar.applyQuaternion(toLocal)
-        if(door?a.axisSign<0:bar.x<0)bar.negate()
+        a.axisSign??=bar.x<0?-1:1
+        if(a.axisSign<0)bar.negate()
         along.crossVectors(normal,bar).normalize()
         q.setFromRotationMatrix(axes.makeBasis(bar,along,normal))
         const angle=a.kind==='lid'?-.81:a.kind==='knob'?-.48:a.kind==='drawer'?-.93:-.64
-        q.multiply(turn.setFromAxisAngle(X,angle-.094*(1-press)))
+        const roll=a.kind==='lid'?.174:a.kind==='drawer'?-.113:socket?.dial?.041:-.066
+        q.multiply(turn.setFromAxisAngle(X,angle-.094*(1-press)+roll*load))
       }
       // Unload a receding handle before it pulls the wrist past arm
       // extension. Follow its moving surface exactly while planted.
       grip(r)
-      const span=tip.copy(pivot).applyQuaternion(q).add(end.set(.187,-.204,.069)).distanceTo(target)
-      const tension=press*smoothstep(span,.36,.74)
-      const release=1-smoothstep(t,a.contact,stop)*smoothstep(span,.706,.928)
+      // Measure from the lowered shoulder used by reach(), including
+      // the extra reach gained by bending down to a low fitting.
+      const drop=shoulderDrop()
+      const span=tip.copy(pivot).applyQuaternion(q).add(end.set(.187,-.204-drop,.069)).distanceTo(target)
+      const tension=Math.min(1,press*smoothstep(span,.36,.74)+load*(a.kind==='lid'?.28:.113))
+      const release=1-smoothstep(t,a.contact,stop)*smoothstep(span,.764,.93)
       reach(1,'grasp',active*release,press*release,r,tension)
     }else if(a.kind==='sit'||a.kind==='sleep'){
       q.setFromEuler(xyz.set(-1.53,.13,-.19))
@@ -719,7 +810,7 @@ export function climbingBody(k,camera){
     [.121,-.188,-.476,-.06,.12,.66,.12,-.18]
   ]
   const swimPole=new V(),air=new Float32Array(8),water=new Float32Array(8)
-  const neutralTurn=new T.Quaternion()
+  const neutralTurn=new T.Quaternion(),diveTilt=new T.Quaternion()
   function sampleStroke(path,phase,out){
     // Periodic Catmull-Rom keeps entry velocity continuous across a lap.
     const u=8*phase,i=Math.floor(u),f=u-i
@@ -727,17 +818,17 @@ export function climbingBody(k,camera){
     for(let j=0;j<8;j++)out[j]=b[j]+.5*f*(c[j]-a[j]+f*(2*a[j]-5*b[j]+4*c[j]-d[j]+
       f*(3*(b[j]-c[j])+d[j]-a[j])))
   }
-  let strokeTime=-Infinity,heading=0,steer=0,rise=0,strafe=0,back=0
+  let strokeTime=-Infinity,heading=0,steer=0,rise=0,strafe=0,back=0,neck=0,depthBlend=0
   function stroke(p,t){
     const dt=t-strokeTime,blend=smoothstep(p.swim,0,1)
     const field=k.waterField,v=p.velocity,sx=sin(p.yaw),cx=cos(p.yaw)
     const lateral=v?clamp((v.x*cx-v.z*sx)*.74,-1,1):0
     const reverse=v?smoothstep(v.x*sx+v.z*cx,.08,1.27):0
     const waterline=(field?.levelAt(root.position.x,root.position.z,t,k.weather?.wind??.4)??0)-root.position.y
-    const deep=smoothstep(waterline,-.265,.18)
+    const depth=smoothstep(waterline,-.255,.195),look=camera.rotation.x
     const vertical=clamp((k.dive?.vertical||0)*.71,-1,1)
     if(dt<0||dt>.2||blend<.01){
-      rise=vertical;steer=0;strafe=lateral;back=reverse
+      rise=vertical;steer=0;strafe=lateral;back=reverse;neck=look;depthBlend=depth
     }else if(dt>0){
       const dy=p.yaw-heading,rate=Math.atan2(sin(dy),cos(dy))/dt
       steer+=(clamp(rate*.39,-1,1)-steer)*(1-Math.exp(-dt*8))
@@ -745,51 +836,74 @@ export function climbingBody(k,camera){
       rise+=(vertical-rise)*response
       strafe+=(lateral-strafe)*response
       back+=(reverse-back)*response
+      neck+=(look-neck)*response
+      depthBlend+=(depth-depthBlend)*response
     }
     strokeTime=t;heading=p.yaw
-    // Looking up at the skyline leaves a surface catch in the canal.
-    // At depth the shoulders follow the dive, with room for head turns.
-    const pitch=deep*clamp(.73*camera.rotation.x+.285*rise,-1.14,1.01)
+    // Torso pitch trails the head, especially when reversing depth. A
+    // crest passing the lens mustn't flip both arms between stroke paths.
+    const deep=abs(depth-depthBlend)<.0001?depth:.31*depth+.69*depthBlend
+    const pitch=deep*clamp(.24*look+.47*neck+.44*rise,-1.22,1.15)
+    diveTilt.setFromAxisAngle(X,pitch)
     const drive=smoothstep(p.pace,.055,.95)*(1-.86*back)*(1-.57*abs(strafe))
     const line=clamp(waterline,-.43,-.265),drift=.009*breath
+    const push=Math.max(0,rise)*deep,plunge=Math.max(0,-rise)*deep
+    // Start behind the lower edge of the lens, even when the player
+    // watches the water directly underfoot. Finish in the same posture.
+    const tuck=clamp(look+.08,-1.46,0)
     for(let i=0;i<2;i++){
       const sign=i*2-1,bank=sign*steer,side=sign*strafe
       const phase=p.stroke+.006*sign*breath+.026*bank+.043*side
-      sampleStroke(crawl,phase+i*.5,air)
-      sampleStroke(pull,phase+.013*sign,water)
-      air[1]+=line
-      for(let j=0;j<8;j++)water[j]=lerp(air[j],water[j],deep)
+      // A small pause at full extension, then a brisker draw under
+      // load. Hold the streamline longer on the way down. Rising hands
+      // start the outsweep a fraction earlier to press water downwards.
+      const a=(phase+i*.063)*2*PI,s=sin(a),c=cos(a),arc=2*s*c,cross=c*c-s*s
+      const glide=phase-(.023+.011*plunge)*s+.014*push
+      if(deep<1){
+        sampleStroke(crawl,phase+i*.5-.013*arc,air)
+        air[1]+=line
+      }
+      if(deep>0)sampleStroke(pull,glide+.013*sign,water)
+      if(deep===0)water.set(air)
+      else if(deep<1)for(let j=0;j<8;j++)water[j]=lerp(air[j],water[j],deep)
       // Scull in a shallow figure eight. Turn the edges of the hands
       // into each reversal and load the outside arm when changing course.
-      const a=(phase+i*.063)*2*PI,s=sin(a),c=cos(a)
       const reach=lerp(.281+.092*s,water[0],drive)
-      const push=Math.max(0,rise)*deep,plunge=Math.max(0,-rise)*deep
       // Sculling sideways lengthens one sweep. In reverse the loaded
       // palm presses forward below the surface, then feathers back.
       const load=clamp(lerp(.27+.34*c*c+.37*back*s-.29*side*c,water[6],drive)+.14*bank,0,1)
       // Ease the wrists apart before the thumbs can meet on recovery.
       const span=reach-(1-wide)*.061+.038*bank+.038*push-.022*plunge+.073*side-.147
       target.set(.147+.5*(span+Math.sqrt(span*span+.00054)),
-        lerp(lerp(line,-.242,deep)+.027*sin(2*a)-.069*back*s,water[1],drive)+drift-.064*push*load,
-        lerp(-.416-.052*cos(2*a)+.121*back*c,water[2],drive)-.047*bank-.048*plunge+.05*push)
-      target.applyAxisAngle(X,pitch)
-      const scoop=lerp(.083+.18*sin(2*a)-.53*back*s,water[3],drive)+.14*push
+        lerp(lerp(line,-.242,deep)+.027*arc-.069*back*s,water[1],drive)+drift-.081*push*load,
+        lerp(-.416-.052*cross+.121*back*c,water[2],drive)-.047*bank-.045*plunge*(1-load)+.05*push)
+      target.applyQuaternion(diveTilt)
+      const scoop=lerp(.083+.18*arc-.53*back*s,water[3],drive)+.17*push
       const inward=lerp(.28-.18*s,water[4],drive)+.07*bank
-      const roll=lerp(-.62*c+.12-.49*side,water[5],drive)+.15*bank
+      const roll=lerp(-.62*c+.12-.49*side,water[5],drive)+.15*bank+.13*(push-plunge)*(1-load)
       q.setFromEuler(xyz.set(-PI*.5-scoop,inward,0,'YXZ'))
-        .multiply(turn.setFromAxisAngle(Y,roll)).premultiply(turn.setFromAxisAngle(X,pitch))
-      // Retract the entire paddle if its leading fingers would hit a wall.
+        .multiply(turn.setFromAxisAngle(Y,roll)).premultiply(diveTilt)
+      // Pad the ray for the width of the palm and the arc swept by the
+      // fingertips as the wrist feathers around an obstacle.
       tip.copy(Y).applyQuaternion(q).multiplyScalar(.178)
       end.addVectors(target,tip)
       tmpWorld.set(sign*end.x,end.y,end.z).applyQuaternion(root.quaternion).add(root.position)
-      const limit=p.blocked(root.position,tmpWorld,.069)
-      const amount=blend*smoothstep(limit/Math.max(.01,end.length()),.1,.93)
+      const limit=p.blocked(root.position,tmpWorld,.134)
+      const amount=(blend+sign*.31*blend*(1-blend))*smoothstep(limit/Math.max(.01,end.length()),.1,1)
       const {hand,fingers}=halves[i]
       visible(i,true)
-      hand.position.set(.295,-.627,-.105).lerp(target,amount)
+      hand.position.set(.325,-.608,-.042)
+      if(amount<1&&tuck)hand.position.applyAxisAngle(X,tuck)
+      hand.position.lerp(target,amount)
       fingers.mesh.position.setScalar(0)
-      shoulder.set(.19,-.211+.021*bank,.066).applyAxisAngle(X,pitch)
-      swimPole.set(1,lerp(-.29,water[7],drive),.34).applyAxisAngle(X,pitch)
+      // Lead the recovery at the elbow, and protract the shoulder
+      // towards the catch before loading the fingers and forearm.
+      const lift=lerp(-.29,water[7],drive)
+      const lead=smoothstep(-water[2],.31,.58)*drive
+      const retreat=-tuck*(1-amount)
+      shoulder.set(.19+.014*lift,-.211+.021*bank+.037*lift+.019*lead,
+        .066-.056*lead+.018*load+.08*retreat).applyQuaternion(diveTilt)
+      swimPole.set(1,lift+.25*retreat,.34-.12*lead+.48*retreat).applyQuaternion(diveTilt)
       // Preview the same bend as solve(), allowing the shoulder to roll
       // forward. The digits follow the forearm when leaving the water
       // instead of bending a fixed world-space paddle through the wrist.
@@ -814,36 +928,22 @@ export function climbingBody(k,camera){
       }
     }
   }
-  // Below the normal field of view the relaxed arms counterbalance
-  // the walking step. Resolve only in a downward view, and withdraw
-  // toward the body at a nearby wall, table or rail.
-  function resting(p,t){
-    const pace=(p.stride||0)*smoothstep(-camera.rotation.x,.69,1.04)
-    for(let i=0;i<2;i++){
-      const sign=i*2-1,swing=sign*sin(PI*p.bob-.41)*pace
-      const exhale=breath+sign*.29*sin(2.4*t)
-      const {hand,fingers}=halves[i]
-      shoulder.set(.194,-.222+.008*swing,.061)
-      const drop=smoothstep(-camera.rotation.x,.69,.96)
-      hand.position.set(.275+.007*exhale,-.743+.026*swing*swing+.006*exhale,.083-.182*drop-.214*swing)
-      tmpWorld.set(sign*hand.position.x,hand.position.y-.121,hand.position.z-.043)
-        .applyQuaternion(root.quaternion).add(root.position)
-      const room=p.blocked(root.position,tmpWorld,.072)
-      if(room<.56)continue
-      const tuck=1-smoothstep(room,.56,.91)
-      hand.position.z+=.227*tuck
-      hand.position.y+=.188*tuck
-      // Point the fingertips down, dorsal surface outward.
-      hand.quaternion.setFromAxisAngle(X,-2.83+.32*swing+.029*exhale)
-        .multiply(turn.setFromAxisAngle(Y,1.37+.056*swing))
-      fingers.mesh.position.setScalar(0)
-      visible(i,true)
-      solve(i,'rest',.24+.34*pace,.018,0,swing)
-    }
-  }
   let wasSwimming=false
   return function pose(a,t=0,dt=0){
     const p=k.pov
+    // Pitch, stride and proximity to an interactable can never opt the rig
+    // into a frame. Clear a finished action once. Leave both palettes and
+    // all child transforms alone on subsequent exploration frames.
+    const climbing=a?.blend>.001
+    const edge=a?.swim&&!a.down||p?.mantle?.wet
+    const active=climbing||(p&&(a?edge&&p.swim:
+      p.reach||p.mantle||p.phone||p.swim||k.heldItem))
+    if(!active){
+      if(root.visible)root.visible=spoon.visible=phone.root.visible=false
+      if(k.heldItem)k.heldItem.mesh.visible=false
+      wasSwimming=false
+      return
+    }
     const thermal=k.gloves?1:0
     if(surface.userData.gloves.value!==thermal){
       surface.userData.gloves.value=thermal
@@ -854,17 +954,10 @@ export function climbingBody(k,camera){
     dirty=true
     surface.userData.wet.value=p?.wet||0
     if(k.heldItem)k.heldItem.mesh.visible=false
-    const edge=a?.swim&&!a.down||p?.mantle?.wet
     const catching=edge&&(a?a.blend>.001:p.mantle.t>=-Math.min(.22,p.mantle.approach))
     crossing=!!(catching&&wasSwimming&&(a?a.blend<1:p.mantle.t<.404))
     if(!crossing)wasSwimming=false
     root.visible=false
-    const climbing=a?.blend>.001
-    if(!climbing&&(!p||a&&!(edge&&p.swim)))return
-    // Start the arm swing below the frustum before it enters, even
-    // on a phone's wider vertical FOV.
-    const glance=!a&&!p.mantle&&camera.rotation.x<-.69
-    if(!(climbing||glance||p.phone||p.swim||p.mantle||p.reach||k.heldItem))return
     breath=.64*sin(t*1.76)+.36*sin(t*2.59+.46)
     if(climbing){ladder(a);return}
     torso.visible=false
@@ -877,7 +970,10 @@ export function climbingBody(k,camera){
     view.copy(aim).invert()
     wide=smoothstep(camera.aspect,.52,1.12)
     const act=p.reach
-    if(p.phone>0)holdPhone(p,t)
+    if(p.phone>0){
+      holdPhone(p,t)
+      if(k.heldItem&&p.stow<1&&p.tap>=.42)carry(p,act)
+    }
     else if(p.mantle&&(!edge||catching))brace(p.mantle)
     else if(p.swim>0){
       stroke(p,t)
@@ -891,8 +987,7 @@ export function climbingBody(k,camera){
       }
     }
     else if(act&&act.kind!=='carry'&&act.kind!=='place')operate(act)
-    else if(k.heldItem||act)carry(p,act)
-    else if(glance)resting(p,t)
+    else if(act||k.heldItem&&p.stow<1)carry(p,act)
     root.visible=halves[0].group.visible||halves[1].group.visible||phone.root.visible
   }
 }

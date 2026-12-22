@@ -58,7 +58,13 @@ function grip(a,i,hand,phase){
   target.copy(a.center)
     .addScaledVector(a.right,side*(hand?lerp(a.halfSpan??(a.swim?.183:.225),rail,change):.122))
     .addScaledVector(a.front,-heel-target.release*(hand?.088:.132))
-  if(hand)target.addScaledVector(a.right,side*.019*target.release)
+  if(hand){
+    // Clear the side stile on the last diagonal reach. Keep the palm
+    // clear of the front edge before rotating onto the upright.
+    const diagonal=change*(1-change)
+    target.addScaledVector(a.right,side*(.019+.074*diagonal)*target.release)
+    target.addScaledVector(a.front,-.111*diagonal*target.release)
+  }
   target.y=lerp(from,to,t)+(hand?0:target.release*.061)
 }
 

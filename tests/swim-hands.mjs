@@ -31,7 +31,13 @@ for(const hz of [20,60,144]){
     assert(samples.some(p=>p.distanceTo(point.set(x,y,z))<.06))
     bubbles++
   }}
-  k.waterField={levelAt,hand(i,t,v,load){
+  const cues=[0,0],pulls=[0,0]
+  k.waterField={levelAt,paddle(side,speed,depth){
+    const i=side<0?0:1,{x,y,z}=samples[i]
+    assert(seen[i]&&speed>0&&y<levelAt(x,z,time,wind),'Sound without underwater palm')
+    if(depth===0)cues[i]++
+    else pulls[i]++
+  },hand(i,t,v,load){
     assert.equal(t,time)
     assert(load>=0&&load<=1)
     samples[i].copy(v)
@@ -99,14 +105,18 @@ for(const hz of [20,60,144]){
   })
   assert(above.every(n=>n>hz*.2)&&below.every(n=>n>hz*.5))
   assert(droplets&&impacts>4&&bubbles,'Missing hand contact effects')
+  assert(cues.every(n=>n>=2),'Missing surface audio cues '+cues)
   const before=bubbles
   k.gloves=true
   p.keys.KeyC=true
   run(2.6)
   p.keys.KeyC=false
   const dry=droplets
+  pulls.fill(0)
   run(2,()=>{assert.equal(stamps,0,'Surface ripple from deep water')},1.3)
   assert(bubbles>before&&droplets===dry)
+  assert(pulls.every(n=>n>0),'Missing submerged audio cues '+pulls)
+  console.log(hz,'Hz surface catches',cues,'underwater pulls',pulls)
   p.keys.KeyW=false
   p.keys.KeyD=true
   run(1)

@@ -224,7 +224,7 @@ export function canteen(k,x,y,z){
   })
   k.scene.add(mesh)
   const item=register(k,{
-    mesh,pos,kind:'carry',reach:1.44,axis:Y.clone(),radius:.034,normal:new T.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),
+    mesh,pos,restYaw:yaw,kind:'carry',reach:1.44,axis:Y.clone(),radius:.034,normal:new T.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),
     label:()=>k.heldItem===item?'Set down canteen':'Pick up canteen',
     point:out=>out.copy(pos),
     callback(){if(!k.heldItem)k.heldItem=item},

@@ -72,7 +72,9 @@ export function sound(){
   function bind(k){
     if(!mix||done||world===k)return
     litter?.reset()
+    if(world?.waterField?.paddle===paddle)world.waterField.paddle=null
     world=k
+    if(k.waterField?.hand)k.waterField.paddle=paddle
     airMap=architecture(k)
     mix.bind(airMap)
     const api={play:mix.play,bed:mix.bed,k}
@@ -114,9 +116,21 @@ export function sound(){
     if(!started){started=true;mix.start()}
     elapsed=1
   }
+  // Palm events arrive from the same samples that feed canal wakes and
+  // entrained air. Use the existing mixer caps, mute and immersion state.
+  const pull={side:0,speed:0,depth:0}
+  function paddle(side,speed,depth){
+    if(!playing||muted||paused||done)return
+    pull.side=side;pull.speed=speed;pull.depth=depth
+    if(frame.submerged>.32)dive?.step(pull)
+    else water?.step('water',pull)
+  }
   function step(surface,detail){
     if(!playing||muted||paused||done)return
     body?.step(surface,detail)
+    // Keep wet clothing and effort on the locomotion clock. Only a
+    // rig-equipped swimmer replaces the distance-based water sample.
+    if(surface==='water'&&world?.waterField?.paddle===paddle&&world.pov?.swimming)return
     if(surface==='water'&&frame.submerged>.32)dive?.step(detail)
     else if(surface==='water'||detail?.depth>.04)water?.step('water',detail)
   }
@@ -180,7 +194,7 @@ export function sound(){
     window.removeEventListener('pointerdown',unlock,true)
     window.removeEventListener('keydown',unlock,true)
     ctx?.removeEventListener('statechange',announce)
-    if(world?.waterField)world.waterField.contact=world.waterField.drop=null
+    if(world?.waterField)world.waterField.contact=world.waterField.drop=world.waterField.paddle=null
     litter?.reset()
     mix?.dispose();assets?.dispose()
     if(ctx?.close&&ctx.state!=='closed')ctx.close().catch(()=>{})

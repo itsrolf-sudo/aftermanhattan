@@ -43,7 +43,7 @@ exports.run=async function({city,p,ren,T,gl,checkGL,w,h,createCanvas,describe,ti
   const rig=k.scene.getObjectByName('Ladder grip')
   // WARM_RIG=1 checks the exact linked program objects, including the
   // output colour space, against the ones later selected during play.
-  let warmDraws=0,finishes=0
+  let warmDraws=0,finishes=0,dryDraw=false
   if(timing&&env.WARM_LIGHTS==='1'){
     // Avoid instrumenting individual draw calls in a timing comparison.
     p.setView(0)
@@ -83,8 +83,11 @@ exports.run=async function({city,p,ren,T,gl,checkGL,w,h,createCanvas,describe,ti
     for(const root of [rig,...k.doors.map(d=>d.root)]){
       root.traverse(o=>{if(o.isMesh)meshes.add(o)})
     }
+    const rigParts=new Set()
+    rig.traverse(m=>{if(m.isMesh)rigParts.add(m)})
     const render=ren.renderBufferDirect.bind(ren)
     ren.renderBufferDirect=function(camera,scene,geometry,material,object,group){
+      if(dryDraw)assert(!rigParts.has(object),'Body mesh submitted in exploration '+object.name)
       render(camera,scene,geometry,material,object,group)
       if(camera!==city.camera||!meshes.has(object)||material!==object.material)return
       assert(known.has(ren.properties.get(material).currentProgram),'Cold interaction program '+object.name)
@@ -116,6 +119,91 @@ exports.run=async function({city,p,ren,T,gl,checkGL,w,h,createCanvas,describe,ti
     }
   }
   function tick(){k.refuge.now=t;p.update(t+=dt,dt)}
+  const start=scenarios(k,p,T,phone,tick)
+  function summarize(name,samples){
+    const row=describe(name,samples)
+    row.poseMs=samples.reduce((sum,x)=>sum+x.poseMs,0)/samples.length
+    console.log(name,'mean pose time in ms',row.poseMs.toFixed(4))
+    return row
+  }
+  const previous=new T.Vector3()
+  // Record consecutive poses at 30 fps with the regular 60 Hz player
+  // simulation. Use a single draw per output frame, without interpolation.
+  const clips=env.CLIPS==='1'
+  const spans={glance:[1,69],ladder:[1,113],door:[1,63],lever:[1,55],drawer:[1,62],
+    carry:[1,114],drink:[1,142],soup:[1,92],phone:[1,138],swim:[16,96],dive:[9,101]}
+  let frameID=0
+  for(const name of actions){
+    if(env.GLOVES==='alternate')k.gloves=!k.gloves
+    const route=start(name)
+    dryDraw=!!route.dry&&env.CHECK_DRY==='1'
+    const [from,to]=spans[name]||[1,route.times.at(-1)+15]
+    const moments=clips?Array.from({length:Math.ceil((to-from+1)/2)},(_,j)=>from+2*j):overrides||route.times
+    assert(moments.every(i=>Number.isInteger(i)&&i>0),'Bad FRAMES')
+    const first=Math.max(warm+1,route.offset)
+    const end=timing?first+n-1:Math.max(...moments),samples=[]
+    previous.copy(p.feet)
+    for(let i=1;i<=end;i++){
+      route.input?.(i)
+      const save=!timing&&moments.includes(i)
+      if(!checkAll&&(timing?i<first-warm:!save&&(clips||!moments.includes(i+1)))){
+        tick()
+        // Hinges and trays advance on the world's animation tick. Preserve
+        // their exact phase between captures, even with sparse readbacks.
+        for(const update of k.dynamic)update(t,dt,.6,p.feet)
+        previous.copy(p.feet);continue
+      }
+      if(process.send&&env.PAIR_RENDER==='1')await new Promise(resolve=>{
+        process.once('message',resolve)
+        process.send('ready')
+      })
+      ren.info.reset()
+      const before=ren.info.render.frame
+      const cpu=process.cpuUsage(),begin=performance.now()
+      tick()
+      const controls=performance.now()-begin
+      if(timer)gl.beginQuery(timer.TIME_ELAPSED_EXT,query)
+      if(env.GLOVES==='stress')k.gloves=!k.gloves
+      const ok=city.draw(p.eye,p.lens.yaw,p.lens.pitch,p.feet,t,dt,p.indoor,.6,0,false,p.climbing,p.roll,p.lens.blur,p.lens.fov)
+      if(timer)gl.endQuery(timer.TIME_ELAPSED_EXT)
+      p.nearby()
+      const submit=performance.now()-begin
+      gl.finish()
+      const ms=performance.now()-begin,used=process.cpuUsage(cpu)
+      const elapsedMs=timer?elapsed():undefined
+      const file=clips?String(++frameID).padStart(4,'0'):name+'-'+String(i).padStart(3,'0')
+      if(dryDraw)assert(!rig.visible,'Unexpected rig in '+name)
+      assert(ok,'Unpresented frame '+file)
+      checkGL(file)
+      const {calls,triangles,frame}=ren.info.render
+      assert(calls>0&&triangles>0&&ren.getRenderTarget()===null,'Incomplete draw '+file)
+      if(timing&&i>=first)samples.push({ms,submit,controls,drawWait:ms-submit,elapsedMs,poseMs,cpu:used,calls,triangles,passes:frame-before,travel:previous.distanceTo(p.feet)})
+      if(checkAll||save||i===end)read(file,save)
+      if(save)console.log(file,name,calls,triangles,rig?.visible?'rig':'')
+      previous.copy(p.feet)
+    }
+    if(timing){
+      const row={...summarize(name,samples),samples}
+      // The final readback is already required for the blank-frame check.
+      // Compare every channel after timing, without retaining the pixels.
+      if(env.PAIR_RENDER==='1')row.imageHash=require('node:crypto').createHash('sha256').update(pixels).digest('hex')
+      result.rows.push(row)
+    }
+  }
+  if(env.WARM_RIG==='1'){
+    assert(warmDraws>0)
+    if(env.GLOVES==='stress')assert.equal(finishes,3)
+    // A shared program must still receive two different finishes.
+    const iron=ren.properties.get(k.mats.iron),enamel=ren.properties.get(k.mats.metal)
+    assert(iron.currentProgram&&iron.currentProgram===enamel.currentProgram)
+    assert.equal(iron.uniforms.ironFinish.value,true)
+    assert.equal(enamel.uniforms.ironFinish.value,false)
+    console.log('Hand draws using precompiled programs',warmDraws)
+  }
+  if(timing)result.overall=summarize('all',result.rows.flatMap(r=>r.samples))
+}
+// The CPU probe and renderer drive the same actions through the controller.
+function scenarios(k,p,T,phone,tick){
   function run(count){for(let i=0;i<count;i++)tick()}
   function settle(view,x,y,z,yaw,pitch){
     Object.keys(p.keys).forEach(a=>{p.keys[a]=false})
@@ -140,10 +228,16 @@ exports.run=async function({city,p,ren,T,gl,checkGL,w,h,createCanvas,describe,ti
   // Frame numbers are elapsed 60 Hz simulation ticks since the action.
   // A sequence may supply a per-tick input callback for swimming etc.
   function start(name){
-    if(name==='rest'||name==='walk'){
-      settle(0,-4.8,1,4,.183,-1.31)
-      p.keys.KeyW=name==='walk'
-      return {times:[8,23,37],offset:9}
+    if(['rest','walk','sprint','jump','duck','glance'].includes(name)){
+      const glance=name==='glance'
+      settle(0,-4.8,1,4,.183,glance?-.16:-1.31)
+      p.keys.KeyW=name==='walk'||name==='sprint'
+      p.keys.ShiftLeft=name==='sprint'
+      p.keys.KeyC=name==='duck'
+      if(name==='jump')p.jump()
+      return {times:[8,23,37],offset:9,dry:true,input:i=>{
+        if(glance)p.look(0,.033*Math.sin(i*Math.PI/63))
+      }}
     }
     if(name==='tread'||name==='turn'||name==='reverse'){
       settle(5,-2.15,-1.27,-3.85,.06,-.56)
@@ -226,86 +320,9 @@ exports.run=async function({city,p,ren,T,gl,checkGL,w,h,createCanvas,describe,ti
     p.keys.KeyW=true
     return {times:name==='rise'?[47,72,91,111]:[17,33,48,62],offset:18}
   }
-  function summarize(name,samples){
-    const row=describe(name,samples)
-    row.poseMs=samples.reduce((sum,x)=>sum+x.poseMs,0)/samples.length
-    console.log(name,'mean pose time in ms',row.poseMs.toFixed(4))
-    return row
-  }
-  const previous=new T.Vector3()
-  // Record consecutive poses at 30 fps with the regular 60 Hz player
-  // simulation. Use a single draw per output frame, without interpolation.
-  const clips=env.CLIPS==='1'
-  const spans={ladder:[36,136],door:[1,63],lever:[1,55],drawer:[1,62],
-    carry:[1,114],drink:[1,142],soup:[1,92],phone:[1,138],swim:[16,96],dive:[9,101]}
-  let frameID=0
-  for(const name of actions){
-    if(env.GLOVES==='alternate')k.gloves=!k.gloves
-    const route=start(name)
-    const [from,to]=spans[name]||[1,route.times.at(-1)+15]
-    const moments=clips?Array.from({length:Math.ceil((to-from+1)/2)},(_,j)=>from+2*j):overrides||route.times
-    assert(moments.every(i=>Number.isInteger(i)&&i>0),'Bad FRAMES')
-    const first=Math.max(warm+1,route.offset)
-    const end=timing?first+n-1:Math.max(...moments),samples=[]
-    previous.copy(p.feet)
-    for(let i=1;i<=end;i++){
-      route.input?.(i)
-      const save=!timing&&moments.includes(i)
-      if(!checkAll&&(timing?i<first-warm:!save&&(clips||!moments.includes(i+1)))){
-        tick()
-        // Hinges and trays advance on the world's animation tick. Preserve
-        // their exact phase between captures, even with sparse readbacks.
-        for(const update of k.dynamic)update(t,dt,.6,p.feet)
-        previous.copy(p.feet);continue
-      }
-      if(process.send&&env.PAIR_RENDER==='1')await new Promise(resolve=>{
-        process.once('message',resolve)
-        process.send('ready')
-      })
-      ren.info.reset()
-      const before=ren.info.render.frame
-      const cpu=process.cpuUsage(),begin=performance.now()
-      tick()
-      const controls=performance.now()-begin
-      if(timer)gl.beginQuery(timer.TIME_ELAPSED_EXT,query)
-      if(env.GLOVES==='stress')k.gloves=!k.gloves
-      const ok=city.draw(p.eye,p.lens.yaw,p.lens.pitch,p.feet,t,dt,p.indoor,.6,0,false,p.climbing,p.roll,p.lens.blur,p.lens.fov)
-      if(timer)gl.endQuery(timer.TIME_ELAPSED_EXT)
-      p.nearby()
-      const submit=performance.now()-begin
-      gl.finish()
-      const ms=performance.now()-begin,used=process.cpuUsage(cpu)
-      const elapsedMs=timer?elapsed():undefined
-      const file=clips?String(++frameID).padStart(4,'0'):name+'-'+String(i).padStart(3,'0')
-      assert(ok,'Unpresented frame '+file)
-      checkGL(file)
-      const {calls,triangles,frame}=ren.info.render
-      assert(calls>0&&triangles>0&&ren.getRenderTarget()===null,'Incomplete draw '+file)
-      if(timing&&i>=first)samples.push({ms,submit,controls,drawWait:ms-submit,elapsedMs,poseMs,cpu:used,calls,triangles,passes:frame-before,travel:previous.distanceTo(p.feet)})
-      if(checkAll||save||i===end)read(file,save)
-      if(save)console.log(file,name,calls,triangles,rig?.visible?'rig':'')
-      previous.copy(p.feet)
-    }
-    if(timing){
-      const row={...summarize(name,samples),samples}
-      // The final readback is already required for the blank-frame check.
-      // Compare every channel after timing, without retaining the pixels.
-      if(env.PAIR_RENDER==='1')row.imageHash=require('node:crypto').createHash('sha256').update(pixels).digest('hex')
-      result.rows.push(row)
-    }
-  }
-  if(env.WARM_RIG==='1'){
-    assert(warmDraws>0)
-    if(env.GLOVES==='stress')assert.equal(finishes,3)
-    // A shared program must still receive two different finishes.
-    const iron=ren.properties.get(k.mats.iron),enamel=ren.properties.get(k.mats.metal)
-    assert(iron.currentProgram&&iron.currentProgram===enamel.currentProgram)
-    assert.equal(iron.uniforms.ironFinish.value,true)
-    assert.equal(enamel.uniforms.ironFinish.value,false)
-    console.log('Hand draws using precompiled programs',warmDraws)
-  }
-  if(timing)result.overall=summarize('all',result.rows.flatMap(r=>r.samples))
+  return start
 }
+exports.scenarios=scenarios
 if(require.main===module){
   env.HANDS='1'
   require('./renderer.cjs')

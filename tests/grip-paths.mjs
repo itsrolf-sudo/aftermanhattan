@@ -150,3 +150,32 @@ for(const hz of [24,60,144]){
     console.log(hz,ladder?'ladder':'dock',peak.toFixed(2),'m/s, peak at',at)
   }
 }
+
+// At the workshop drawer both the open and closed detents must line
+// up with the palm, including when the player disables camera motion.
+const drawer=k.handItems.find(i=>i.kind==='drawer')
+const mark=drawer.pos.clone().setY(9.55).addScaledVector(drawer.normal,.51)
+for(const hz of [24,60,144])for(const mode of [0,3]){
+  dt=1/hz
+  p.setView(4)
+  p.lens.setMode(mode,true)
+  p.feet.copy(mark)
+  p.look(p.yaw-Math.atan2(drawer.normal.x,drawer.normal.z),p.pitch+1.05)
+  for(let i=0;i<.3/dt;i++)tick()
+  for(const action of ['Open','Close']){
+    assert.equal(p.nearby()?.object,drawer)
+    assert(drawer.label().startsWith(action))
+    p.use()
+    let contacts=0
+    while(k.pov.reach){
+      tick()
+      const a=k.pov.reach
+      if(!a||a.age<a.contact||a.age>.604)continue
+      probe.set(0,.085,-drawer.radius-.014).applyMatrix4(skins[1].matrixWorld)
+      assert(probe.distanceTo(drawer.pos)<.002,'Drawer slipped '+[hz,mode,a.age,probe.distanceTo(drawer.pos)])
+      contacts++
+    }
+    assert(contacts>hz*.32&&!rig.visible)
+  }
+}
+console.log('Drawer held through travel with motion on and off')

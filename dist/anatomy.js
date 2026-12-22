@@ -29,7 +29,7 @@ const thumbRest=new Q().setFromRotationMatrix(new M().makeBasis(thumbWidth,thumb
 export function anatomy(){
   const pos=[],uv=[],zone=[],pigment=[],indices=[],plates=[],fit=[],weight=[],joint=[]
   const flesh=new T.Color(0xbe8568),arm=new T.Color(0xaf795f),pad=new T.Color(0xd6a186),flush=new T.Color(0xb36750)
-  const nail=new T.Color(0xc68d7c),edge=new T.Color(0xf1d8bd),vein=new T.Color(0x867862),tint=new T.Color()
+  const nail=new T.Color(0xc68d7c),edge=new T.Color(0xf1d8bd),vein=new T.Color(0x857f70),tint=new T.Color()
   const tmp=new V(),off=new V(),origin=new V(),rot=new Q()
   function vertex(x,y,z,u,v,c,ao,plate,palm,hair,a,b=a,f=0,patternX=x,patternY=y,puff=0){
     // The thermal liner thickens the back of the wrist. Avoid moving
@@ -95,17 +95,24 @@ export function anatomy(){
       let tendon=0,knot=0,furrow=0
       for(let i=0;i<4;i++){
         const f=digits[i],q=x-f[0]*span+.48*sin(.064*y+f[0])
-        tendon+=bell(q/3.2)*pull
+        // Each tendon emerges at a slightly different height. The
+        // little finger extensor sits deeper under the ulnar pad.
+        tendon+=bell(q/(3.18+.28*i))*pull*(.72+.28*bell((y-56+7*i)/27)-.023*i)
         furrow+=bell((abs(q)-5.2)/2.8)*pull
         knot+=bell(q/7.2)*bell((y-f[1]+7)/11)
       }
       const valley=back*rise*bell((y-65)/23)*(bell((x+20)/5)+bell((x-1)/5)+bell((x-20)/5))
-      const v=back*(.6*bell((x-17-5*cos((y+21)*.05))/3)+.47*bell((x+16+2*cos(y*.09))/3.2))
-      z+=back*(2.14*tendon+3.02*knot-.52*furrow)+v*1.06-1.08*valley
+      // Tributaries of the superficial dorsal venous arch. They cross
+      // obliquely above the extensors and disappear before the knuckles.
+      const v=back*(1-smoothstep(y,53,78))*(
+        .68*bell((x-17-5*cos((y+21)*.05))/3.6)+.57*bell((x+16+2*cos(y*.09))/3.3)+
+        bell((y-42)/23)*(.49*bell((x-.49*y+19+.9*cos(.2*y))/3.9)+
+        .41*bell((x+.35*y-20+1.8*sin(.11*y))/3.5)))
+      z+=back*(1.86*tendon+3.02*knot-.44*furrow)+v*1.14-1.08*valley
       const saddle=bell((y-51)/12)*bell((x+37)/8)
       const yy=y+web*(-1.8+3.5*bell((x+9)/20)-11.6*smoothstep(x,9,36)-4.6*smoothstep(-x,12,41))+5.8*saddle
       const fold=inner*bell((y-56+.23*x)/2.4)
-      tint.copy(flesh).lerp(arm,hair).lerp(pad,inner*.86).lerp(flush,.26*thumb+.52*knot+.22*seam).lerp(vein,.66*v)
+      tint.copy(flesh).lerp(arm,hair).lerp(pad,inner*.86).lerp(flush,.26*thumb+.52*knot+.22*seam).lerp(vein,.51*v)
       row.push(vertex(x,yy,z,x+.38*z,yy,tint,(.99+back*(.079*tendon-.061*furrow)-.24*valley-.23*inner*seam-.19*fold)*
         (1-.61*bell((y+84)/17)),0,inner,hair,wrist>.5?17:0,wrist>.5?16:17,wrist>.5?2*wrist-1:2*wrist,x,yy,
         lerp(5.3+1.4*bell((y+21)/11),.24+back*(2.25+1.35*knot),smoothstep(y,-33,15))))
@@ -180,6 +187,8 @@ export function anatomy(){
         start=id;end=id+1;f=smoothstep(yy,a-8,a+8)
         if(yy>a+b*.5){start++;end++;f=smoothstep(yy,a+b-6,a+b+6)}
       }
+      // A nail plate is rigid even at its root next to the DIP crease.
+      if(keratin){start=end=id+2;f=0}
       const X=thumb?lerp(p.x,-58+xx,smoothstep(yy,0,16)):x+xx
       const dorsal=smoothstep(zz,-4,7)
       const liner=.19+.36*(1-inner)+dorsal*(1.4+1.43*bell(yy/11)+.7*bell((yy-a)/6))
@@ -248,6 +257,8 @@ export function anatomy(){
     // shadow and a narrow pale free edge. All follow the distal bone.
     const widths=[.65,.85,.971,1,.972,.894,.81]
     const nailRows=[14.65,14.09,12.6,8,4,2.26,1.51]
+    const crown=[-.65,1.05,.80,.12,-.03,-.15,i===3?-1.52:thumb?-1.11:-1.27]
+    const sideFold=[.26,1.53,1.79,1.61,1.19,.95,.13]
     let last
     for(let j=0;j<7;j++){
       const row=[]
@@ -259,7 +270,10 @@ export function anatomy(){
         const yy=L-nailRows[j]*(thumb?1.09:i===3?.86:1)+arch
         const xx=dx+(thumb?0:(.54-.43*i)*smoothstep(yy,a,L))
         const dz=(j<3?.365:j===3?.369:j===4?.339:j===5?.285:.236)*w
-        const zz=dz-.47*dx*dx/(.54*w)+.52-(j===0?.28:0)-.25*u*u
+        // Sink both lateral folds into the skin. The centre of the
+        // plate rises about half a millimetre clear of its nail bed.
+        const fold=u*u*u*u
+        const zz=dz-.47*dx*dx/(.54*w)+crown[j]-.25*u*u-fold*sideFold[j]
         tint.copy(nail).lerp(edge,j>=5?(j===5?.31:.81):j<=2?.34*(1-u*u):.028)
         row.push(fingerVertex(xx,yy,zz,(j===0?.75:1)*(1-.14*u*u),1,u,tint,v))
         if(last&&kx> -4){
@@ -360,21 +374,36 @@ export function bindHand(geometry,material){
       world[12+i]=y*distance+parent[12+i]
     }
   }
+  // Save only the local joint rotations during a tap-to-cup transfer.
+  // One palette propagation, no second set of bones or clip buffers.
+  const tap=Array.from({length:15},()=>new Q())
   let lockedRadius=0,lockedMode
-  function pose(mode,pressure,radius,breath,elbowDir,load=0){
-    const press=mode==='point',flat=mode==='brace',swim=mode==='swim',phone=mode==='phone'
-    const rest=mode==='rest',rung=mode==='rung',spoon=mode==='spoon',drink=mode==='drink'
+  function pose(mode,pressure,radius,breath,elbowDir,load=0,pointMix=0){
     const force=clamp(pressure,0,1)
     arm.quaternion.setFromUnitVectors(axis,elbowDir)
     carpal.quaternion.identity().slerp(arm.quaternion,.5)
     palmJoint(arm);palmJoint(carpal)
-    const bar=rung||mode==='grasp'||drink
-    const hold=bar||spoon
     // A planted grip has no finger sway. Only the forearm bone changes
     // as the elbow takes the load. Re-solve on release or a new radius.
-    if(hold&&force===1&&radius===lockedRadius&&mode===lockedMode)return
-    lockedMode=hold&&force===1?mode:null
+    const transfer=mode==='drink'&&pointMix>0
+    const planted=!transfer&&force===1&&(mode==='rung'||mode==='grasp'||mode==='spoon'||mode==='drink')
+    if(planted&&radius===lockedRadius&&mode===lockedMode)return
+    lockedMode=planted?mode:null
     lockedRadius=radius
+    if(transfer){
+      articulate('point',force,radius,breath,elbowDir,load)
+      if(pointMix<1){
+        for(let i=0;i<15;i++)tap[i].copy(bones[i+1].quaternion)
+        articulate(mode,force,radius,breath,elbowDir,load)
+        for(let i=0;i<15;i++)bones[i+1].quaternion.slerp(tap[i],pointMix)
+      }
+    }else articulate(mode,force,radius,breath,elbowDir,load)
+    propagate()
+  }
+  function articulate(mode,force,radius,breath,elbowDir,load){
+    const press=mode==='point',flat=mode==='brace',swim=mode==='swim',phone=mode==='phone'
+    const rest=mode==='rest',rung=mode==='rung',spoon=mode==='spoon',drink=mode==='drink'
+    const bar=rung||mode==='grasp'||drink,hold=bar||spoon
     const gather=force*(1-force)
     // Passive tendon tension: extending the wrist gathers the loose
     // fingers. Contact poses do not inherit the elbow or gait motion.
@@ -459,6 +488,8 @@ export function bindHand(geometry,material){
     const oppose=rest?.27+.69*tension:hold?force-.23*gather:force
     bones[14].rotation.set(-.17-(spoon?.42:.30-.03*wide)*oppose,0,-(spoon?.66:.48-.24*wide)*oppose)
     bones[15].rotation.set(-.15-(spoon?.63:.49-.18*wide)*oppose-.16*load*(1-force),0,-(spoon?.74:.53-.18*wide)*oppose)
+  }
+  function propagate(){
     // The joint limits keep the hinge within a half turn of identity.
     // Normalize the midpoint once, including the thumb's compound bend.
     for(let i=0;i<5;i++){

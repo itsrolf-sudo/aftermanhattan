@@ -38,6 +38,14 @@ The cyan marker indicates the object in reach. The prompt below it identifies th
 
 The interface is drawn with scaled SVG paths and CSS. The Performance preset reduces the panel effects, and the system reduced-motion preference disables transitions and freezes the opening view. The pause screen holds the last frame. There is no background blur or extra game render pass for the UI.
 
+## First-person hands in v40
+
+Look straight down while walking, running, crouching, or jumping. The view stays clear even at the steepest pitch. Equipping gloves changes the next visible hand pose. An item you deliberately carry stays in hand until you set it down or need that hand for something else.
+
+Try the bodega door and the ladder beside it. At Orchard House, pick up the teal canteen, bring up the phone, then put the phone away. Try the kitchen tap, the soup bowl and the tool drawer upstairs. In the canal, turn, tread water, dive and pull up onto the dock. A palm entering the water drives a wake and a sound on the same side. Deep strokes make a quieter pull as the fingers load.
+
+The [v40 interaction report](tests/hands-v40.md) covers reach limits, the dry camera checks, and paired desktop and portrait measurements.
+
 ## Interior and rooftop changes in v39
 
 Select **2** for the roof, **3** for East Broadway, **4** for Mercer Coffee or **5** for Orchard House. Walk along the east dock to see the deli. Orchard Pizza, Second Hand and Spin Cycle are shop windows. Their signs, counter displays and equipment are visible from the boardwalk. Their doors remain closed.
@@ -135,7 +143,7 @@ Press **P**, tap the phone icon or press **D-pad Up** to raise the field phone o
 
 To try the grips, use **E** by the bodega door, then follow the same bank past the apartment building to the green Essex dumpster. At **Orchard House (5)** look for the teal canteen at the end of the dining table. Pick it up and press **E** again over clear, dry ground or a table. Changing viewpoints while carrying it returns it to the table. Upstairs in the workshop you can slide the red tool drawer and swing open the locker. The station, stove, cooker, tap and bowl have individual gestures.
 
-At the Orchard House sink, use **Drink filtered water** to press the blue tap, lift the enamel cup and set it back on the drainboard. The rooftop filter must be running. Use **Taste the soup** at the dining table to try the spoon grip. Look down while walking to see relaxed hands. Swim into the canal, dive and pull yourself onto a dock to see water coming off the palms.
+At the Orchard House sink, use **Drink filtered water** to press the blue tap, lift the enamel cup and set it back on the drainboard. The rooftop filter must be running. Use **Taste the soup** at the dining table to try the spoon grip. Swim into the canal, dive and pull yourself onto a dock to see water coming off the palms.
 
 The original interaction radii still apply to doors and house controls. Stand close and face the hardware for the best contact. At the outer edge of the prompt range the arm reaches only to its extension limit. The phone, canteen and tools use the existing visual quality settings.
 
@@ -320,6 +328,7 @@ Run `node tests/props.mjs` to check the printed regions, texture channels, probe
 - `motion.js` calculates rung positions and handoffs. `climb-body.js` poses the hands, boots and clothing in world space. `contact.js` bakes floor contacts.
 - `anatomy.js` builds the shared hand surface and joint palettes. `skin.js` handles skin and nails, with two maps from `tools/skin.cjs`. Run `node tools/hand-relief.cjs` to bake the joint relief and glove panels into one 512 × 512 atlas. The atlas depends on the bind dimensions in `anatomy.js`. `manipulation.js` owns action timing, `handle.js` and `handling.js` provide hardware anchors, and `phone.js` builds the phone and display.
 - Run `node tests/anatomy.mjs`, `node tests/handles.mjs` and `node tests/handling.mjs` for grip and action checks. Run `node tests/hand-shape.mjs`, `node tests/grip-paths.mjs` and `node tests/swim-hands.mjs` for the version 37 contact and water checks. See [version 37 measurements](tests/hands-v37.md), [earlier glove checks](tests/gloves.md) and [the original interaction profile](tests/hands.md).
+- Run `node tests/context-hands.mjs` for dry movement and palm cues, `node tests/tactile.mjs` for the phone and canteen, `node tests/dermis.mjs` for nail placement and joint blending, and `node tests/aquatic.mjs` for swim entry and obstacle clearance.
 - Run `node tests/pose-palette.mjs` for the exact hand-transform comparison. Run `node --expose-gc tests/view-route.mjs` for moving-camera visibility checks and the district heap sample. For paired interaction tests, `GAME_QUEUE=1` uses the game’s bounded texture upload path on both builds. Set `EXACT=1` to require equal action-end pixels, triangle counts, draw counts and passes. See [version 38 memory and timing results](tests/performance-v38.md).
 - `body-camera.js` implements the mount, `footing.js` samples contact surfaces, and `gamepad.js` reads standard controllers.
 - Run `node tests/camera.mjs` for movement across six frame rates, five intensity settings, aim response, stair timing, wall clearance and a round trip into the canal. Run `node tests/lens-clearance.mjs` for wall, ceiling, door, ladder, piling and water recovery checks. Run `node tests/footing.mjs` for plank and water samples and `node tests/gamepad.mjs` for simulated controller input and disconnects.

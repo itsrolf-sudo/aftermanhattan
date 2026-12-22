@@ -3,9 +3,9 @@ const {smoothstep,clamp}=T.MathUtils
 const V=T.Vector3
 // Input and latch timing live on the simulation clock. Paused camera
 // draws and reflection captures cannot repeat or advance an interaction.
-export function manipulation(k,feet,eye,walls,floors,cue){
+export function manipulation(k,feet,eye,walls,floors,cue,channel){
   const p=k.pov={feet,eye,phone:0,open:false,page:0,tap:1,reach:null,wet:0,
-    stride:0,swim:0,stroke:0,pace:0,bob:0,mantle:null,swimming:false,yaw:0,swing:0,dip:0,reset,begin,
+    stride:0,stow:0,swim:0,stroke:0,pace:0,bob:0,mantle:null,swimming:false,yaw:0,swing:0,dip:0,reset,begin,
     tick,choose,gear,phoneToggle,blocked}
   const phoneHint={text:'Next page'},carryHint={text:'Set down canteen'}
   const tmp=new V()
@@ -22,7 +22,7 @@ export function manipulation(k,feet,eye,walls,floors,cue){
     finish()
     k.heldItem?.reset()
     p.phone=p.swim=p.stroke=p.wet=p.page=p.bob=p.pace=0
-    p.swing=p.dip=p.stride=0
+    p.swing=p.dip=p.stride=p.stow=0
     p.open=p.swimming=false;p.mantle=null;p.tap=1
   }
   function phoneToggle(){
@@ -44,7 +44,12 @@ export function manipulation(k,feet,eye,walls,floors,cue){
     const x0=Math.min(origin.x,to.x)-pad,x1=Math.max(origin.x,to.x)+pad
     const y0=Math.min(origin.y,to.y)-pad,y1=Math.max(origin.y,to.y)+pad
     const z0=Math.min(origin.z,to.z)-pad,z1=Math.max(origin.z,to.z)+pad
-    for(const a of walls(origin.x,origin.z)){
+    // The diver's index already includes low walls, moving pontoons and
+    // wrecks. The ladder volume is a broad torso stop around open rungs.
+    const underwater=p.swimming&&channel&&origin.y+pad<.75&&to.y+pad<.75
+    const candidates=(underwater?channel:walls)(origin.x,origin.z)
+    for(const a of candidates){
+      if(underwater&&a.ladder)continue
       if(a.x-a.dx>x1||a.x+a.dx<x0||a.z-a.dz>z1||a.z+a.dz<z0||
          a.y-a.dy>y1||a.y+a.dy<y0)continue
       box.min.set(a.x-a.dx-pad,a.y-a.dy-pad,a.z-a.dz-pad)
@@ -79,7 +84,9 @@ export function manipulation(k,feet,eye,walls,floors,cue){
       place?place.clone().addScaledVector(T.Object3D.DEFAULT_UP,.106):item.pos.clone()
     const low=(kind==='carry'||kind==='place')&&target.y<feet.y+.59
     const a=p.reach={kind,side,age:0,item,door,target,place,engaged:false,start:k.refuge?.now||0,
-      contact:low?.467:.207,low}
+      contact:low?.467:.207,low,
+      effort:kind==='lid'?.015:door?.011:item?.axis?.009:kind==='water'?.008:.004}
+    if(kind==='carry'||place)a.restYaw=item.restYaw??item.mesh?.rotation.y??0
     if(door){
       // Freeze local +X for the duration of a grasp. A leaf can cross
       // the eye plane while it swings, reversing its projected axis.
@@ -139,7 +146,9 @@ export function manipulation(k,feet,eye,walls,floors,cue){
   }
   function tick(dt,yaw,bob,swimming,climb,mantle,velocity){
     const afloat=swimming&&!climb&&!mantle
-    if(swimming||climb||mantle)p.open=false
+    // Auto-stow cancels an in-flight page tap just like phoneToggle().
+    // A stopped tap clock must never strand the right hand offscreen.
+    if(swimming||climb||mantle){p.open=false;p.tap=1}
     // Arm inertia is independent of view steering. Bound impulses on
     // discontinuous turns and let them settle on the simulation clock.
     if((p.phone||k.heldItem)&&dt>0){
@@ -148,17 +157,25 @@ export function manipulation(k,feet,eye,walls,floors,cue){
       const spring=1-Math.exp(-dt*13)
       p.swing+=(clamp(.147*rate-.19*side,-1,1)-p.swing)*spring
       p.dip+=(clamp(-.25*velocity.y,-1,1)-p.dip)*spring
-    }else if(dt>0)p.swing=p.dip=0
+      const speed2=velocity.x*velocity.x+velocity.z*velocity.z
+      p.stride+=(Math.min(1,Math.sqrt(speed2)*.24)-p.stride)*(1-Math.exp(-dt*10))
+    }else if(dt>0)p.swing=p.dip=p.stride=0
     p.velocity=velocity
-    const speed2=velocity.x*velocity.x+velocity.z*velocity.z
-    if(speed2>.0001||p.stride){
-      p.stride+=(Math.min(1,Math.sqrt(speed2)*.24)-(p.stride||0))*(1-Math.exp(-dt*10))
-      if(p.stride<.0005)p.stride=0
-    }
     p.mantle=mantle;p.yaw=yaw;p.bob=bob;p.swimming=afloat
-    p.phone=clamp(p.phone+dt*(p.open?2.95:-3.71),0,1)
-    if(p.tap<.158&&p.tap+dt>=.158)p.page=(p.page+1)%3
-    p.tap=Math.min(1,p.tap+dt)
+    if(p.phone||p.open){
+      p.phone=clamp(p.phone+dt*(p.open?2.95:-3.71),0,1)
+      if(p.tap<.158&&p.tap+dt>=.158)p.page=(p.page+1)%3
+      p.tap=Math.min(1,p.tap+dt)
+    }
+    // The field phone occupies the left hand. The right can lower
+    // the canteen while it rises, then recover it as the phone leaves.
+    // After a two-handed action lift it back from below the lens.
+    if(k.heldItem){
+      const busy=swimming||climb||mantle||p.swim||p.reach?.door
+      if(busy)p.stow=1
+      else if(p.open)p.stow=Math.min(1,p.stow+dt*4.9)
+      else p.stow=Math.max(0,p.stow-dt*3.61)
+    }else p.stow=0
     if(swimming||climb?.swim)p.wet=1
     else{
       p.wet=Math.max(0,p.wet-dt*.052)
@@ -172,6 +189,7 @@ export function manipulation(k,feet,eye,walls,floors,cue){
           p.wet+=Math.max(0,.71*sky.rain-p.wet)*(1-Math.exp(-dt*3))
       }
     }
+    if(!afloat&&!p.swim&&!p.reach&&!mantle&&!climb)return
     // Scull on approach until the first catch. After contact the pose
     // solver transfers each wrist to its own rail or dry landing.
     const approach=mantle?.wet&&mantle.t<=0||climb?.swim&&!climb.down&&climb.time<climb.approach-.32

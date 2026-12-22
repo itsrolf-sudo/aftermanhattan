@@ -46,7 +46,7 @@ export function player(k,snd,pad={x:0,y:0}){
   const launch=k.ramps.find(r=>r.launch)
   let flight=null,physicsTime=0
   const house=k.refuge
-  const hands=manipulation(k,feet,eye,walls,floors,doorCue)
+  const hands=manipulation(k,feet,eye,walls,floors,doorCue,dive.channel)
   function phone(){
     if(!seated&&!swimming&&!climb&&!mantle)hands.phoneToggle()
   }
@@ -470,9 +470,16 @@ export function player(k,snd,pad={x:0,y:0}){
     // Bend at the knees for a low pickup. The collider and intended
     // view direction stay put. Apply the same clearance tests as walking.
     const load=hands.reach
-    if(load?.low&&!swimming&&!climb&&!mantle){
-      const crouch=smoothstep(load.age,0,load.contact)*(1-smoothstep(load.age,.5,1.015))
-      eye.y-=crouch*Math.max(0,eye.y-Math.max(feet.y+.79,load.target.y+.634))
+    if(load&&!swimming&&!climb&&!mantle){
+      if(load.low){
+        const crouch=smoothstep(load.age,0,load.contact)*(1-smoothstep(load.age,.5,1.015))
+        eye.y-=crouch*Math.max(0,eye.y-Math.max(feet.y+.79,load.target.y+.634))
+      }else if(load.kind==='drawer'){
+        // The workshop pull sits below hip level. Stay bent until it
+        // stops, then straighten without shifting the player's footing.
+        const bend=smoothstep(load.age,0,.235)*(1-smoothstep(load.age,.63,.99))
+        eye.y-=bend*clamp(eye.y-load.target.y-.73,0,.195)*Math.min(1,lens.strength)
+      }
     }
     for(const a of walls(feet.x,feet.z)){
       const bottom=a.y-a.dy
