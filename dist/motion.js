@@ -41,29 +41,34 @@ function grip(a,i,hand,phase){
   const side=i*2-1,target=(hand?a.hands:a.boots)[i]
   const u=phase+(hand?4.77:0)
   const j=2*Math.floor((u-i)/2)+i
-  const t=smoothstep(u-j,.49,1.51)
+  // A short acceleration, steady reach, and deceleration. Keep one
+  // palm fully planted even during the change of supporting shoulders.
+  const t=hand?trapezoid(clamp((u-j-.565)/.87,0,1),.213):smoothstep(u-j,.49,1.51)
   const rail=a.swim?.292:a.fire?.345:.365
   const change=hand?lerp(+(j>a.last),+(j+2>a.last),t):0
   const from=level(a,j,hand),to=level(a,j+2,hand)
   const heel=!hand&&!a.swim?.155*lerp(+(j<a.first),+(j+2<a.first),t):0
-  target.release=from===to||t===1?0:Math.sin(t*Math.PI)
   if(hand){
-    // Open before translating, not after the palm has crossed the bar.
-    // Let the next catch close on the last few millimetres of travel.
+    // Unload the thumb first. Withdraw before crossing the rung plane and
+    // retain clearance until the pads reach the other side of the next bar.
+    // Use the same rise clock for the reverse reach on descent.
     const travel=a.down?2-(u-j):u-j
-    target.free=from===to?0:smoothstep(travel,.408,.706)*(1-smoothstep(travel,1.315,1.548))
-    target.load=smoothstep(travel,.028,.3)*(1-smoothstep(travel,.34,.548))
-  }
+    const moving=from!==to
+    target.free=moving?smoothstep(travel,.50,.659)*(1-smoothstep(travel,1.341,1.5)):0
+    target.load=smoothstep(travel,.02,.214)*(1-smoothstep(travel,.246,.431))
+    target.release=moving?smoothstep(travel,.544,.829)*(1-smoothstep(travel,1.171,1.456)):0
+    target.swing=moving?t:0
+  }else target.release=from===to||t===1?0:Math.sin(t*Math.PI)
   target.rail=change
   target.copy(a.center)
     .addScaledVector(a.right,side*(hand?lerp(a.halfSpan??(a.swim?.183:.225),rail,change):.122))
-    .addScaledVector(a.front,-heel-target.release*(hand?.088:.132))
+    .addScaledVector(a.front,-heel-target.release*(hand?.092:.132))
   if(hand){
     // Clear the side stile on the last diagonal reach. Keep the palm
     // clear of the front edge before rotating onto the upright.
     const diagonal=change*(1-change)
-    target.addScaledVector(a.right,side*(.019+.074*diagonal)*target.release)
-    target.addScaledVector(a.front,-.111*diagonal*target.release)
+    target.addScaledVector(a.right,side*(.014+.031*change)*target.release)
+    target.addScaledVector(a.front,-.114*diagonal*target.release)
   }
   target.y=lerp(from,to,t)+(hand?0:target.release*.061)
 }

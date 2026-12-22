@@ -59,6 +59,23 @@ for(let v=0;v<n;v++)for(let u=0;u<n;u++){
       const cut=(bell(fold/.61)*bell(s/.63)+bell((abs(s)-.58)/.081)*bell((Y0-8)/5))
       a-=.28*cut;d-=.32*cut;m+=.16*cut
     }
+    // Broad, shallow folds over each metacarpal head with a few
+    // oblique branches. Finger creases part around the lateral fold,
+    // while the flexor retinaculum carries a pair of long wrist lines.
+    const bend=y-68-.091*x+.014*x*x
+    const transverse=bell(bend/1.03)*bell((x-8)/26)
+    const root=bell((y-6-.17*x+.003*x*x+.65*sin(x*.18))/1.18)*bell((x-6)/23)
+    const radial=bell((x+30-.007*(y-23)*(y-23)+jitter)/1.35)*bell((y-16)/19)
+    d-=.074*transverse+.15*root+.13*radial
+    a-=.044*transverse+.062*root+.068*radial
+    // A small crescent of old scar tissue across the index metacarpal.
+    // Cooler and smoother through the centre, with two interrupted edges.
+    const line=y-51+.69*(x+21)+.054*(x+21)*(x+21)+jitter
+    const run=bell((x+21)/6.8)*(.89+.11*sin(4.8*x))
+    const healed=bell(line/.87)*run,margin=bell((abs(line)-1.51)/.39)*run
+    m+=.102*margin-.051*healed
+    a+=.188*healed-.09*margin
+    d+=.217*healed-.104*margin
     const carpal=bell((y+2+.116*x+jitter)/1.07)+.48*bell((y+6+.122*x+jitter)/.84)
     a-=.074*carpal;d-=.24*carpal
     for(const [cx,cy,r] of [[-24,-18,1.12],[5,52,.82],[22,25,.66],[24,23,.46],[-8,11,.39],[12,-31,1.06]]){
@@ -156,10 +173,16 @@ vein([[7,38],[7,51],[24,44],[22,64]],1.17,.49)
 vein([[-17,-14],[-8,3],[-7,4],[9,13]],1.08,.48)
 vein([[13,47],[1,57],[.8,61],[2,69]],.93,.52)
 vein([[25,-28],[13,-18],[14,-11],[9,-3]],1.42,.54)
+vein([[18,55],[10,52],[7,59],[3,70]],.96,.38)
+vein([[11,42],[25,45],[25,58],[27,66]],1.14,.57)
+vein([[-5,10],[-14,22],[-23,18],[-28,34]],1.25,.51)
+vein([[-14,24],[-8,34],[-3,27],[2,37]],.91,.43)
 for(let i=0;i<n*n;i++)if(i%n<512){
   const raised=vessels[i]
-  h[i]+=.59*raised;tone[i]-=.049*raised
-  id[i]-=.32*raised
+  // A subdermal vessel is broad and soft at the edges. Preserve
+  // tone across its summit so it does not read as a dark painted line.
+  h[i]+=.66*raised;tone[i]-=.021*raised
+  id[i]-=.25*raised
 }
 // Pale, broken abrasions follow the direction of travel over the raised
 // leather pads. The same scratches perturb the slope at the torn edges.

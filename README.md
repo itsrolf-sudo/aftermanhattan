@@ -38,6 +38,14 @@ The cyan marker indicates the object in reach. The prompt below it identifies th
 
 The interface is drawn with scaled SVG paths and CSS. The Performance preset reduces the panel effects, and the system reduced-motion preference disables transitions and freezes the opening view. The pause screen holds the last frame. There is no background blur or extra game render pass for the UI.
 
+## Hands and arm movement in v43
+
+Try the bodega door, then climb the ladder beside it. Watch the free hand clear the bar before the next grip closes. At the top, one hand supports your weight while the other rotates onto the rail. Jump into the canal and switch from treading to swimming and diving. The stroke follows your pace and direction, and the skin holds a film of water when you surface.
+
+At Orchard House, try the tap, spoon, canteen and workshop drawer. Each uses its own grip and wrist path. Open the phone while carrying the canteen to see the handoff. Walk, sprint, crouch or jump with empty hands for a clear view. **G** toggles gloves without changing the controls or the reach of an action.
+
+The [v43 interaction report](tests/hands-v43.md) covers the contact checks, the limits of the rig and the measurements against v42.
+
 ## Rooms and storefronts in v42
 
 At East Broadway, the counter now holds wrapped orders behind glass. Look for the rebuilt equipment at Mercer Coffee and a waistcoat being fitted in the vintage store window. The pizza shop, vintage store and laundry are still window displays. Their doors and collision volumes are unchanged. Follow the marks on the power equipment up through Orchard House to the greenhouse. Look closely at the wiring, repaired bedding and provisions in the camps. Inside 127 Orchard, the tenants left a stocked pantry, artwork and a patchwork quilt.

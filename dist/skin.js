@@ -21,19 +21,24 @@ export function skinMaterial(k){
   // skin samples, avoiding both procedural noise lookups in light.js.
   m.defines.TT_ANIMAL=1
   m.defines.STREET_PACK=1
-  m.customProgramCacheKey=()=> 'hands-skin-4'
+  m.customProgramCacheKey=()=> 'hands-skin-5'
   const wet=m.userData.wet={value:0}
   const gloves=m.userData.gloves={value:0}
+  // One material even when a wet support hand and a dry reaching
+  // hand take different loads. Select one entry in the vertex stage.
+  const pressure=m.userData.contact={value:[new T.Vector4(0,0,0,0),new T.Vector4(0,0,0,0)]}
   m.onBeforeCompile=shader=>{
+    shader.uniforms.handContact=pressure
     shader.uniforms.handShell=gloves
     shader.uniforms.handWet=wet
-    const shared='uniform float handShell; varying vec3 vZone; varying float foldWeight;\n'
-    shader.vertexShader=shared+'attribute vec3 skinZone,tailor;\n'+shader.vertexShader.replace('#include <color_vertex>',`
+    const shared='uniform float handShell; varying vec3 vZone; varying vec4 vFlex;\n'
+    shader.vertexShader=shared+'attribute vec3 skinZone,tailor; uniform vec4 handContact[2];\n'+shader.vertexShader.replace('#include <color_vertex>',`
       #include <color_vertex>
       vZone=skinZone;
       // Break the mirror symmetry of fine pigmentation, hairs and rain
       // without changing the placement of either anatomical relief.
-      vec2 shiftUV=determinant(mat3(modelMatrix))<0.?vec2(.391,.624):vec2(0.);
+      bool leftWrist=determinant(mat3(modelMatrix))<0.;
+      vec2 shiftUV=leftWrist?vec2(.391,.624):vec2(0.);
       vMapUv+=shiftUV;
       vNormalMapUv+=shiftUV;
       // The relief tile uses a laid-flat thumb and real joint
@@ -42,8 +47,16 @@ export function skinMaterial(k){
     `).replace('#include <begin_vertex>',`
       #include <begin_vertex>
       transformed+=normal*(tailor.z*.001*handShell);
+    `).replace('#include <skinbase_vertex>',`
+      // Detached identity bind. Only the thenar pad and finger roots use
+      // a third weight. Reuse the affine blend for position and normal.
+      mat4 skinMatrix=getBoneMatrix(skinIndex.x)*skinWeight.x+
+                      getBoneMatrix(skinIndex.y)*skinWeight.y;
+      if(skinWeight.z>0.)skinMatrix+=getBoneMatrix(skinIndex.z)*skinWeight.z;
+    `).replace('#include <skinnormal_vertex>',`
+      objectNormal=mat3(skinMatrix)*objectNormal;
     `).replace('#include <skinning_vertex>',`
-      #include <skinning_vertex>
+      transformed=(skinMatrix*vec4(transformed,1.)).xyz;
       // Skinning shortens a blended normal at a flexing joint. Return
       // up to 2 mm of lost volume on the back of a closing knuckle.
       // The pressure pads, nail plates and cuff retain their fitted shape.
@@ -54,7 +67,23 @@ export function skinMaterial(k){
       // Measure bending relative to the palm. Translation alone would
       // mistake a straight, outstretched finger for a loaded knuckle.
       float arc=1.-skinMatrix[1].y;
-      foldWeight=clamp(.61*arc+1.28*strain,0.,1.)*smoothstep(.024,.079,position.y);
+      float fold=clamp(.61*arc+1.28*strain,0.,1.)*smoothstep(.024,.079,position.y);
+      vec4 state=leftWrist?handContact[0]:handContact[1];
+      float pressure=0.;
+      if(state.y>0.){
+        // Distance to the actual grasp axis in wrist space. A ball has a
+        // finite profile across the knuckles, a rail continues past them.
+        float radius=abs(state.x);
+        vec3 p=transformed-vec3(0.,.085,-.014-radius);
+        float gap=length(vec3(p.x*float(state.x<0.),p.yz))-radius;
+        pressure=state.y*(1.-smoothstep(.0007,.014,gap));
+      }
+      // A bent wrist compresses only the inside of the joint. The
+      // opposite surface stretches along the radius. Do not move contacts.
+      float wrist=state.w*normal.z*(1.-smoothstep(.003,.028,abs(position.y)));
+      float belly=(1.-smoothstep(.012,.033,abs(position.y+.022)))*state.z;
+      transformed+=objectNormal*(.0015*belly+.00066*max(0.,wrist));
+      vFlex=vec4(fold,pressure,state.z,wrist);
     `)
     shader.fragmentShader=shared+'uniform float handWet;\n'+shader.fragmentShader
       // Apply the vertex pigment exactly once, on bare surfaces. Cloth
@@ -66,6 +95,10 @@ export function skinMaterial(k){
         vec4 dermis=texture2D(map,vMapUv);
         vec4 relief=texture2D(roughnessMap,vRoughnessMapUv);
         vec2 handMM=vRoughnessMapUv*256.-vec2(76.+128.*handShell,60.);
+        float foldWeight=vFlex.x;
+        float occlusion=vFlex.y;
+        float effort=vFlex.z;
+        float compression=vFlex.w;
         float nail=vZone.x;
         float skin=1.-nail;
         float pad=vZone.y*skin;
@@ -120,6 +153,12 @@ export function skinMaterial(k){
           float follicles=mix(.375,1.28,forearm)*(1.-.94*pad);
           pigment*=1.-follicles*(1.-dermis.a)*vec3(.91,.94,.96);
           float blood=relief.a-.57;
+          // Tissue on the stretched side of a bending wrist blanches,
+          // with more blood visible either side of the pressure patch.
+          float veins=max(0.,-blood)*dorsal;
+          pigment*=1.+veins*vec3(-.64,.21,.39);
+          pigment*=1.+compression*vec3(-.038,-.112,-.116);
+          pigment*=1.-.22*occlusion*vec3(.81,.45,.38);
           float arch=smoothstep(.019,.219,blood);
           // Stretched skin blanches above a loaded joint, while tissue
           // either side of the gripping surface warms and falls in shade.
@@ -129,7 +168,10 @@ export function skinMaterial(k){
           // Extension smooths the transverse folds on the dorsal side.
           // The facing volar folds compress as the fingertips close.
           foldSlope=(relief.rg*2.-1.)*(.76*dorsal+.19*pad);
-          foldSlope.y*=1.+foldWeight*(.57*pad-.23*arch);
+          foldSlope.x*=1.+effort*dorsal*.31;
+          foldSlope.y*=1.+foldWeight*(.57*pad-.23*arch)+compression*.62;
+          float valley=max(0.,.75-relief.b);
+          pigment*=1.-dorsal*valley*(.61*effort+.43*max(0.,compression));
           // Thenar arc and transverse folds measured in the unflexed palm.
           // Several scales of the skin grain interrupt their taper. No extra
           // texture taps or animated UVs as the hand closes around a rung.
@@ -171,7 +213,12 @@ export function skinMaterial(k){
         roughnessFactor=mix(roughnessFactor,.209+.122*pores,moisture);
         roughnessFactor=mix(roughnessFactor,.134,bead);
         diffuseColor.rgb*=1.-(.117+.085*handShell)*moisture-.182*bead;
-        vec4 texelRoughness=vec4(1.-.57*pores*skin,roughnessFactor,0.,1.);
+        // Reduce irradiance inside a closed grip, with a narrower zone
+        // of direct occlusion where skin actually meets the hardware.
+        diffuseColor.rgb*=1.-.31*occlusion;
+        roughnessFactor+=.052*occlusion;
+        vec4 texelRoughness=vec4((1.-.57*pores*skin)*(1.-.66*occlusion),
+                                 roughnessFactor,0.,1.);
       `)
       .replace('#include <normal_fragment_maps>',`
         vec2 skinSlope=(skinDetail.xy*2.-1.)*(.438-.22*moisture);
@@ -213,7 +260,7 @@ export function skinMaterial(k){
         #include <lights_physical_fragment>
         // Lower dry skin F0 than varnish. Curved nail plates retain a
         // more concentrated highlight through the standard GGX lobe.
-        float reflectance=.026+.014*nail+.005*handShell+.012*finish;
+        float reflectance=.025+.014*nail+.006*handShell+.012*finish;
         material.specularColor=vec3(mix(reflectance,.022,bead));
       `)
       .replace('#include <lights_fragment_end>',`
@@ -232,7 +279,9 @@ export function skinMaterial(k){
         // suppressed on knuckle crests and at self-occluding creases.
         float thin=smoothstep(60.,132.,handMM.y)*(1.-forearm)*
           (.73+.48*grazing+.26*pad)*(1.-.45*foldWeight);
-        reflectedLight.directDiffuse*=1.-tissue*vec3(.105,.058,.046);
+        // Broad, low-contrast tissue return. Reduce the chalky cast
+        // on sunlit knuckles and preserve blood colour in backlit webs.
+        reflectedLight.directDiffuse*=1.-tissue*vec3(.157,.153,.152);
         reflectedLight.indirectDiffuse*=1.+tissue*thin*through*vec3(.82,.205,.074);
         reflectedLight.indirectSpecular+=reflectedLight.indirectDiffuse*
           (handShell*grazing*(.59-.41*leather)*(1.-moisture));
@@ -240,7 +289,7 @@ export function skinMaterial(k){
           (.057+grazing*(.86+1.32*through+.24*pad));
         // A broad return from overhead brightens the wet upper edge of
         // a bead or curved nail even outside the narrow solar reflection.
-        float polish=.052*nail+.026*finish+.036*moisture+.324*bead;
+        float polish=.049*nail+.026*finish+.061*moisture+.39*bead;
         float up=(transpose(mat3(viewMatrix))*reflect(-geometryViewDir,normal)).y;
         reflectedLight.indirectSpecular+=irradiance*RECIPROCAL_PI*polish*
           pow2(smoothstep(-.14,.92,up))*(1.+.88*grazing);

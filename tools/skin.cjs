@@ -110,6 +110,20 @@ for(let j=0;j<340;j++){
     x+=cos(a);y+=sin(a)
   }
 }
+// Short broken cross-furrows at the edge of sweat pores. Vary the
+// surface oil along the groove and put a lip on the stretched side.
+for(let j=0;j<1080;j++){
+  const x=rnd()*size,y=rnd()*size,angle=(j%3?.34:-.87)+.58*medium(x,y)+rnd()*.49
+  const r=2.3+10*rnd()**2,W=.68+.74*rnd()
+  const dx=sin(angle)*1.32,dy=-cos(angle)*1.32
+  const amount=.044+.13*rnd()
+  dab(x,y,r,W,angle,(i,w)=>{
+    height[i]-=amount*w*w
+    oil[i]+=amount*.58*w
+    cavity[i]+=.49*amount*w
+  })
+  dab(x+dx,y+dy,r*.78,W,angle,(i,w)=>{height[i]+=.58*amount*w})
+}
 // Pre-filter vellus hairs and their roots into the spare alpha channel.
 // Only the forearm reads this coverage. Fragments remain fully opaque.
 for(let j=0;j<412;j++){
@@ -146,14 +160,14 @@ function bead(x,y,r,ratio,dir,depth){
 }
 for(let j=0;j<263;j++){
   const x=rnd()*size,y=rnd()*size,dir=.68*flow(x,y)+.42*(rnd()-.5)
-  const r=.28+1.4*rnd()**3,ratio=.92+.48*rnd()**2
+  const r=.28+1.59*rnd()**3,ratio=.92+.48*rnd()**2
   const depth=min(.69,r*(.37+.17*rnd()))
   bead(x,y,r,ratio,dir,depth)
   if(r<.93)continue
   const side=rnd()<.5?-1:1,offset=side*r*(1.6+1.2*rnd())*px
   bead(x+offset,y-offset*rnd(),r*.3,ratio,-dir,depth*.34)
   if(rnd()>.32)continue
-  const len=(1.7+3.1*rnd())*r*px
+  const len=(1.7+4.2*rnd())*r*px
   for(let k=0;k<len;k++){
     const t=k/len
     bead(x-k*sin(dir)+sin(t*PI)*side,y+k*cos(dir),r*(.68-.56*t),1.3,dir,depth*(.73-.62*t))
