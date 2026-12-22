@@ -22,6 +22,7 @@ Press H during play to pause and open the panel. The highlighted viewpoint and d
 | Space | Jump, mantle a low obstacle while moving toward it, pull up at an open dock edge, or hold to surface while swimming |
 | E | Use a door or object, sit or stand, sleep, climb, descend or pull up |
 | P | Raise or stow the field phone. Press E to turn the page |
+| G | Put on or remove winter gloves |
 | 1 / 2 / 3 / 4 / 5 / 6 | Start from the dock, rooftop lookout, bodega, Mercer Coffee, Orchard House or canal |
 | R | Cycle through Dynamic, Rain, Storm, Clear, Scattered, Cloudy, Overcast and Fog |
 | T | Switch between Cycle, Dawn, Day, Sunset and Night |
@@ -116,6 +117,8 @@ The existing depth pass reconstructs motion from the previous view and clips blu
 ## Movement
 
 ### Hands and equipment
+
+Start with bare hands. Press **G** or open **H → Gloves** to equip the lined leather gloves. On touch screens use the gear, then **Gloves**. The setting is available through the controller menu and persists on this device when browser storage is available.
 
 Press **P**, tap the phone icon or press **D-pad Up** to raise the field phone on land. Use **E**, the on-screen prompt or gamepad **X** to cycle through the canal map, station readouts and field notes. The map follows your position. The station shows the current time, weather and four systems at Orchard House.
 
@@ -298,8 +301,8 @@ Run `node tests/props.mjs` to check the printed regions, texture channels, probe
 - `storm.js` tracks the weather. `celestial.js` drives the clock and lighting. `cloud-volume.js`, `sky.js` and `skylight.js` define the density, cache and illumination of the sky.
 - `light.js`, `water.js`, `rain.js`, `player.js` and `sound.js` implement light transport, precipitation, water, traversal and audio.
 - `motion.js` calculates rung positions and handoffs. `climb-body.js` poses the hands, boots and clothing in world space. `contact.js` bakes floor contacts.
-- `anatomy.js` builds the shared hand surface and joint palettes. `skin.js` handles skin and nails, with two maps from `tools/skin.cjs`. `manipulation.js` owns action timing, `handle.js` and `handling.js` provide hardware anchors, and `phone.js` builds the phone and display.
-- Run `node tests/anatomy.mjs`, `node tests/handles.mjs` and `node tests/handling.mjs` for grip and action checks. See [interaction profiling](tests/hands.md) for in-game captures and paired frame measurements.
+- `anatomy.js` builds the shared hand surface and joint palettes. `skin.js` handles skin and nails, with two maps from `tools/skin.cjs`. Run `node tools/hand-relief.cjs` to bake the joint relief and glove panels into one 512 × 512 atlas. The atlas depends on the bind dimensions in `anatomy.js`. `manipulation.js` owns action timing, `handle.js` and `handling.js` provide hardware anchors, and `phone.js` builds the phone and display.
+- Run `node tests/anatomy.mjs`, `node tests/handles.mjs` and `node tests/handling.mjs` for grip and action checks. See [hand and glove checks](tests/gloves.md) for the current measurements and [interaction profiling](tests/hands.md) for the original rig.
 - `body-camera.js` implements the mount, `footing.js` samples contact surfaces, and `gamepad.js` reads standard controllers.
 - Run `node tests/camera.mjs` for movement across six frame rates, five intensity settings, aim response, stair timing, wall clearance and a round trip into the canal. Run `node tests/lens-clearance.mjs` for wall, ceiling, door, ladder, piling and water recovery checks. Run `node tests/footing.mjs` for plank and water samples and `node tests/gamepad.mjs` for simulated controller input and disconnects.
 - Run `node tests/motion.mjs` to check jumps at 20–144 Hz, crouch clearance, mantling, water exits and the actual hand and boot transforms on both directions of all 34 ladders.

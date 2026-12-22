@@ -161,6 +161,7 @@ function selection(id,x,cy,w,h,small,state){
 export function settingMarkup(node,state){
   const id=node.id
   if(id==='full')return utilities(46,22,state)
+  if(id==='gloves')return gloveSwitch(0,0,+node.firstElementChild.getAttribute('width'),+node.firstElementChild.getAttribute('height'),state.gloves)
   const h=Number(node.firstElementChild.getAttribute('height'))
   return selection(id,0,h/2,Number(node.dataset.width),h,!!Number(node.dataset.small),state)
 }
@@ -212,6 +213,23 @@ function resume(x,y,w,h,active){
     ${icon('right',w*.78,h/2,15,cyan,1.9)}${icon('right',w*.82,h/2,15,cyan,1.9)}`)
 }
 
+// Pair equipment with Resume. Keep the seven preference rows and
+// their original touch targets even on the shortest landscape phones.
+function gloveSwitch(x,y,w,h,active){
+  const ink=active?cyan:gray
+  const size=Math.min(w*.096,13)
+  return control('gloves','Winter gloves, '+(active?'on':'off'),x,y,w,h,
+    `<path d="${cut(w,h,10)}" fill="url(#${active?'charged':'lens'})" stroke="${active?cyan:'#45787F'}"/>
+     ${icon('hand',w*.16,h*.5,1.43*size,ink,1.44)}
+     ${label(w*.475,h*.5,'GLOVES',size,white,.44,body,'middle')}
+     ${label(w*.83,h*.5,active?'ON':'OFF',size,ink,.51,mono,'middle')}`,
+    `aria-pressed="${!!active}" aria-keyshortcuts="G"`)
+}
+function footer(x,y,w,h,state){
+  const half=Math.min(158,(w-10)*.5)
+  return gloveSwitch(x,y,half,h,state.gloves)+resume(x+w-half,y,half,h,state.active)
+}
+
 function header(x,y,width,state,small){
   const h=small?Math.min(width/10.12,36):42
   const word=small?Math.min(12.2,(width-(state.canFull?81:34))/22.7):13.3
@@ -251,7 +269,7 @@ function standard(w,h,state){
     directions(x,(d1+d2)/2+1,width,d2-d1-6,state,false)+rule(x,d2,w-53,1)+
     instructions(x,d2+room*.053,width,room*.89,state.touch,false,labels)+
     rule(x,d3,w-50,2)+preferences(x,first,width-5,finalH,state,false,labels)+
-    resume(w-253,h-(state.touch?60:52),158,state.touch?46:37,state.active)
+    footer(x,h-(state.touch?60:52),width-48,state.touch?46:37,state)
 }
 function compact(w,h,state){
   const x=w<345?17:27,width=w-2*x
@@ -265,7 +283,7 @@ function compact(w,h,state){
     directions(x,(d1+d2)/2,width,d2-d1,state,true)+rule(x,d2,w-x,1)+
     instructions(x,d2+6,width,d3-d2-12,state.touch,true)+
     rule(x,d3,w-x,2)+preferences(x,d3+5,width,finalH,state,true)+
-    resume(w/2-78,h-61,156,43,state.active)
+    footer(x,h-61,width,43,state)
 }
 function horizontal(w,h,state){
   const x=w<600?14:22,width=(w-4*x)*.50,other=w*.5+x
@@ -274,7 +292,7 @@ function horizontal(w,h,state){
   return header(x,top,width,state,true)+utilities(w*.5-29,top,state)+
     navigation(x,d1-60,width,49,state,true)+rule(x,d1,x+width,0)+
     directions(x,(d1+h-66)*.5,width,h-66-d1,state,true)+
-    resume(x+width*.5-76,h-59,152,43,state.active)+
+    footer(x,h-59,width,43,state)+
     path(`M${w*.5} 22V${h-22}`,steel)+instructions(other,12,width,split-19,state.touch,true)+
     rule(other,split,w-x,2)+preferences(other,split+4,width,finalH,state,true)
 }

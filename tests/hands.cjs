@@ -24,6 +24,7 @@ exports.measurePose=fn=>function(climb,t,dt){
 }
 exports.run=async function({city,p,ren,T,gl,checkGL,w,h,createCanvas,describe,timer,query,elapsed,result,warm,n}){
   const k=city.k,s=k.weather,dt=1/60
+  k.gloves=env.GLOVES==='1'
   const timing=env.TIMING==='1',folder=env.DEST,checkAll=env.VERIFY==='1'
   const phone=typeof p.phone==='function'
   const defaults=timing?'ladder,door,switch,swim':'ladder,door,'+(phone?'phone,':'')+'close,down,rail,rear,water,switch,station,swim,dive,rise,mantle,vault'
@@ -42,14 +43,33 @@ exports.run=async function({city,p,ren,T,gl,checkGL,w,h,createCanvas,describe,ti
   const rig=k.scene.getObjectByName('Ladder grip')
   // WARM_RIG=1 checks the exact linked program objects, including the
   // output colour space, against the ones later selected during play.
-  let warmDraws=0
+  let warmDraws=0,finishes=0
   if(env.WARM_RIG==='1'){
     assert(!timing&&rig)
     p.setView(0)
     tick()
     assert(city.draw(p.eye,p.yaw,p.pitch,p.feet,t,dt,p.indoor,.6))
     const target=ren.getRenderTarget()
+    const saved=rig.children[0].children.map(o=>o.visible)
+    const autoClear=ren.autoClear
     await city.prepareInteractions()
+    assert.equal(ren.autoClear,autoClear)
+    assert.deepEqual(rig.children[0].children.map(o=>o.visible),saved)
+    const geometry=rig.getObjectByName('Carpus and digits').geometry
+    const warmed=new Map(),lods=new Set()
+    if(geometry.attributes.tailor){
+      rig.traverse(mesh=>{
+        if(mesh.isSkinnedMesh){
+          assert(mesh.skeleton.boneTexture?.isDataTexture,'Missing warmed bone palette')
+          const maps=[mesh.skeleton.boneTexture,mesh.material.map,mesh.material.normalMap,mesh.material.roughnessMap]
+          const handles=maps.map(map=>ren.properties.get(map).__webglTexture)
+          assert(handles.every(Boolean),'Missing warmed texture')
+          lods.add(mesh.geometry)
+          warmed.set(mesh,{material:mesh.material,handles})
+        }
+        if(mesh.isMesh)assert(ren.properties.get(mesh.material).currentProgram)
+      })
+    }
     assert.equal(ren.getRenderTarget(),target)
     const known=new Set(ren.info.programs),meshes=new Set()
     for(const root of [rig,...k.doors.map(d=>d.root)]){
@@ -60,7 +80,19 @@ exports.run=async function({city,p,ren,T,gl,checkGL,w,h,createCanvas,describe,ti
       render(camera,scene,geometry,material,object,group)
       if(camera!==city.camera||!meshes.has(object)||material!==object.material)return
       assert(known.has(ren.properties.get(material).currentProgram),'Cold interaction program '+object.name)
-      if(object.name==='Carpus and digits')warmDraws++
+      if(object.name==='Carpus and digits'){
+        warmDraws++
+        const ready=warmed.get(object)
+        if(ready){
+          assert(lods.has(geometry),'Cold hand geometry')
+          assert(ready.material===material,'Replaced hand material')
+          const maps=[object.skeleton.boneTexture,material.map,material.normalMap,material.roughnessMap]
+          assert(maps.every((map,i)=>ren.properties.get(map).__webglTexture===ready.handles[i]),'Reallocated hand texture')
+          assert.equal(material.userData.gloves.value,+k.gloves)
+          assert.equal(geometry.drawRange.count,k.gloves?geometry.gloveCount:Infinity)
+          finishes|=k.gloves?2:1
+        }
+      }
     }
   }
   function read(name,save){
@@ -187,6 +219,7 @@ exports.run=async function({city,p,ren,T,gl,checkGL,w,h,createCanvas,describe,ti
     carry:[1,114],soup:[1,61],phone:[1,138],swim:[16,96],dive:[9,101]}
   let frameID=0
   for(const name of actions){
+    if(env.GLOVES==='alternate')k.gloves=!k.gloves
     const route=start(name)
     const [from,to]=spans[name]||[1,route.times.at(-1)+15]
     const moments=clips?Array.from({length:Math.ceil((to-from+1)/2)},(_,j)=>from+2*j):overrides||route.times
@@ -214,6 +247,7 @@ exports.run=async function({city,p,ren,T,gl,checkGL,w,h,createCanvas,describe,ti
       tick()
       const controls=performance.now()-begin
       if(timer)gl.beginQuery(timer.TIME_ELAPSED_EXT,query)
+      if(env.GLOVES==='stress')k.gloves=!k.gloves
       const ok=city.draw(p.eye,p.lens.yaw,p.lens.pitch,p.feet,t,dt,p.indoor,.6,0,false,p.climbing,p.roll,p.lens.blur,p.lens.fov)
       if(timer)gl.endQuery(timer.TIME_ELAPSED_EXT)
       p.nearby()
@@ -235,6 +269,7 @@ exports.run=async function({city,p,ren,T,gl,checkGL,w,h,createCanvas,describe,ti
   }
   if(env.WARM_RIG==='1'){
     assert(warmDraws>0)
+    if(env.GLOVES==='stress')assert.equal(finishes,3)
     // A shared program must still receive two different finishes.
     const iron=ren.properties.get(k.mats.iron),enamel=ren.properties.get(k.mats.metal)
     assert(iron.currentProgram&&iron.currentProgram===enamel.currentProgram)

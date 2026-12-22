@@ -25,12 +25,14 @@ export async function init(title){
   snd.mute(document.hidden)
   const motionKey='after-manhattan.camera-motion',blurKey='after-manhattan.motion-blur'
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-  let savedMotion=-1,savedBlur=-1
+  const gearKey='after-manhattan.gloves'
+  let savedMotion=-1,savedBlur=-1,gloves=false
   try{
     savedMotion=cameraModes.indexOf(localStorage.getItem(motionKey))
     savedBlur=blurModes.indexOf(localStorage.getItem(blurKey))
+    gloves=localStorage.getItem(gearKey)==='on'
   }catch{}
-  const state={touch,cameraMotion:savedMotion>=0?savedMotion:reduced.matches?1:3,
+  const state={touch,gloves,cameraMotion:savedMotion>=0?savedMotion:reduced.matches?1:3,
     motionBlur:savedBlur>=0?savedBlur:reduced.matches?0:2,
     weather:0,timeMode:0,mode:defaultGraphics(touch),view:0,active:false,meter:false,muted:false,
     canFull:!!document.fullscreenEnabled,full:!!document.fullscreenElement}
@@ -87,6 +89,7 @@ export async function init(title){
     task=construction.next()
   }
   const city=task.value
+  city.k.gloves=state.gloves
   city.k.weather.timeMode=state.timeMode
   snd.bind(city.k)
   if(textureFraction<1)progress(total(),'Loading the surface textures…')
@@ -209,6 +212,13 @@ export async function init(title){
     if(id==='close'||id==='resume')return enter()
     if(id.startsWith('place'))return locate(Number(id[5]))
     if(id.startsWith('stats'))return toggleMeter()
+    if(id==='gloves'){
+      city.k.gloves=state.gloves=!state.gloves
+      try{localStorage.setItem(gearKey,state.gloves?'on':'off')}catch{}
+      if(paused)ui.refresh(id)
+      else ui.notice(state.gloves?'Winter gloves on':'Winter gloves off')
+      return
+    }
     if(id.startsWith('cameraMotion')||id.startsWith('motionBlur')){
       const blur=id.startsWith('motionBlur'),option=blur?'motionBlur':'cameraMotion'
       const values=blur?blurModes:cameraModes,count=values.length
@@ -281,6 +291,7 @@ export async function init(title){
     }else if(paused&&ui.keyboard(e))return
     if(e.code==='KeyR'&&!title.visible&&!e.ctrlKey){command('weather');return}
     if(e.code==='KeyT'&&!title.visible&&!e.ctrlKey){command('timeMode');return}
+    if(e.code==='KeyG'&&!title.visible&&!e.ctrlKey){command('gloves');return}
     if(e.code==='KeyF'){toggleMeter();return}
     if(!paused&&e.code==='KeyP'&&!e.ctrlKey){e.preventDefault();p.phone();return}
     if(e.code==='KeyH'||(e.code==='Escape'&&!locked)){if(paused)enter();else showHelp();return}

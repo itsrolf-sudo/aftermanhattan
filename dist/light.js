@@ -58,7 +58,10 @@ float obscurance(vec3 pos,float z,float jitter){
   float nearby=1.-smoothstep(1.5,5.5,z);
   // Keep a real-world sampling footprint as resolution changes. A
   // bottle foot needs a tighter contact patch than a building cornice.
-  float radius=clamp((.29-.18*nearby)/(max(.32,invProj[1].y)*pixel.y*z),3.5,116.);
+  // Close contacts are centimetres wide. A scene-sized kernel can
+  // otherwise stamp the phone silhouette across a thumb or forearm.
+  float closeUp=1.-smoothstep(.26,.73,z);
+  float radius=clamp((.29-.18*nearby-.078*closeUp)/(max(.32,invProj[1].y)*pixel.y*z),3.5,116.);
   vec2 dir=vec2(cos(jitter*6.28),sin(jitter*6.28));
   const mat2 rot=mat2(-.7374,.6755,-.6755,-.7374);
   float count=quality==0?6.:quality==1?10.:16.;
@@ -68,10 +71,10 @@ float obscurance(vec3 pos,float z,float jitter){
     vec2 uv=vUv+pixel*dir*(1.24+f*f*radius);
     vec3 dp=positionVS(uv)-pos;
     float len=length(dp);
-    occ+=max(0.,dot(normal,dp)/max(.0001,len)-.052)*(1.-smoothstep(.056,.54-.19*nearby,len));
+    occ+=max(0.,dot(normal,dp)/max(.0001,len)-.052)*(1.-smoothstep(.056-.04*closeUp,.54-.19*nearby-.262*closeUp,len));
     dir=rot*dir;
   }
-  return clamp(1.-(3.65+.91*nearby)*occ/count,.29,1.);
+  return clamp(1.-(3.65+.91*nearby-1.19*closeUp)*occ/count,.29,1.);
 }
 float shafts(vec3 origin,vec3 dir,float dist,float jitter){
   // The bodega and flat are closed on five sides. Project both endpoints to
@@ -961,8 +964,8 @@ export function atmosphere(k,renderer,camera,sunRay){
   }
   // Three includes the output colour space in the program key. Warming
   // against the canvas compiles sRGB variants that no world draw uses.
-  // Bind the existing linear scene target only during shader selection.
-  // No clear, scene draw or second copy of the skinned meshes is needed.
+  // Compile against the live light set and stage the buffers on that
+  // same linear target, without ever touching the presentation canvas.
   async function prepareInteractions(){
     const rig=scene.getObjectByName('Ladder grip')
     if(!rig)return
@@ -978,11 +981,39 @@ export function atmosphere(k,renderer,camera,sunRay){
       renderer.setRenderTarget(previous)
     }
     await pending
-    const skin=rig.getObjectByName('Carpus and digits').material
-    renderer.initTexture(skin.map)
-    renderer.initTexture(skin.normalMap)
-    const phone=rig.getObjectByName('Lower East Side relay')
-    renderer.initTexture(phone.getObjectByName('Relay screen').material.uniforms.map.value)
+    // compileAsync links programs but does not send attributes, index
+    // buffers or bone palettes. Submit the existing meshes just once
+    // inside a one-pixel scissor while the title is still up. Reference
+    // them directly so visibility and rig parenting remain unchanged.
+    const warm=new T.Scene(),states=[]
+    warm.matrixWorldAutoUpdate=false
+    warm.fog=scene.fog
+    warm.children.push(hemi,sun,...pool)
+    const clear=renderer.autoClear,shadow=renderer.shadowMap.needsUpdate
+    const rect=target.scissor.clone(),test=target.scissorTest
+    try{
+      rig.traverse(mesh=>{
+        if(!mesh.isMesh)return
+        states.push([mesh,mesh.visible,mesh.frustumCulled])
+        mesh.visible=true;mesh.frustumCulled=false
+        warm.children.push(mesh)
+      })
+      renderer.shadowMap.needsUpdate=false
+      renderer.autoClear=false
+      target.scissorTest=true
+      target.scissor.set(0,0,1,1)
+      renderer.setRenderTarget(target)
+      renderer.render(warm,camera)
+    }finally{
+      for(const [mesh,visible,cull] of states){
+        mesh.visible=visible;mesh.frustumCulled=cull
+      }
+      target.scissor.copy(rect)
+      target.scissorTest=test
+      renderer.autoClear=clear
+      renderer.shadowMap.needsUpdate=shadow
+      renderer.setRenderTarget(previous)
+    }
   }
   return {prepare,render,quality,resize,prepareInteractions}
 }

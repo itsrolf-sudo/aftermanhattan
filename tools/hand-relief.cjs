@@ -1,0 +1,163 @@
+#!/usr/bin/env node
+// Bake at 4 samples / mm, downfilter once before building the mip chain.
+// The coordinates are the unflexed patterns of anatomy.js, in mm. Each
+// half is a different finish on the same rig. No runtime canvas work.
+'use strict'
+const {createCanvas}=require('@napi-rs/canvas')
+const {writeFileSync}=require('node:fs')
+const {join}=require('node:path')
+const {abs,sin,cos,exp,max,min,hypot,PI,round}=Math
+let seed=71068
+const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
+const bell=x=>exp(-x*x)
+const n=1024,S=4,h=new Float32Array(n*n),tone=h.slice(),id=h.slice()
+const fingers=[[-30,91,39,23,20,20.8],[-9,95,43,26,21,21.1],[11.5,90,40,25,20,19.9],[30,81,32,18,17,17.4],[-58,38,31,29,22,24]]
+const index=(u,v)=>v*n+u
+// Bone contours and their neighbouring valleys. The blush channel runs
+// cool over superficial veins, warm around the knuckles and nail folds.
+for(let v=0;v<n;v++)for(let u=0;u<n;u++){
+  const i=index(u,v),gear=u>=512,x=(u%512+.5)/S-76,y=196-(v+.5)/S
+  const noise=random()-.5,jitter=.13*noise+.08*sin(.9*x+.3*y)+.2*cos(.54*x-.2*y)
+  let a=.75+.012*noise,d=.022*noise,m=gear?.31:.57
+  if(!gear){
+    const back=smooth((89-y)/27)*smooth((x+44)/10)
+    for(const [x0,y0,A,B,C,width] of fingers){
+      const X=x-x0,Y=y-y0
+      if(abs(X)>25)continue
+      if(x0!==-58){
+        const r=x-x0*(.55+.45*smooth((y-4)/81))+sin(.064*y+x0)*.48
+        const strain=back*smooth((y+49)/55)*smooth((82-y)/16)
+        const tendon=bell(r/3.35)*strain,valley=bell((abs(r)-5.5)/3.4)*strain
+        d+=.68*tendon-.178*valley
+        a+=.066*tendon-.082*valley
+      }
+      if(Y< -22)continue
+      const s=X/(width*.49)
+      for(const joint of [0,A,A+B]){
+        const J=Y-joint+(joint===0?3.2:0),scale=joint===0?1:joint===A?.82:.69
+        const w=bell(s/scale)
+        const head=bell(J/(9*scale))*w
+        const hollow=bell((abs(s)-scale)/.45)*bell((J+6)/10)
+        a+=.087*head-.083*hollow
+        d+=.42*head
+        m+=.29*head+.1*hollow
+        for(let f=-2;f<=2;f++){
+          const curve=J-(2.1*f+.66*sin(f+x0))*scale+jitter+(.86+.71*f)*s*s+.37*sin(s*4+f)
+          const groove=bell(curve/(f===0?.61:.37))*w*(.74-.18*abs(f))
+          d-=.44*groove
+          a-=.49*groove
+        }
+      }
+      // Paired nail folds around a pale, arched cuticle.
+      const L=A+B+C,Y0=L-Y,fold=Y0-(14.6-3.45*s*s)*(x0===-58?1.09:x0===30?.86:1)
+      const cut=(bell(fold/.61)*bell(s/.63)+bell((abs(s)-.58)/.081)*bell((Y0-8)/5))
+      a-=.28*cut;d-=.32*cut;m+=.16*cut
+    }
+    const carpal=bell((y+2+.116*x+jitter)/1.07)+.48*bell((y+6+.122*x+jitter)/.84)
+    a-=.089*carpal;d-=.21*carpal
+    for(const [cx,cy,r] of [[-24,-18,1.12],[5,52,.82],[22,25,.66],[24,23,.46],[-8,11,.39],[12,-31,1.06]]){
+      const p=bell((x-cx)/r)*bell((y-cy)/(.81*r))
+      a-=.28*p;m+=.126*p
+    }
+  }else{
+    // Waxed canvas with articulated, double-stitched goatskin overlays.
+    const curl=.98*sin(.16*x)+.44*sin(.29*x+.16*y)
+    const seam=(r,along,stitch=true)=>{
+      const ridge=bell((r-1.15)/1.19),trough=bell(r/.73)
+      const thread=stitch?bell((r-2.18)/.52)*smooth(1.42+1.63*cos(2.024*along)):0
+      d+=.46*ridge-.78*trough+.48*thread
+      a+=.063*ridge-.44*trough+.44*thread
+      m+=.18*thread
+    }
+    const wrist=y+10+.09*x+.54*curl
+    if(wrist<0)m=.16
+    if(wrist> -22&&wrist<0)m=.26
+    if(wrist< -17&&wrist> -20)m=.94
+    seam(-wrist,x);seam(22+wrist,x)
+    if(wrist< -23){d+=.22*cos(x*4);a+=.11*cos(x*4)}
+    const patch=30-abs(x+.10*(y-37))-max(0,abs(y-39)-22)*.63
+    if(x> -46&&y>2&&y<72){
+      const signed=min(patch,y-12-.1*x,68-y-.18*x)
+      if(signed>0)m=.665
+      seam(signed,patch<4?y:x)
+      if(signed>3){
+        const pinch=y-28+2.36*sin(.126*x)+.18*x+1.2*curl
+        d-=.59*bell(pinch/1.94)
+        a-=.125*bell(pinch/1.73)
+        // Reinforcement ribs pressed into the leather.
+        for(const c of [-17,-5,7,19]){
+          const r=(x-c+.13*(y-42)),w=bell((y-47+.18*x)/13)
+          d+=.77*w*bell(r/3.72)
+          a+=w*(.116*bell(r/2.56)-.18*bell((abs(r)-4.9)/1.21))
+        }
+      }
+    }
+    for(const [cx,cy,A,B,C,width] of fingers){
+      const U=x-cx,V=y-cy
+      if(abs(U)>width*.49||V< -15)continue
+      const rim=width*.387-abs(U)-max(0,V-5)*.024
+      const knuckle=min(rim,V+14-.045*U*U,13-V-.041*U*U)
+      const finger=min(rim,V-16,A-5-V)
+      const end=min(rim,V-A-5)
+      const r=max(knuckle,finger,end)
+      if(r>0)m=knuckle===r?.19:.65
+      seam(r,abs(r-rim)<.01?y:x,knuckle!==r)
+      for(const c of [0,A,A+B]){
+        const t=V-c+.026*U*U
+        const wrinkle=cos(t*(c===0?1.66:2.29))*bell(t/(c===0?8:4.5))
+        d+=.24*wrinkle;a+=.12*wrinkle
+      }
+      if(V>A+B+4)m=.23
+      if(V>16&&V<19&&rim>0&&cx!==-58)m=.92
+    }
+    a+=.068*sin(3.6*x+4.81*y)+.058*noise+.039*cos(.43*x-.36*y)
+    d+=.106*sin(3.6*x+4.81*y)+.08*noise
+  }
+  h[i]=d;tone[i]=a;id[i]=m
+}
+// Cubic vein paths taper at branch ends. They share the same tangent
+// plane as the extensor relief and never cross onto the palm.
+function vein(points,radius,amount){
+  const [a,b,c,d]=points
+  for(let k=0;k<400;k++){
+    const t=k/399,s=1-t
+    const curve=j=>s*s*s*a[j]+3*s*s*t*b[j]+3*s*t*t*c[j]+t*t*t*d[j]
+    const x=(76+curve(0)+.32*sin(t*22))*S,y=(196-curve(1))*S
+    const r=radius*(.74+.34*sin(t*PI)+.108*sin(t*38))*S
+    const w=amount*smooth(9*t)*smooth(6*s)
+    for(let v=max(0,round(y-2*r));v<=min(n-1,round(y+2*r));v++)
+      for(let u=max(0,round(x-2*r));u<=min(511,round(x+2*r));u++){
+        const i=index(u,v),edge=hypot(x-u,y-v)/r
+        const p=w*bell(edge)
+        if(id[i]<.571-.36*p)continue
+        id[i]=.57-.36*p
+      }
+  }
+}
+vein([[-21,-56],[-7,8],[-24,29],[-19,74]],2.09,.82)
+vein([[-16,13],[-13,39],[10,29],[4,77]],1.67,.72)
+vein([[22,-48],[28,12],[4,30],[20,75]],2.25,.96)
+vein([[24,-15],[20,8],[10,3],[6,47]],1.4,.75)
+vein([[19,12],[34,19],[25,35],[34,50]],1.16,.57)
+vein([[-18,34],[-23,43],[-31,39],[-32,58]],1.28,.59)
+for(let i=0;i<n*n;i++)if(i%n<512){
+  const raised=max(0,.57-id[i])
+  h[i]+=1.64*raised;tone[i]-=.34*raised
+}
+const canvas=createCanvas(n/2,n/2),ctx=canvas.getContext('2d'),image=ctx.createImageData(n/2,n/2)
+for(let y=0;y<n;y+=2)for(let x=0;x<n;x+=2){
+  let dx=0,dy=0,value=0,key=0
+  for(const j of [0,1,n,n+1]){
+    const i=y*n+x+j
+    dx+=(h[i-2]??0)-(h[i+2]??0);dy+=(h[i+2*n]??0)-(h[i-2*n]??0)
+    value+=tone[i];key+=id[i]
+  }
+  const o=y*n+x*2
+  image.data[o]=128+dx*28
+  image.data[o+1]=128+dy*28
+  image.data[o+2]=value*63.75
+  image.data[o+3]=min(255,max(32,round(key*32)*2))
+}
+ctx.putImageData(image,0,0)
+writeFileSync(join(__dirname,'../dist/assets/hand-relief.webp'),canvas.toBuffer('image/webp',96))

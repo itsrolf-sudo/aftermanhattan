@@ -181,7 +181,9 @@ const inverse=new T.Matrix4(),combined=new T.Matrix4(),tap=new T.Vector3(0,-.056
 const [left,right]=limbs.map(o=>o.getObjectByName('Carpus and digits'))
 p.phone()
 run(p,.5)
-for(const pitch of [-1.31,0,1.2]){
+const shellNormal=new T.Vector3()
+for(const gloved of [true,false])for(const pitch of [-1.31,0,1.2]){
+  k.gloves=gloved
   p.look(.74,p.pitch-pitch)
   p.use()
   run(p,.158)
@@ -194,14 +196,20 @@ for(const pitch of [-1.31,0,1.2]){
   let closest=Infinity
   for(const skin of [left,right]){
     combined.multiplyMatrices(inverse,skin.matrixWorld)
-    for(let i=0;i<skin.geometry.attributes.position.count;i++){
-      skin.getVertexPosition(i,joint).applyMatrix4(combined)
+    const {position,normal,skinZone,tailor}=skin.geometry.attributes
+    assert.equal(skin.geometry.drawRange.count,gloved?skin.geometry.gloveCount:Infinity)
+    assert.equal(skin.material.userData.gloves.value,+gloved)
+    for(let i=0;i<position.count;i++){
+      if(gloved&&skinZone.getX(i)>.5)continue
+      joint.fromBufferAttribute(position,i)
+      if(gloved)joint.addScaledVector(shellNormal.fromBufferAttribute(normal,i),.001*tailor.getZ(i))
+      skin.applyBoneTransform(i,joint).applyMatrix4(combined)
       if(Math.abs(joint.x)>.036||Math.abs(joint.y)>.073)continue
       if(skin===left)assert(Math.abs(joint.z)>.005,'Supporting hand through screen')
       else closest=Math.min(closest,joint.distanceTo(tap))
     }
   }
-  assert(closest<.006,'Touch missing display by '+closest)
+  assert(closest<.003,'Touch missing display by '+closest)
   run(p,.4)
 }
 assert.equal(k.pov.page,0)

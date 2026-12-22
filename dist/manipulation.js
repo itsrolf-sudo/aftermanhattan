@@ -5,7 +5,7 @@ const V=T.Vector3
 // draws and reflection captures cannot repeat or advance an interaction.
 export function manipulation(k,feet,eye,walls,floors,cue){
   const p=k.pov={feet,eye,phone:0,open:false,page:0,tap:1,reach:null,wet:0,
-    swim:0,stroke:0,pace:0,bob:0,mantle:null,swimming:false,yaw:0,reset,begin,
+    swim:0,stroke:0,pace:0,bob:0,mantle:null,swimming:false,yaw:0,swing:0,dip:0,reset,begin,
     tick,choose,gear,phoneToggle,blocked}
   const phoneHint={text:'Next page'},carryHint={text:'Set down canteen'}
   const tmp=new V()
@@ -21,6 +21,7 @@ export function manipulation(k,feet,eye,walls,floors,cue){
     finish()
     k.heldItem?.reset()
     p.phone=p.swim=p.stroke=p.wet=p.page=p.bob=p.pace=0
+    p.swing=p.dip=0
     p.open=p.swimming=false;p.mantle=null;p.tap=1
   }
   function phoneToggle(){
@@ -132,6 +133,15 @@ export function manipulation(k,feet,eye,walls,floors,cue){
   function tick(dt,yaw,bob,swimming,climb,mantle,velocity){
     const afloat=swimming&&!climb&&!mantle
     if(swimming||climb||mantle)p.open=false
+    // Arm inertia is independent of view steering. Bound impulses on
+    // discontinuous turns and let them settle on the simulation clock.
+    if((p.phone||k.heldItem)&&dt>0){
+      const delta=yaw-p.yaw,rate=Math.atan2(Math.sin(delta),Math.cos(delta))/dt
+      const side=velocity.x*Math.cos(yaw)-velocity.z*Math.sin(yaw)
+      const spring=1-Math.exp(-dt*13)
+      p.swing+=(clamp(.147*rate-.19*side,-1,1)-p.swing)*spring
+      p.dip+=(clamp(-.25*velocity.y,-1,1)-p.dip)*spring
+    }else if(dt>0)p.swing=p.dip=0
     p.mantle=mantle;p.yaw=yaw;p.bob=bob;p.swimming=afloat
     p.phone=clamp(p.phone+dt*(p.open?2.95:-3.71),0,1)
     if(p.tap<.158&&p.tap+dt>=.158)p.page=(p.page+1)%3

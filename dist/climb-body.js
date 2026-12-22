@@ -19,13 +19,14 @@ function pattern(draw){
   const p=[],u=[],c=[],indices=[],seams=[]
   const hue=new T.Color(),axis=new V(),across=new V(),front=new V()
   const signed=(v,e)=>Math.sign(v)*pow(abs(v),e)
-  function loft(rows,col,n=12,e=1,bend=false,wrinkle=0){
+  function loft(rows,col,n=12,e=1,bend=false,wrinkle=0,reinforce=false){
     let v=0
     const base=p.length/3
-    const width=Math.round(Math.max(...rows.map(r=>r[3]+r[4]))*PI)/136
+    const edges=reinforce?[[],[]]:null
+    const width=Math.round(Math.max(...rows.map(r=>r[3]+r[4]))*PI)/245
     for(let j=0;j<rows.length;j++){
       const [x,y,z,w,d,ao=1]=rows[j],a=rows[Math.max(j-1,0)],b=rows[Math.min(j+1,rows.length-1)]
-      if(j)v+=Math.hypot(x-a[0],y-a[1],z-a[2])/136
+      if(j)v+=Math.hypot(x-a[0],y-a[1],z-a[2])/245
       axis.set(0,1,0)
       if(bend)axis.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize()
       if(abs(axis.x)>.92)across.set(0,1,0)
@@ -34,11 +35,17 @@ function pattern(draw){
       front.crossVectors(across,axis)
       const start=p.length/3
       seams.push(start,start+n)
-      hue.set(col)
+      hue.set(rows[j][6]??col)
       for(let i=0;i<=n;i++){
         const t=2*PI*(i%n)/n,crease=wrinkle*(sin(3*t+j*.83)+.52*sin(6*t-j*.38)+.33*sin(8*t+j*1.62))
-        const du=(w+crease)*signed(cos(t),e),dv=(d+crease)*signed(sin(t),e)
+        // Stitch through the actual garment folds. Extrude the elbow
+        // panel on the same surface instead of overlapping the shell.
+        const offset=i-n*.25
+        const patch=reinforce&&j>=6&&j<=14&&abs(offset)<=2
+        if(reinforce)hue.set(patch?fold:col)
+        const du=(w+crease)*signed(cos(t),e),dv=(d+crease+(patch?4.1:0))*signed(sin(t),e)
         p.push(.001*(x+across.x*du+front.x*dv),.001*(y+across.y*du+front.y*dv+wrinkle*1.7*sin(t*2.0+.67*j)),.001*(z+across.z*du+front.z*dv))
+        if(patch&&abs(offset)===2)edges[+(offset>0)].push(p.slice(-3).map(x=>1000*x))
         const g=ao*(1+.046*sin(7*t+9*j)+.045*crease)
         c.push(hue.r*g,hue.g*g,hue.b*g)
         u.push(i*width/n,v)
@@ -46,6 +53,14 @@ function pattern(draw){
           const q=start+i,h=q-n-1
           indices.push(h,q,h+1,h+1,q,q+1)
         }
+      }
+    }
+    if(edges)for(const path of edges){
+      cord(path,1.9,welt,6)
+      for(let j=1;j<path.length;j++){
+        const a=path[j-1],b=path[j],count=Math.max(1,Math.round((b[1]-a[1])/6))
+        const at=t=>a.map((v,i)=>lerp(v,b[i],t)+(i===2?1.63:0))
+        for(let i=0;i<count;i++)cord([at((i+.12)/count),at((i+.76)/count)],.69,thread,4)
       }
     }
     const top=base+(rows.length-1)*(n+1)
@@ -76,24 +91,30 @@ function pattern(draw){
   return geo
 }
 
-function sleeve(loft,cord,band){
-  loft([[0,-15,0,12,12],[0,-2,0,27,24],[0,10,0,33,30],[0,26,0,42,39,.67]],lining,18)
-  loft([[0,25,0,42,39,.67],
-    [0,50,0,47,43],[0,70,0,51,47,.71],[2,77,0,61,52],[2,89,0,58,53],
+function sleeve(loft,cord){
+  // A single rolled knit cuff. Continuous rings replace capped bands
+  // that formerly intersected the coat when the elbow was folded.
+  loft([[0,1,0,26,21,.28],[0,0,0,34,28,.42],[0,1,0,41,34,.85],
+    [0,4,0,44,37,1,edge],[0,6,0,44,38,.95],[0,8,0,42,36,.58],
+    [0,11,0,45,39],[0,14,0,43,37,.58],[0,17,0,46,41],[0,20,0,44,39,.56],
+    [0,23,0,46,41],[0,26,0,44,39,.5],[0,30,0,47,43],[0,34,0,45,41,.6],
+    [0,36,0,49,46,.96,welt],[0,39,0,52,48,1,lining],[0,43,0,52,48,.82,lining],
+    [0,44,0,52,48,.9,ochre],[0,47,0,52,48,1,ochre],[0,48,0,52,48,1,lining],
+    [0,57,0,53,49,.84,lining],[0,59,0,54,50,1,hide],[0,62,0,54,50,.89,welt],
+    [0,64,0,52,48,.62,lining],[0,68,0,47,43,.45]],fold,20,.9)
+  loft([[0,58,0,43,39,.42],[0,70,0,51,47,.71],[2,77,0,61,52],[2,89,0,58,53],
     [-1,99,0,52,45,.6],[-3,107,0,58,52],[-2,119,0,57,52],[1,133,0,54,49,.61],
     [1,151,0,62,59],[1,184,0,66,61],[2,206,1,63,60],[0,216,0,59,55,.67],
     [0,229,-2,70,65],[0,240,1,67,61],[0,252,0,62,59,.61],[0,261,0,66,64],
-    [0,282,0,59,57],[0,301,0,40,41],[0,308,0,14,14]],canvas,24,.97,false,2.5)
-  band(0,31,0,48,32,46,fold,20)
-  for(let i=0;i<4;i++)band(0,18+i*5,0,49,3.25,47,i===0?edge:fold,20)
-  band(0,51,0,53,22,50,lining,20)
-  band(0,42,0,53.8,2.7,51,welt,20)
-  band(0,56,0,53.8,3.7,51,ochre,20)
-  band(0,64,0,54,5,51,grip,20)
-  cord([[46,78,26],[43,99,27],[46,109,29],[44,134,28],[55,160,32],[53,201,36],[54,231,35]],2.4,fold)
-  loft([[0,120,47,19,9,.7],[0,147,51,31,12],[0,169,50,38,16],[0,197,48,41,20],
-    [0,220,47,39,18],[0,240,50,30,12]],fold,14,.86)
-  for(let s of [-1,1])cord([[s*17,132,55],[s*23,159,62],[s*26,181,63],[s*29,200,64]],1.2,edge)
+    [0,282,0,59,57],[0,301,0,40,41],[0,308,0,14,14]],canvas,24,.97,false,2.5,true)
+  // Stitched webbing tab, rolled rim and a recessed blackened stud.
+  loft([[3,36,48,13,1,.48],[2,39,49,17,3,.96],[0,49,50,18,3],
+    [-2,59,50,16,3],[-3,62,49,12,2,.78]],hide,12,.58)
+  for(const side of [-1,1]){
+    cord([[15*side+2,40,51],[15*side,49,52],[13*side-2,59,52]],.78,thread,5)
+  }
+  loft([[0,49,51,6,6],[0,49,54,6,6,1,nickel],[0,49,55,4.3,4.3,1,lining],
+    [0,49,56,3.7,3.7,1,grip]],welt,12,1,true)
 }
 
 function arm(loft){
@@ -178,36 +199,14 @@ function waist(loft,cord,band){
   for(let s of [-1,1])cord([[92*s,106,-100],[119*s,220,-81],[141*s,365,-65],[150*s,456,-53]],14,fold)
 }
 
-// Shared, mipmapped twill/grain tile. Keep the district's cloth shader
-// variant (storm light, rain, shafts and surface response).
+// Reuse the district's woven cotton scans and material program. The
+// smaller garment pattern is authored in the mesh UVs, never by changing
+// a shared texture transform. No pose-time texture updates.
 function fabric(k){
-  const size=128,rgba=new Uint8Array(size*size*4),xyz=new Uint8Array(rgba.length)
-  let seed=94523
-  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
-  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-    const i=(y*size+x)*4
-    const weft=(x+y)%4===0
-    const g=197+(weft?-37:0)+59*(random()-.5)+8*sin(.147*x+.39*y)
-    rgba[i]=rgba[i+1]=rgba[i+2]=g
-    xyz[i]=128+80*(random()-.5)+(weft?32:-9)
-    xyz[i+1]=128+98*(random()-.5)+(weft?26:-9)
-    xyz[i+2]=246
-    rgba[i+3]=xyz[i+3]=255
-  }
-  const tile=data=>{
-    const img=new T.DataTexture(data,size,size)
-    img.minFilter=T.LinearMipmapLinearFilter;img.magFilter=T.LinearFilter
-    img.wrapS=img.wrapT=T.RepeatWrapping
-    img.generateMipmaps=true
-    img.needsUpdate=true
-    return img
-  }
   const m=k.mats.cloth.clone()
-  m.map=tile(rgba)
-  m.map.colorSpace=T.SRGBColorSpace
-  m.normalMap=tile(xyz)
-  m.normalScale.set(.62,.62)
-  m.roughness=.73
+  m.color.setRGB(3.09,3.34,3.86)
+  m.normalScale.set(.91,.91)
+  m.roughness=.84
   m.vertexColors=true
   return m
 }
@@ -268,8 +267,15 @@ export function climbingBody(k,camera){
       group.add(m)
       return m
     })
+    forearm.name='Storm sleeve'
     return {group,hand,fingers,forearm,upper,shoe,calf,leg}
   })
+  // Both index buffers are present at warmup. The first live pose
+  // selects by projected size, independent of this initial choice.
+  halves[1].fingers.mesh.geometry=hands.compact
+  const rest=new V(0,-1,0)
+  halves[0].fingers.pose('rung',1,.032,0,rest)
+  halves[1].fingers.pose('point',.5,.017,0,rest)
   const spoon=new T.Mesh(pattern(fieldSpoon),new T.MeshStandardMaterial({
     vertexColors:true,roughness:.32,metalness:.61}))
   spoon.layers.set(1)
@@ -298,7 +304,7 @@ export function climbingBody(k,camera){
   }
   // All targets are expressed in one orthonormal frame per pose. Only
   // after solving the arm do we derive the wrist-relative forearm bone.
-  function solve(i,mode,curl,radius,extension=0){
+  function solve(i,mode,curl,radius,extension=0,load=0){
     const {hand,fingers,forearm,upper}=halves[i],skin=fingers.mesh
     wrist.copy(skin.position).applyQuaternion(hand.quaternion).add(hand.position)
     // Full detail at close range. At distance only switch the index
@@ -313,13 +319,20 @@ export function climbingBody(k,camera){
     reachDir.subVectors(wrist,shoulder)
     const d=reachDir.length()
     if(d>.567)shoulder.addScaledVector(reachDir,Math.min(d-.567,.153+extension)/d)
-    bendAt(shoulder,wrist,elbow,pole.set(.76,-1,.21),.294)
+    // The elbow abducts as the arm lifts, then tucks against the
+    // ribs as the wrist crosses the chest. A lateral pole keeps the
+    // bend plane stable at near-vertical pitch.
+    const lift=clamp(reachDir.y/.54,-1,1)
+    pole.set(.82+.23*lift+.13*load,-1+.19*curl,.29-.23*lift)
+    bendAt(shoulder,wrist,elbow,pole,.294)
     if(mode==='rung')elbow.z=Math.max(.103,elbow.z)
     toward.subVectors(elbow,wrist).normalize()
     // Move the two cloth sections together; the sleeve ends under a
     // rolled cuff approximately a hand-width behind the radiocarpal joint.
-    cuff.copy(wrist).addScaledVector(toward,.059)
-    face.set(-.32,.62,.72)
+    cuff.copy(wrist).addScaledVector(toward,.043)
+    // Roll the cuff with pronation. Keep the upper seam close to the elbow.
+    face.copy(Z).applyQuaternion(hand.quaternion).multiplyScalar(.33)
+    face.x-=.32;face.y+=.62;face.z+=.72
     poseLink(forearm,cuff,elbow,.278,face)
     if(mode!=='rung'){
       // A shoulder rolls forward when reaching. Run the back of the
@@ -334,9 +347,9 @@ export function climbingBody(k,camera){
       shoulder.copy(viewShoulder).applyQuaternion(aim)
       shoulder.x*=sign
     }
-    poseLink(upper,elbow,shoulder,.289,face)
+    poseLink(upper,elbow,shoulder,.289,face.set(-.32,.62,.72))
     toward.applyQuaternion(inverse.copy(hand.quaternion).invert())
-    fingers.pose(mode,curl,radius,breath,toward)
+    fingers.pose(mode,curl,radius,breath,toward,load)
   }
   function ladder(a){
     root.visible=torso.visible=true
@@ -361,9 +374,10 @@ export function climbingBody(k,camera){
       const tilt=clamp((hand.position.y-eye.y)*1.32-.46,-1.29,-.18)
       const radius=lerp(a.swim?.026:a.fire?.027:.032,a.swim?.026:a.fire?.039:.046,rail)
       const force=blend*(1-smoothstep(lift,.02,.79))
-      hand.rotation.set(lerp(tilt,-1.57,rail)-lift*.165+.034*a.lean,0,-rail*PI*.5+away*.19,'ZXY')
+      hand.rotation.set(lerp(tilt,-1.57,rail)-lift*.254+.034*a.lean,
+        -.137*lift*(1-rail),-rail*PI*.5+away*.19+.077*lift,'ZXY')
       fingers.gripCenter(fingers.mesh.position,radius).negate()
-      solve(i,'rung',force,radius)
+      solve(i,'rung',force,radius,0,lift)
       hip.set(ex+.109,eye.y-.726,eye.z+.119)
       local(step,shoe.position,a,s)
       // Roll the leading foot over the landing instead of letting the
@@ -391,11 +405,13 @@ export function climbingBody(k,camera){
     if(sideward.lengthSq()<.01)sideward.copy(X)
     up.crossVectors(sideward,along).normalize()
     q.setFromRotationMatrix(axes.makeBasis(sideward,along,up))
-    pivot.set(-.028,.172,-.006)
+    // Centre the distal pad, rather than the end of the nail, on the
+    // contact. Neither flex in the other fingers nor glove trim moves it.
+    pivot.set(-.031,.172,-.001)
   }
   // target is a contact in the horizontal body frame. pivot is the same
   // contact on the anatomical model in wrist coordinates.
-  function reach(i,mode,amount,press,r=.017){
+  function reach(i,mode,amount,press,r=.017,load=0){
     if(amount<.001)return
     visible(i,true)
     const {hand,fingers}=halves[i]
@@ -409,9 +425,12 @@ export function climbingBody(k,camera){
     hand.position.set(.295,-.627,-.105).lerp(end,amount)
     hand.position.x+=.128*arc
     hand.position.y+=.151*arc
-    hand.quaternion.copy(neutral).slerp(q,amount)
+    // The hand turns ahead of the forearm on approach. The additional
+    // rotation vanishes at both endpoints without easing the hardware.
+    hand.quaternion.copy(neutral).slerp(q,amount+.29*arc)
+    if(arc>0)hand.quaternion.multiply(turn.setFromAxisAngle(Y,-.31*arc))
     fingers.mesh.position.setScalar(0)
-    solve(i,mode,press,r,.086)
+    solve(i,mode,press,r,.086,load)
   }
   function grip(r){
     halves[1].fingers.gripCenter(pivot,r)
@@ -424,13 +443,17 @@ export function climbingBody(k,camera){
     phone.update(t,p.page,p.feet)
     // A thumb around the near rim and four fingers behind the shell.
     // The screen and grip use one wrist transform, even as the eye rolls.
-    const z=-.238+.003*breath
-    a.position.set(-.025+.0025*breath,-.021-.56*(1-mix)+.0016*sin(2.4*t),z+.128*(1-mix))
+    // Both hands use the same moving phone frame. A small yielding
+    // movement under the tap has no screen-space finger slip.
+    const yieldTap=smoothstep(tap,.121,.171)*(1-smoothstep(tap,.171,.29))
+    const sway=p.swing||0,drop=p.dip||0
+    const z=-.238+.003*breath-.0017*yieldTap
+    a.position.set(-.025+.0025*breath+.009*sway,-.021-.56*(1-mix)+.0016*sin(2.4*t)+.009*drop,z+.128*(1-mix))
     a.position.applyQuaternion(aim)
     tmpWorld.copy(a.position).applyQuaternion(root.quaternion).add(root.position)
     const space=p.blocked(root.position,tmpWorld,.056)
     a.position.clampLength(0,Math.max(.165,space))
-    a.quaternion.copy(aim).multiply(turn.setFromEuler(xyz.set(-.105-.027*breath-.68*(1-mix),.096,.042+.017*breath,'YXZ')))
+    a.quaternion.copy(aim).multiply(turn.setFromEuler(xyz.set(-.105-.027*breath-.68*(1-mix)-.025*drop,.096+.037*sway,.042+.017*breath-.043*sway,'YXZ')))
     // Mirror the *frame* as well as the contact for the left wrist.
     target.set(-.026,-.027,-.025).applyQuaternion(a.quaternion).add(a.position)
     target.x*=-1
@@ -442,7 +465,7 @@ export function climbingBody(k,camera){
     if(poke>0){
       target.set(0,-.056,.006).applyQuaternion(a.quaternion).add(a.position)
       alignPoint(toward.set(-.51,.34,-.91).applyQuaternion(a.quaternion))
-      reach(1,'point',poke,0)
+      reach(1,'point',poke,yieldTap)
     }
   }
   function carry(p,a){
@@ -450,19 +473,25 @@ export function climbingBody(k,camera){
     const putting=a?.kind==='place',taking=a?.kind==='carry'
     const progress=putting?smoothstep(a.age,0,a.contact):taking?1-smoothstep(a.age,a.contact,a.contact+.333):0
     const release=putting?smoothstep(a.age,a.contact+.013,a.contact+.333):taking?1-smoothstep(a.age,0,a.contact):0
-    target.set(.075+.094*wide+.004*breath,-.116+.006*sin(p.bob*PI),-.331).applyQuaternion(aim)
+    const sway=(p.swing||0)*(1-progress),dip=(p.dip||0)*(1-progress)
+    const step=sin(p.bob*PI)
+    target.set(.075+.094*wide+.004*breath+.019*sway,-.116+.006*step+.018*dip,-.331).applyQuaternion(aim)
     // Keep a held bottle on the near side of a wall or a counter.
     tmpWorld.copy(target).applyQuaternion(root.quaternion).add(root.position)
     const stop=p.blocked(root.position,tmpWorld,.085)
     target.clampLength(0,Math.max(.119,stop))
     if(progress>0)target.lerp(map(end.copy(a.target)),progress)
+    // Rotate the bottle and the grip about one pivot, keeping the
+    // bottle upright as it lands on the support.
+    const pitch=.047*dip+.027*(breath+step)*(1-progress),bank=-.093*sway
+    const tilt=turn.setFromEuler(xyz.set(pitch,0,bank,'ZXY'))
     if(k.heldItem){
       const m=item.mesh
       m.visible=true
       m.position.copy(target).applyQuaternion(root.quaternion).add(root.position)
-      m.quaternion.copy(root.quaternion).multiply(turn.setFromAxisAngle(Y,PI))
+      m.quaternion.copy(root.quaternion).multiply(tilt).multiply(inverse.setFromAxisAngle(Y,PI))
     }
-    q.setFromEuler(xyz.set(-1.31,0,-PI*.5,'ZXY'))
+    q.setFromEuler(xyz.set(-1.31+.043*breath*(1-progress),0,-PI*.5,'ZXY')).premultiply(tilt)
     grip(item.radius)
     reach(1,'grasp',1-release,smoothstep(1-release,.57,1),item.radius)
   }
@@ -470,8 +499,8 @@ export function climbingBody(k,camera){
   function taste(t){
     const lift=smoothstep(t,.224,.697),amount=smoothstep(t,0,.201)*(1-smoothstep(t,.744,1.009))
     if(amount<=0)return
-    const tilt=.29-.19*lift
-    q.setFromEuler(xyz.set(-PI*.5,-.57,tilt,'YXZ'))
+    const tilt=.29-.19*lift+.081*sin(lift*PI)
+    q.setFromEuler(xyz.set(-PI*.5,-.57-.124*sin(lift*PI),tilt,'YXZ'))
     target.lerp(end.set(0,-.112,-.115).applyQuaternion(aim),lift)
     target.y+=.069*4*lift*(1-lift)
     grip(.011)
@@ -531,6 +560,10 @@ export function climbingBody(k,camera){
       reach(1,'brace',active,0)
     }else{
       alignPoint(toward.copy(target).sub(tip.set(.195,-.245,0)))
+      if(a.kind==='water'){
+        // Follow the cold lever a short way around its spindle.
+        q.multiply(turn.setFromAxisAngle(Y,-.077*press))
+      }
       reach(1,'point',active,press)
     }
   }
@@ -549,7 +582,7 @@ export function climbingBody(k,camera){
       const blend=smoothstep(u,.005+i*.034,.237+i*.036)*(1-smoothstep(u,.56+i*.044,.86+i*.067))
       q.setFromEuler(xyz.set(-1.555,Math.atan2(-sign*fwd.x,-fwd.z),-.057,'YXZ'))
       pivot.set(0,.081,0)
-      reach(i,'brace',blend,0)
+      reach(i,'brace',blend,0,.017,blend)
     }
   }
   function stroke(p,t){
@@ -565,11 +598,20 @@ export function climbingBody(k,camera){
       target.clampLength(0,Math.max(.101,limit))
       q.setFromEuler(xyz.set(-1.68-.61*s+.56*camera.rotation.x,.18-.31*s,.175+.52*pull*s,'YXZ'))
       pivot.set(0,.153,0)
-      reach(i,'swim',blend,0)
+      // Fingers adduct into a cupped paddle on the power stroke,
+      // then trail the wrist and separate on recovery.
+      const catchWater=smoothstep(s,-.76,.68)*(.61+.39*power)
+      reach(i,'swim',blend,0,.017,catchWater)
     }
   }
   return function pose(a,t=0,dt=0){
     const p=k.pov
+    const thermal=k.gloves?1:0
+    if(surface.userData.gloves.value!==thermal){
+      surface.userData.gloves.value=thermal
+      hands.setDrawRange(0,thermal?hands.gloveCount:Infinity)
+      hands.compact.setDrawRange(0,thermal?hands.compact.gloveCount:Infinity)
+    }
     spoon.visible=phone.root.visible=false
     breath=.64*sin(t*1.76)+.36*sin(t*2.59+.46)
     surface.userData.wet.value=Math.max(p?.wet||0,.71*(k.weather?.rain||0))

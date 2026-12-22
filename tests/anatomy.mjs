@@ -78,16 +78,30 @@ for(const key of compactEdges)assert(compactEdges.has(key%n*n+Math.floor(key/n))
 // Grip centres are local X axes. Sample the rendered skin including the
 // flexing soft tissue between joints. Check edge midpoints as well, since
 // two vertices can clear a cylinder while their connecting edge cuts in.
+// Follow the vertex shader's bind-space shell offset before skinning.
+const shell=new V(),tailor=g.attributes.tailor
+for(const geometry of [g,g.compact]){
+  assert(geometry.gloveCount>0&&geometry.gloveCount<geometry.index.count)
+  for(let i=0;i<geometry.index.count;i++){
+    const vertex=geometry.index.getX(i)
+    assert.equal(skinZone.getX(vertex)>.5,i>=geometry.gloveCount)
+    assert(tailor.getX(vertex)>-76&&tailor.getX(vertex)<52)
+    assert(tailor.getY(vertex)>-60&&tailor.getY(vertex)<196)
+  }
+}
 const bar=new V(),elbow=new V(0,-1,0)
 const verts=Array.from({length:n},()=>new V())
 let peakCompression=0,poses=0
-function testGrip(hand,mode,radius,pressure){
+function testGrip(hand,mode,radius,pressure,gloves){
   hand.pose(mode,pressure,radius,.4,elbow)
   hand.gripCenter(bar,radius)
   const tips=[Infinity,Infinity,Infinity,Infinity,Infinity]
   let min=Infinity
   for(let j=0;j<n;j++){
-    const v=hand.mesh.getVertexPosition(j,verts[j])
+    if(gloves&&skinZone.getX(j)>.5)continue
+    const v=verts[j].fromBufferAttribute(position,j)
+    if(gloves)v.addScaledVector(shell.fromBufferAttribute(normal,j),tailor.getZ(j)*.001)
+    hand.mesh.applyBoneTransform(j,v)
     assert(hand.mesh.boundingSphere.containsPoint(v),'Culling cuts off a finger')
     v.sub(bar)
     const gap=Math.hypot(v.y,v.z)-radius
@@ -100,7 +114,7 @@ function testGrip(hand,mode,radius,pressure){
     const a=verts[u],b=verts[v]
     min=Math.min(min,.5*Math.hypot(a.y+b.y,a.z+b.z)-radius)
   }
-  const name=mode+' r='+radius+' pressure='+pressure
+  const name=mode+(gloves?' gloved':' bare')+' r='+radius+' pressure='+pressure
   assert(min>-.004,name+' penetrates the bar by '+(-min))
   if(pressure===1)assert(tips.every(d=>Math.abs(d)<.005),name+' missed fingertip contact '+tips)
   if(pressure===0)assert(tips.every(d=>d>.002),name+' failed to release '+tips)
@@ -110,7 +124,9 @@ function testGrip(hand,mode,radius,pressure){
 // Drawer and door fittings, canteen, ladder rungs and the larger side rails.
 for(const [mode,sizes] of [['grasp',[11,12,15,17,34]],['rung',[26,27,32,39,46]]]){
   for(const mm of sizes){
-    for(const pressure of [0,.2,.5,.8,1,.65,.25,0])testGrip(right,mode,mm*.001,pressure)
+    for(const gloves of [true,false]){
+      for(const pressure of [0,.2,.5,.8,1,.65,.25,0])testGrip(right,mode,mm*.001,pressure,gloves)
+    }
   }
 }
 for(const mode of ['point','swim','phone','brace']){

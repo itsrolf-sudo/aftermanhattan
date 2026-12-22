@@ -94,6 +94,7 @@ export function makeInterface(state,run){
   }
   function adjust(id,dir){
     if(id.startsWith('place'))$('place'+((Number(id[5])+dir+positions.length)%positions.length)).focus()
+    else if(id==='gloves')run(id)
     else if(id.startsWith('stats'))run('stats')
     else{
       const option=id.replace(/(Previous|Next)$/,'')
@@ -104,7 +105,7 @@ export function makeInterface(state,run){
   }
   // A D-pad press moves between rows, skipping separate arrow hit areas.
   // Mouse, keyboard and controller all change the same setting and focus.
-  const rows=['place','quality','stats','weather','timeMode','cameraMotion','motionBlur','audio','resume']
+  const rows=['place','quality','stats','weather','timeMode','cameraMotion','motionBlur','audio','gloves','resume']
   function navigate(row,dir,activate){
     const id=document.activeElement?.closest('.command')?.id||'resume'
     const index=rows.findIndex(name=>id.startsWith(name))
