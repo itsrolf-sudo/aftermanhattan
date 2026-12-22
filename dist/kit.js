@@ -8,19 +8,15 @@ import {trimInsets} from './insets.js'
 import {reliefKey} from './relief.js'
 import {doorHardware} from './handle.js'
 const Y=new T.Vector3(0,1,0),white=0xffffff
-function sheet(w,h,paint) {
+function sheet(w,h,paint,fixed=false) {
   const c=document.createElement('canvas')
   c.width=w;c.height=h
-  // The large finished print sheets aren't painted again. Rasterize
-  // one at a time, then retire the canvas, its backing store and any
-  // recorded drawing commands before beginning another 4 MP plate.
-  // Smaller compositing sources (shutters, spray paint, canvas weave)
-  // stay drawable until the neighbourhood has finished construction.
-  const large=w*h>=1048576
-  const ctx=c.getContext('2d',large?{willReadFrequently:true}:undefined)
+  // Retire each immutable canvas and its drawing commands before the
+  // next plate. Compositing sources stay drawable until their last use.
+  const ctx=c.getContext('2d',fixed?{willReadFrequently:true}:undefined)
   paint(ctx,w,h)
   let m
-  if(large){
+  if(fixed){
     const pixels=ctx.getImageData(0,0,w,h)?.data
     if(pixels?.byteLength===w*h*4){
       const rgba=new Uint8Array(pixels.buffer,pixels.byteOffset,pixels.byteLength)
@@ -42,7 +38,9 @@ function sheet(w,h,paint) {
   m.colorSpace=T.SRGBColorSpace;m.anisotropy=4
   return m
 }
-function canvas(w,h,paint,opts={}){return new T.MeshStandardMaterial({map:sheet(w,h,paint),roughness:.8,...opts})}
+function canvas(w,h,paint,opts={},fixed=false){
+  return new T.MeshStandardMaterial({map:sheet(w,h,paint,fixed),roughness:.8,...opts})
+}
 function library(loader) {
   const cache={}
   function tex(n,srgb=false){
@@ -203,7 +201,7 @@ function cylinder(ratio,sides){
 }
 export function createKit(scene,loader=new T.TextureLoader(),prints,survey){
   function paint(w,h,draw,opts){
-    const material=canvas(w,h,draw,opts)
+    const material=canvas(w,h,draw,opts,!!prints||w*h>=1048576)
     if(prints&&material.map.isDataTexture){
       material.map.userData.printSheet=true
       prints.push(material.map)
@@ -575,5 +573,5 @@ export function createKit(scene,loader=new T.TextureLoader(),prints,survey){
     }
     section=new T.Group();section.name=label;section.userData.range=distance;scene.add(section)
   }
-  return {scene,loader,shelter,audioShelters,halos,halo,glazing:glazingBank(loader),rand,pick,at,world,yaw:()=>angle,box,plane,rod,beam,cyl,ball,mesh,shadow,glow,canvas:paint,light,wall,floor,ladder,ramp,door,tick,doors,ladders,floors,walls,ramps,dynamic,batch,stage,sections,partitions,lights,accents,spill,mats}
+  return {scene,loader,shelter,audioShelters,halos,halo,glazing:glazingBank(loader),rand,pick,at,world,yaw:()=>angle,box,plane,rod,beam,cyl,ball,mesh,shadow,glow,canvas:paint,composite:canvas,light,wall,floor,ladder,ramp,door,tick,doors,ladders,floors,walls,ramps,dynamic,batch,stage,sections,partitions,lights,accents,spill,mats}
 }

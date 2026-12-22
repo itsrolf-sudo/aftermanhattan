@@ -30,7 +30,7 @@ function materials(k) {
       c.fillRect(r()*w,r()*h,1+r()*2,1+r()*3);
     }
   }
-  const weave=k.canvas(512,512,(c,w,h)=>{
+  const weave=k.composite(512,512,(c,w,h)=>{
     c.fillStyle='#eeeadd'; c.fillRect(0,0,w,h);
     for(let j=0;j<6;j++) {
       let y=30+r()*390,x=r()*375;

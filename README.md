@@ -38,6 +38,12 @@ The cyan marker indicates the object in reach. The prompt below it identifies th
 
 The interface is drawn with scaled SVG paths and CSS. The Performance preset reduces the panel effects, and the system reduced-motion preference disables transitions and freezes the opening view. The pause screen holds the last frame. There is no background blur or extra game render pass for the UI.
 
+## Rendering and memory in v41
+
+The main camera and canal reflection can skip offscreen geometry in landscape while keeping shared surfaces in the same order. Small fittings share existing lighting programs, and the loader releases temporary canvases for finished artwork earlier. The graphics settings and interaction controls are unchanged.
+
+See the [v41 performance report](tests/performance-v41.md) for paired timings, peak memory, image checks and test limits. Press **F** during play to check performance on your device.
+
 ## First-person hands in v40
 
 Look straight down while walking, running, crouching, or jumping. The view stays clear even at the steepest pitch. Equipping gloves changes the next visible hand pose. An item you deliberately carry stays in hand until you set it down or need that hand for something else.

@@ -134,3 +134,46 @@ for(const {mesh} of partitions){
   assert.equal(!!position.array,!!mesh.parent.silhouette)
 }
 console.log('Surface queue bounds, errors, remapping, completion and resident buffer ownership passed.')
+
+// A small, finished sign follows the same ownership path as the largest
+// atlases. A shutter mask still needed by a later paint stage must remain
+// drawable. Verify bottom-up upload and transparent edge pixels as well.
+{
+  const {createKit}=await import('../dist/kit.js')
+  const {createRequire}=await import('node:module')
+  const {createCanvas}=createRequire(import.meta.url)('@napi-rs/canvas')
+  const previous=global.document,prints=[]
+  try{
+    global.document={createElement:()=>createCanvas(1,1)}
+    const kit=createKit(new T.Scene(),{load:()=>new T.Texture()},prints)
+    const paint=c=>{
+      c.fillStyle='#335577'
+      c.fillRect(0,0,4,1)
+      c.fillStyle='#7799bb'
+      c.fillRect(0,2,4,1)
+    }
+    const sign=kit.canvas(4,3,paint).map
+    const mask=kit.composite(4,3,paint).map
+    assert(sign.isDataTexture&&mask.isCanvasTexture)
+    assert.equal(prints.length,1)
+    assert.equal(sign.colorSpace,mask.colorSpace)
+    assert.equal(sign.minFilter,mask.minFilter)
+    assert.equal(sign.magFilter,mask.magFilter)
+    assert.equal(sign.anisotropy,mask.anisotropy)
+    assert.equal(sign.generateMipmaps,mask.generateMipmaps)
+    sign.wrapS=T.RepeatWrapping
+    uploadPrints(prints,{initTexture(t){
+      assert.equal(t,sign)
+      assert.equal(t.wrapS,T.RepeatWrapping)
+      const raw=t.image.data
+      const pixels=mask.image.getContext('2d').getImageData(0,0,4,3).data
+      for(let i=0;i<48;i++)assert.equal(raw[i],pixels[(2-Math.floor(i/16))*16+i%16])
+      t.onUpdate(t)
+    }})
+    assert.deepEqual(sign.image,{width:4,height:3})
+    assert.equal(prints.length,0)
+    mask.image.getContext('2d').drawImage(mask.image,0,1)
+    assert.equal(mask.image.width,4)
+    console.log('Small immutable print released with intact colour, orientation and composite source.')
+  }finally{global.document=previous}
+}

@@ -42,7 +42,9 @@ class Cell {
     this.spans=[];this.state=-1
     this.mask=this.first=this.last=this.offset=this.end=0
     this.simple=this.coarse=this.sunFar=this.sunBits=undefined
-    this.x=this.y=this.z=this.r=0
+    // Initialise as double fields. Each selector reads these four
+    // values before deciding whether it needs any other cell data.
+    this.x=this.y=this.z=this.r=NaN
   }
   get runs(){
     const {starts,elements}=this.#directory,views=[]
@@ -549,6 +551,11 @@ export function visibility(k,camera){
   const buckets=[[],[],[],[]],used=new Uint32Array(4)
   function append(pass,source,start,end){
     const list=buckets[pass],n=used[pass]
+    // Adjacent accepted slices often belong to one continuous face.
+    if(n&&list[n-1]===start&&list[n-3]===source){
+      list[n-1]=end
+      return
+    }
     list[n]=source;list[n+1]=start;list[n+2]=end
     used[pass]=n+3
   }
@@ -567,12 +574,21 @@ export function visibility(k,camera){
         clip.mask=flag
         clip.x0=table[i];clip.y0=table[i+1];clip.z0=table[i+2]
         clip.x1=table[i+3];clip.y1=table[i+4];clip.z1=table[i+5]
-        if(a&&inView(frustum,clip,false)&&faces(clip,eye,eye.y)&&
-           !(room&&outsideOpening(clip,eye,s,z,false))&&!covered(clip,eye,blocks,eye.y)&&
-           !(batch.house&&behindDeck(clip,eye,eye.y,decks)))bits=1
-        if(b&&inView(mirror,clip,true)&&faces(clip,eye,-eye.y)&&
-           !(room&&outsideOpening(clip,eye,s,z,true))&&!covered(clip,eye,blocks,-eye.y)&&
-           !(batch.house&&behindDeck(clip,eye,-eye.y,decks)))bits|=2
+        if(batch.narrow){
+          if(a&&inView(frustum,clip,false)&&faces(clip,eye,eye.y)&&
+             !(room&&outsideOpening(clip,eye,s,z,false))&&!covered(clip,eye,blocks,eye.y)&&
+             !(batch.house&&behindDeck(clip,eye,eye.y,decks)))bits=1
+          if(b&&inView(mirror,clip,true)&&faces(clip,eye,-eye.y)&&
+             !(room&&outsideOpening(clip,eye,s,z,true))&&!covered(clip,eye,blocks,-eye.y)&&
+             !(batch.house&&behindDeck(clip,eye,-eye.y,decks)))bits|=2
+        }else{
+          // In wide views avoid moving a shared run between pass lists.
+          // Keep the original ordering of equal-depth surfaces and skip
+          // testing the second view if the first one needs the geometry.
+          if(a&&faces(clip,eye,eye.y)&&intersects(frustum.planes,clip.x0,clip.x1,clip.y0,clip.y1,clip.z0,clip.z1)||
+             b&&faces(clip,eye,-eye.y)&&intersects(mirror.planes,clip.x0,clip.x1,clip.y0,clip.y1,clip.z0,clip.z1))
+            bits=(a?1:0)|(b?2:0)
+        }
       }
       const slot=i/stride
       if(passes[slot]!==bits){passes[slot]=bits;changed=true}
@@ -653,19 +669,20 @@ export function visibility(k,camera){
         mesh.visible=false
         continue
       }
-      // A narrow view often clips a single facade into many pieces.
-      // On wider screens the extra index churn costs more than it saves.
       // Track orientation per batch so a hidden room also repacks when
       // it next becomes visible after the phone has rotated.
       const narrow=aspect<1&&batch.table?.length>0
       let changed=batch.narrow!==narrow
       batch.narrow=narrow
-      for(const c of groups){
+      const submerged=mesh.parent.userData.submerged
+      const mirrorScale=q===2?.82:.67
+      for(let cell=0;cell<groups.length;cell++){
+        const c=groups[cell]
         const d=(eye.x-c.x)**2+(eye.z-c.z)**2+(eye.y-c.y)**2
         let state=0
         // Hold the fine mesh a little longer on retreat. Breathing or a
         // small step near the cutoff should not toggle the same detail.
-        const limit=mesh.parent.userData.submerged&&c.limitDistance===23?23:
+        const limit=submerged&&c.limitDistance===23?23:
           c.limitDistance*(c.limitDistance<=35&&c.limitDistance!==18?fine:range)
         const retained=c.state>0&&(c.state&MASK) ? .27 : 0
         if(d<(limit+c.r+retained)**2){
@@ -677,7 +694,7 @@ export function visibility(k,camera){
           // threshold. Evaluate range from the actual mirrored eye.
           const dm=d+4*c.y*eye.y
           const reflected=c.state>0&&((c.state>>SHIFT)&MASK) ? .27 : 0
-          if(mirrored&&dm<(limit*(q===2?.82:.67)+c.r+reflected)**2&&inView(mirror,c,true)&&
+          if(mirrored&&dm<(limit*mirrorScale+c.r+reflected)**2&&inView(mirror,c,true)&&
              !(house&&behindDeck(c,eye,-eye.y,decks))&&
              !(c.inside&&missesWindow(c,eye,-eye.y,bay))&&
              !(room&&outsideOpening(c,eye,s,z,true))&&!covered(c,eye,blocks,-eye.y))state|=faces(c,eye,-eye.y)<<SHIFT
@@ -693,7 +710,7 @@ export function visibility(k,camera){
           const coarse=d>lod*lod
           if(c.coarse!==coarse){c.coarse=coarse;changed=true}
         }
-        if(narrow&&c.end&&state&&refineView(c,state,batch,eye,room,s,z))changed=true
+        if(c.end&&state&&refineView(c,state,batch,eye,room,s,z))changed=true
         // The last, shadow-only interval is never part of a colour draw.
         // Keep it resident after the shadow pass until the visible ranges
         // actually change. Avoid a second full index upload on the next frame.
@@ -713,7 +730,7 @@ export function visibility(k,camera){
           if(a||b||(c.state&SHADOW))append(a?(b?1:0):b?2:3,c.simple,0,c.simple.length)
           continue
         }
-        if(narrow&&c.end){
+        if(c.end){
           const {table,passes}=batch
           for(let i=c.offset;i<c.end;i+=stride){
             const mask=passes[i/stride]
@@ -728,13 +745,23 @@ export function visibility(k,camera){
           if(pass<3||(c.state&SHADOW))append(pass,elements,starts[j],starts[j+2])
         }
       }
+      const output=index.array
       let count=0
       for(let i=0;i<4;i++){
         const list=buckets[i]
         for(let j=0;j<used[i];j+=3){
           const source=list[j],start=list[j+1],end=list[j+2]
-          if(start===0&&source.length===end){index.array.set(source,count);count+=end}
-          else for(let t=start;t<end;t++)index.array[count++]=source[t]
+          if(start===0&&source.length===end){output.set(source,count);count+=end}
+          else{
+            // Copy complete triangles without allocating subarray
+            // views for the thousands of small runs on a turn.
+            for(let t=start;t<end;t+=3){
+              output[count]=source[t]
+              output[count+1]=source[t+1]
+              output[count+2]=source[t+2]
+              count+=3
+            }
+          }
         }
         used[i]=0
         if(i===0)batch.first=count

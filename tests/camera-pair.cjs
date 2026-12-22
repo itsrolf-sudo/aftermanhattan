@@ -52,15 +52,16 @@ async function compare(){
   });
   assert.deepEqual(before.settings,after.settings);
   assert.deepEqual(before.weather,after.weather);
-  // Use only for optimizations which must preserve every output pixel.
-  // This is opt-in so comparisons across intentional art changes still work.
-  if(env.EXACT==='1'){
+  // PIXELS permits removal of invisible geometry. EXACT also requires
+  // identical work counts. Neither mode affects the timed render path.
+  if(env.EXACT==='1'||env.PIXELS==='1'){
     assert.deepEqual(before.rows.map(r=>r.name),after.rows.map(r=>r.name));
     for(const [i,row] of after.rows.entries()){
       const ref=before.rows[i];
       assert.ok(ref.imageHash&&row.imageHash,'Missing readback at '+row.name);
       assert.equal(row.imageHash,ref.imageHash,'Changed image at '+row.name);
-      assert.deepEqual(row.samples.map(x=>[x.triangles,x.calls,x.passes]),
+      assert.deepEqual(row.samples.map(x=>x.passes),ref.samples.map(x=>x.passes),row.name)
+      if(env.EXACT==='1')assert.deepEqual(row.samples.map(x=>[x.triangles,x.calls,x.passes]),
                        ref.samples.map(x=>[x.triangles,x.calls,x.passes]),row.name);
     }
   }

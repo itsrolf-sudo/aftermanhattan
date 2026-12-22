@@ -107,7 +107,7 @@ function marker(g,x,y,scale,ink,r){
 }
 export function graffiti(k,idx=0){
   const i=idx%7;
-  return once('spray'+i,()=>k.canvas(768,384,(g,w,h)=>{
+  return once('spray'+i,()=>k.composite(768,384,(g,w,h)=>{
     const r=seed(31+i),label=['SOUL','HUSH','LES','MOLE','RUSH','RAKE','BOK'][i],
       [ink,top,bottom,edge]=[
         ['#211b20','#e4e0d9','#827e7a','#b04930'],
@@ -609,7 +609,7 @@ function projectingSign(k,id,x,y,side){
   k.mesh(face,x+side*.059,y,1.025,W,handbills(k),0,side*PI/2);
 }
 function pressedSteel(k){
-  return once('pressed',()=>k.canvas(768,512,(g,w,h)=>{
+  return once('pressed',()=>k.composite(768,512,(g,w,h)=>{
     const r=seed(814);
     g.fillStyle='#c7bfb1';g.fillRect(0,0,w,h);
     for(let j=0;j<26;j++){

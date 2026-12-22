@@ -14,6 +14,40 @@ import * as T from 'three'
 import {celestial,lightUniforms} from './celestial.js'
 import {volume,weather,sky,screenPass} from './sky.js'
 
+// A hinge, door or wind rotor with no baked tint can use the same
+// program as a coloured mesh. Supply neutral UNORM8 instead of another
+// complete copy of the district lighting program. Only promote small,
+// plain receivers, and only if all users of the material are eligible.
+function shareFinishes(scene){
+  const candidates=new Map(),excluded=new Set()
+  scene.traverse(o=>{
+    const m=o.material
+    if(!m?.isMeshStandardMaterial)return
+    // Flat receiver lighting already replaces the shop mirror pass.
+    if(m.flatSheet&&m.defines.TT_SILVER){
+      m.defines={...m.defines}
+      delete m.defines.TT_SILVER
+    }
+    if(m.vertexColors||m.transparent||m.alphaTest||m.onBeforeCompile!==T.Material.prototype.onBeforeCompile)return
+    const g=o.geometry
+    if(o.isInstancedMesh||o.isSkinnedMesh||!g?.attributes.position||g.attributes.color||
+       g.attributes.position.count>2048||g.morphAttributes.color){
+      excluded.add(m)
+      return
+    }
+    if(!candidates.has(m))candidates.set(m,new Set())
+    candidates.get(m).add(g)
+  })
+  for(const [m,meshes] of candidates){
+    if(excluded.has(m))continue
+    for(const g of meshes){
+      const colors=new Uint8Array(g.attributes.position.count*3).fill(255)
+      g.setAttribute('color',new T.BufferAttribute(colors,3,true))
+    }
+    m.vertexColors=true
+  }
+}
+
 const common=`
 uniform sampler2D radiance;
 uniform highp sampler2D depths;
@@ -459,6 +493,7 @@ export function atmosphere(k,renderer,camera,sunRay){
   // Accumulate the fixture contributions just before totals are combined
   // so material temporaries do not have to survive the whole lamp loop.
   const litDirect=direct+'\n vec3 localView=transpose(mat3(viewMatrix))*geometryViewDir;\n'
+  shareFinishes(scene)
   const matSet=new Set()
   scene.traverse(a=>{
     const m=a.material

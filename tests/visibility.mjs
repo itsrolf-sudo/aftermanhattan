@@ -4,7 +4,7 @@ import {registerHooks} from 'node:module'
 import * as T from '../dist/three.module.min.js'
 const three=new URL('../dist/three.module.min.js',import.meta.url).href
 registerHooks({resolve(name,context,next){return next(name==='three'?three:name,context)}})
-const {partition,visibility}=await import('../dist/visibility.js')
+const {partition,visibility,mirrorInset}=await import('../dist/visibility.js')
 const geometry=new T.BufferGeometry(),data={i:[],ends:[]},pos=[]
 for(let i=0;i<24;i++){
   const g=new T.BoxGeometry(.38,.55,.38).translate((i%3-1)*1.37,1+Math.floor(i/3)%2,Math.floor(i/6)*2-3)
@@ -395,4 +395,60 @@ console.log('Stock reflects from the dock and stays behind the foundation under 
     assert.equal(g.drawRange.count===p.count,aspect>1)
   }
   console.log('Fine ranges preserve visible vertices and full shadow coverage on a portrait pan.')
+}
+
+// Exercise the wide-view refinement on a single material cell, with both
+// frusta active. A common triangle must retain its original pass even if
+// its own small box does not intersect one of the two views. This keeps
+// equal-depth decals and the reflection in the same order as the full cell.
+{
+  const g=new T.PlaneGeometry(32,9,224,8).toNonIndexed().translate(0,4.5,0)
+  const positions=g.attributes.position
+  g.setIndex(Array.from({length:positions.count},(_,i)=>i))
+  const mesh=new T.Mesh(g,new T.MeshStandardMaterial())
+  mesh.castShadow=true
+  new T.Group().add(mesh)
+  const b=partition(mesh,{ends:[positions.count,positions.count*3]})
+  const cam=new T.PerspectiveCamera(66,16/9,.055,650)
+  const choose=visibility({walls:[],partitions:[b]},cam)
+  const point=new T.Vector3()
+  let saved=0,checked=0
+  for(const aspect of [16/9,2.4,1,1.33]){
+    cam.aspect=aspect
+    cam.updateProjectionMatrix()
+    for(let i=0;i<48;i++){
+      const q=i%3,cast=i%7===0
+      cam.position.set(.14*i-3,1.32,3)
+      cam.rotation.set(.05,.03*i-.72,.04,'YXZ')
+      cam.updateMatrixWorld()
+      choose(cast,q)
+      if(cast){
+        mesh.onBeforeShadow()
+        assert.equal(g.drawRange.count,positions.count)
+        assert.equal(new Set(g.index.array).size,positions.count)
+      }
+      assert.equal(b.first,0)
+      assert.equal(b.direct,b.mirror)
+      const visible=g.index.array.subarray(0,b.direct)
+      saved+=positions.count-b.direct
+      for(let j=1;j<visible.length;j++)assert(visible[j]>visible[j-1])
+      const retained=new Set(visible)
+      for(let j=0;j<positions.count;j++){
+        point.fromBufferAttribute(positions,j).project(cam)
+        if(Math.max(Math.abs(point.x),Math.abs(point.y),Math.abs(point.z))<=1){
+          assert(retained.has(j),'Lost a direct-view vertex')
+          checked++
+        }
+        point.fromBufferAttribute(positions,j)
+        point.y=-point.y
+        point.project(cam)
+        if(Math.max(Math.abs(point.x),Math.abs(point.y))<=1/mirrorInset[q]&&Math.abs(point.z)<=1){
+          assert(retained.has(j),'Lost a reflected vertex')
+          checked++
+        }
+      }
+    }
+  }
+  assert(checked>50000&&saved>100000)
+  console.log('Wide view checked',checked,'projected vertices and skipped',saved,'indices.')
 }

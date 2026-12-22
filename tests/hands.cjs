@@ -187,6 +187,10 @@ exports.run=async function({city,p,ren,T,gl,checkGL,w,h,createCanvas,describe,ti
       // The final readback is already required for the blank-frame check.
       // Compare every channel after timing, without retaining the pixels.
       if(env.PAIR_RENDER==='1')row.imageHash=require('node:crypto').createHash('sha256').update(pixels).digest('hex')
+      // Optional separate replay for pixel-level diagnosis of a differing
+      // hash. Use a different output directory for each build and keep
+      // filesystem writes out of performance runs.
+      if(folder)fs.writeFileSync(path.join(folder,name+'.rgba'),pixels)
       result.rows.push(row)
     }
   }

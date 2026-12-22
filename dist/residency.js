@@ -9,7 +9,7 @@ function releasePixels(texture){
   if(!image?.width||!image.height)return
   // Keep size metadata for tools and UV transforms. The renderer has
   // finished texImage and mip generation when it invokes onUpdate.
-  // Large generated sign sheets own their bottom-up RGBA buffer. Return
+  // Immutable generated sheets own their bottom-up RGBA buffer. Return
   // that allocation immediately, even on a long collection interval.
   if(texture.isDataTexture&&texture.userData.printSheet){
     const data=image.data
