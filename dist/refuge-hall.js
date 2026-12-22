@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {canteen} from './handling.js'
+import {canteen,messKit} from './handling.js'
 
 const {sin,cos,abs,PI}=Math,H=PI/2,white=0xffffff
 const brass=0xc99752,cast=0x292421,steel=0xb7b1a8,oak=0xb68963,ivory=0xe4d4b1,ink=0x243633
@@ -546,34 +546,30 @@ export function refugeHall(k,r){
     mesh(new T.TorusGeometry(.113,.018,6,16,PI),x+.113,y+.284,z,brass,'metal')
     cyl(x+.226,y+.261,z,.019,.071,brass,'metal')
     cyl(x+.226,y+.234,z,.023,.02,ink,'metal')
-    for(const s of both){
-      rod([x,y+.094,z],[x+.072*s,y+.094,z+.019],.012,steel,'metal')
-      ball(x+.072*s,y+.094,z+.021,.016,.017,.016,s>0?0xc54b32:0x5484a6,'plain')
-    }
-    mug(x+.221,y+.011,z+.016,ivory,0x95a4a1)
+    rod([x,y+.094,z],[x+.072,y+.094,z+.019],.012,steel,'metal')
+    ball(x+.072,y+.094,z+.021,.016,.017,.016,0xc54b32,'plain')
+    const tap=messKit(k,x,y,z)
     const jet=new T.Mesh(new T.CylinderGeometry(.006,.004,.118,6),new T.MeshStandardMaterial({
       color:0x9eced2,roughness:.08,transparent:true,opacity:.76,depthWrite:false
     }))
+    tap.jet=jet
     jet.visible=false
     jet.position.copy(k.world(x+.226,y+.166,z))
     k.scene.add(jet)
     const outlet=jet.position.y+.059
-    let age=Infinity
-    k.tick((t,dt)=>{
-      if(age>1.42)return
-      age+=dt
-      const p=age
-      jet.visible=p>=0&&p<1.42&&r.pump
+    k.tick(t=>{
+      const a=k.pov?.reach
+      const p=a?.item?.socket?.tap===tap?a.age-a.contact:-1
+      jet.visible=p>=0&&p<.53&&a.filled
       if(!jet.visible)return
-      jet.scale.y=Math.min(1,p*8)
+      jet.scale.y=Math.min(1,p*13)
       jet.position.y=outlet-.059*jet.scale.y
-      jet.scale.x=jet.scale.z=Math.min(1,(1.42-p)*9)*(1+.1*sin(p*53))
+      jet.scale.x=jet.scale.z=Math.min(1,(.53-p)*12)*(1+.1*sin(p*53))
     })
     r.use(x+.11,y+.192,z+.028,'Drink filtered water',()=>{
       if(!r.pump)return 'Start the rooftop water filter first.'
-      age=0
       return 'A cool drink from the cistern.'
-    },1.94,'water',{at:[x-.072,y+.094,z+.033]})
+    },1.94,'water',{at:[x-.072,y+.094,z+.036],tap})
   }
   function hotplate(){
     at(-.925,.927,.427,0,()=>{

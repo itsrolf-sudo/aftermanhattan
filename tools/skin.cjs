@@ -135,8 +135,32 @@ function write(file,paint,quality){
   console.log(file,bytes.length)
 }
 write('skin',i=>[light[i],blush[i],1-cavity[i],1-Math.round(hair[i]*32)/32],88)
+// Height of retained water, in the unused alpha channel. Large beads
+// merge with their smaller satellites. A few leave a thin trailing neck.
+// Keep the rest opaque, including gutters, so WebP preserves dry detail.
+const water=field()
+function bead(x,y,r,ratio,dir,depth){
+  dab(x,y,r*px,r*px*ratio,dir,(i,w)=>{
+    water[i]=max(water[i],depth*w*(1.33-.33*w))
+  })
+}
+for(let j=0;j<263;j++){
+  const x=rnd()*size,y=rnd()*size,dir=.68*flow(x,y)+.42*(rnd()-.5)
+  const r=.28+1.4*rnd()**3,ratio=.92+.48*rnd()**2
+  const depth=min(.69,r*(.37+.17*rnd()))
+  bead(x,y,r,ratio,dir,depth)
+  if(r<.93)continue
+  const side=rnd()<.5?-1:1,offset=side*r*(1.6+1.2*rnd())*px
+  bead(x+offset,y-offset*rnd(),r*.3,ratio,-dir,depth*.34)
+  if(rnd()>.32)continue
+  const len=(1.7+3.1*rnd())*r*px
+  for(let k=0;k<len;k++){
+    const t=k/len
+    bead(x-k*sin(dir)+sin(t*PI)*side,y+k*cos(dir),r*(.68-.56*t),1.3,dir,depth*(.73-.62*t))
+  }
+}
 // Three flips WebP rows on upload. Reverse the tangent Y derivative only.
 write('skin-n',(i,x,y)=>[
   .5+.72*(height[index(x-1,y)]-height[index(x+1,y)]),
   .5+.72*(height[index(x,y+1)]-height[index(x,y-1)]),
-  min(.77,max(.34,oil[i])),1],92)
+  min(.77,max(.34,oil[i])),1-Math.round(water[i]*128)/128],92)

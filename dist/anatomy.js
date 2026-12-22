@@ -17,12 +17,19 @@ const thumbAxis=new V(-.62,.67,-.41).normalize()
 // The index lies along the battery cover. The other three fingers turn
 // around the rim. Separate angles keep the tips outside the display.
 const phoneFlex=[.149,.08,.105,.14,.275,1.5,.19,.422,1.5,.131,.214,1.09]
+// The field spoon is flatter than a door lever. The index and thumb
+// pinch the narrow end while the remaining pads wrap its flared tail.
+const spoonFlex=[.965,1.849,1.06,1.173,1.77,1.043,.966,1.844,1.009,.484,1.787,.558]
+// Resting cascade, in radians from the metacarpal out. The ring and
+// little fingers naturally sit deeper in the palm than the index.
+const repose=[.18,.308,.148,.259,.411,.206,.335,.517,.267,.387,.602,.326]
+const lead=[-.32,-.07,.24,.42],effort=[.73,.98,1,.8]
 const thumbWidth=new V().crossVectors(thumbAxis,new V(-.7,-.4,.31)).normalize()
 const thumbRest=new Q().setFromRotationMatrix(new M().makeBasis(thumbWidth,thumbAxis,new V().crossVectors(thumbWidth,thumbAxis)))
 export function anatomy(){
   const pos=[],uv=[],zone=[],pigment=[],indices=[],plates=[],fit=[],weight=[],joint=[]
   const flesh=new T.Color(0xbe8568),arm=new T.Color(0xaf795f),pad=new T.Color(0xd6a186),flush=new T.Color(0xb36750)
-  const nail=new T.Color(0xc99483),edge=new T.Color(0xf3d9bc),vein=new T.Color(0x907e6a),tint=new T.Color()
+  const nail=new T.Color(0xc68d7c),edge=new T.Color(0xf1d8bd),vein=new T.Color(0x867862),tint=new T.Color()
   const tmp=new V(),off=new V(),origin=new V(),rot=new Q()
   function vertex(x,y,z,u,v,c,ao,plate,palm,hair,a,b=a,f=0,patternX=x,patternY=y,puff=0){
     // The thermal liner thickens the back of the wrist. Avoid moving
@@ -40,7 +47,7 @@ export function anatomy(){
   }
   function join(a,b,cut=false){
     for(let j=0;j<a.length;j++){
-      if(cut&&j>=10&&j<16)continue
+      if(cut&&j>=20&&j<26)continue
       const n=(j+1)%a.length
       face(a[j],b[j],a[n]);face(a[n],b[j],b[n])
     }
@@ -64,49 +71,56 @@ export function anatomy(){
   for(const [y,w,d,dx] of palm){
     const row=[]
     const rise=smoothstep(y,25,82),web=smoothstep(y,60,85),wrist=1-smoothstep(y,-33,24)
-    for(let j=0;j<24;j++){
+    const pull=bell((y-40)/46),span=.55+.45*smoothstep(y,4,85)
+    // Twice as many samples across the extensors. Keep the volar side
+    // and the thumb opening on the original 15-degree spacing.
+    for(let k=0;k<34;k++){
+      const j=k<20?k*.5:k-10
       const t=j*PI/12,a=cos(t),b=sin(t),inner=smoothstep(-b,-.26,.76),back=1-inner
       if(y>15&&y<55&&j>10&&j<16){row.push(-1);continue}
       let x=lerp(signed(a,.85),abs(12-j)/6-1,rise*.807)*w+dx
-      x-=2.48*smoothstep(y,63,82)*smoothstep(x,25,41)
+      x+=(39.8-.023*(y-45)-w-dx)*smoothstep(y,36,49)*smoothstep(a,.77,1)
       // The radial and ulnar styloids sit at different heights.
       const styloid=bell((y+(x>0?11:4))/10)*bell((abs(x)-28)/6)
       x+=Math.sign(x)*styloid*(x>0?2.6:1.62)
       const u=x/w,hair=1-smoothstep(y,-78,22)
       let z=d*signed(b,.89-.39*rise)-2*rise*u*u
       const thumb=bell((x+21)/15)*bell((y-34)/24)*inner
-      z-=thumb*9+inner*bell((x-26)/10)*rise*3
-      z+=inner*rise*bell(x/15)*3.5
+      z-=thumb*10.5+inner*bell((x-26)/11)*rise*3.28
+      z+=inner*rise*bell(x/15)*3.65
       const seam=bell((y+3+2.4*u)/1.9)+.64*bell((y-5+2*u)/2.6)
       z+=inner*.85*seam+styloid*back*1.66
       z-=inner*bell((x+7+.10*y)/4.3)*bell((y+22)/32)*1.96
       z+=back*bell((x-10+.08*y)/7)*bell((y+42)/38)*1.45
-      let tendon=0,knot=0
+      let tendon=0,knot=0,furrow=0
       for(let i=0;i<4;i++){
-        const f=digits[i],q=x-f[0]*(.54+.46*rise)
-        tendon+=bell(q/3.7)*bell((y-39)/49)
-        knot+=bell(q/8)*bell((y-f[1]+6)/11)
+        const f=digits[i],q=x-f[0]*span+.48*sin(.064*y+f[0])
+        tendon+=bell(q/3.2)*pull
+        furrow+=bell((abs(q)-5.2)/2.8)*pull
+        knot+=bell(q/7.2)*bell((y-f[1]+7)/11)
       }
       const valley=back*rise*bell((y-65)/23)*(bell((x+20)/5)+bell((x-1)/5)+bell((x-20)/5))
       const v=back*(.6*bell((x-17-5*cos((y+21)*.05))/3)+.47*bell((x+16+2*cos(y*.09))/3.2))
-      z+=back*(1.76*tendon+2.42*knot)+v*.91-.83*valley
-      const yy=y+web*(-1.8+3.5*bell((x+9)/20)-9*smoothstep(x,9,36)-4.6*smoothstep(-x,12,41))
+      z+=back*(2.14*tendon+3.02*knot-.52*furrow)+v*1.06-1.08*valley
+      const saddle=bell((y-51)/12)*bell((x+37)/8)
+      const yy=y+web*(-1.8+3.5*bell((x+9)/20)-11.6*smoothstep(x,9,36)-4.6*smoothstep(-x,12,41))+5.8*saddle
       const fold=inner*bell((y-56+.23*x)/2.4)
-      tint.copy(flesh).lerp(arm,hair).lerp(pad,inner*.86).lerp(flush,.26*thumb+.62*knot+.22*seam).lerp(vein,.62*v)
-      row.push(vertex(x,yy,z,x+.38*z,yy,tint,(.99+.07*tendon-.22*valley-.23*inner*seam-.19*fold)*
+      tint.copy(flesh).lerp(arm,hair).lerp(pad,inner*.86).lerp(flush,.26*thumb+.52*knot+.22*seam).lerp(vein,.66*v)
+      row.push(vertex(x,yy,z,x+.38*z,yy,tint,(.99+back*(.079*tendon-.061*furrow)-.24*valley-.23*inner*seam-.19*fold)*
         (1-.61*bell((y+84)/17)),0,inner,hair,wrist>.5?17:0,wrist>.5?16:17,wrist>.5?2*wrist-1:2*wrist,x,yy,
         lerp(5.3+1.4*bell((y+21)/11),.24+back*(2.25+1.35*knot),smoothstep(y,-33,15))))
     }
     if(rings.length)join(rings.at(-1),row,y>15&&y<=55)
     if([-96,-48,-16,-4,4,62,74].includes(y))collapse(row,rings.at(-1))
+    for(let k=1;k<20;k+=2)remap[row[k]]=remap[row[k-1]]??row[k-1]
     rings.push(row)
   }
-  for(let i=1;i<23;i++)face(rings[0][0],rings[0][i],rings[0][i+1])
+  for(let i=1;i<33;i++)face(rings[0][0],rings[0][i],rings[0][i+1])
   const hole=[]
-  for(let i=10;i<16;i++)hole.push(rings[11][i])
-  for(let j=11;j<16;j++)hole.push(rings[j][16])
-  for(let i=16;i>10;i--)hole.push(rings[16][i])
-  for(let j=16;j>11;j--)hole.push(rings[j][10])
+  for(let i=20;i<26;i++)hole.push(rings[11][i])
+  for(let j=11;j<16;j++)hole.push(rings[j][26])
+  for(let i=26;i>20;i--)hole.push(rings[16][i])
+  for(let j=16;j>11;j--)hole.push(rings[j][20])
   // Separate each finger from the continuous metacarpal curve. The
   // crotches on opposite sides of a web share a single vertex.
   const ends=[],webs=[],top=rings.at(-1)
@@ -119,7 +133,7 @@ export function anatomy(){
       if(j===0&&i<3){
         px=(x+digits[i+1][0])/2;py=(y+digits[i+1][1])/2-9.3
       }
-      const pz=f[2]+(s>0?13.33:12.1)*s
+      const pz=f[2]+(s>0?13.85-1.52*c*c:12.1)*s
       tint.copy(flesh).lerp(pad,max(0,-s)*.72).lerp(flush,max(0,s)*.31)
       const q=vertex(px,py,pz,px+.4*pz,py,tint,.57+.45*abs(s),0,max(0,-s),0,0,a,.12*abs(s),px,py,.22+3.04*max(0,s))
       if(!j)webs.push(q)
@@ -131,8 +145,13 @@ export function anatomy(){
   // angular resolution as we turn into the side walls of each digit.
   for(let j=0;j<24;j++){
     const i=j<12?3-(j/3|0):(j-12)/3|0
-    const f=ends[i],b=2*(j%3)+(j<12?0:6),p=top[j],q=top[(j+1)%24]
-    face(p,f[b],f[b+1]);face(p,f[b+1],q);face(q,f[b+1],f[(b+2)%12])
+    const k=j<10?2*j:j+10
+    const f=ends[i],b=2*(j%3)+(j<12?0:6),p=top[k],q=top[(k+(j<10?2:1))%34]
+    face(p,f[b],f[b+1])
+    if(j<10){
+      face(p,f[b+1],top[k+1]);face(top[k+1],f[b+1],q)
+    }else face(p,f[b+1],q)
+    face(q,f[b+1],f[(b+2)%12])
   }
   for(let i=0;i<5;i++){
     const [x,y,z,a,b,c,w]=digits[i],thumb=i===4,id=1+3*i,L=a+b+c
@@ -154,7 +173,7 @@ export function anatomy(){
       }
       prev=hole
     }
-    function fingerVertex(xx,yy,zz,shade,keratin,inner,shadeColor){
+    function fingerVertex(xx,yy,zz,shade,keratin,inner,shadeColor,nailLength=0){
       const p=at(xx,yy,zz)
       let start=0,end=id,f=smoothstep(yy,-5,thumb?15:9)
       if(yy>a*.5){
@@ -164,12 +183,13 @@ export function anatomy(){
       const X=thumb?lerp(p.x,-58+xx,smoothstep(yy,0,16)):x+xx
       const dorsal=smoothstep(zz,-4,7)
       const liner=.19+.36*(1-inner)+dorsal*(1.4+1.43*bell(yy/11)+.7*bell((yy-a)/6))
-      return vertex(p.x,p.y,p.z,x+xx+zz*.39,y+yy,shadeColor,shade,keratin,inner,0,start,end,f,
+      return vertex(p.x,p.y,p.z,x+xx+zz*.39,y+yy,shadeColor,shade,keratin,inner,nailLength,start,end,f,
         X,thumb?lerp(p.y,y+yy,smoothstep(yy,0,16)):y+yy,liner)
     }
     const section=[
-      [thumb?7:1,thumb?1.166:1.01,1.04],[thumb?11:6.8,thumb?1.035:.978,1.02],[thumb?16:12,.922,.94],
-      [a-8,.86,.863],[a-4,.90,.88],[a-1,.923,.932],[a+1,.916,.92],[a+4,.887,.88],
+      [thumb?7:1,thumb?1.32:1.01,thumb?1.25:1.04],[thumb?11:6.8,thumb?1.18:.978,thumb?1.11:1.02],
+      [thumb?16:12,thumb?1.05:.922,thumb?1.02:.94],[thumb?20:a*.57,thumb?.957:.877,thumb?.935:.893],
+      [a-8,.87,.87],[a-4,.91,.899],[a-1,.943,.941],[a+1,.929,.932],[a+4,.885,.881],
       [a+7,.832,.839],[a+b-6,.764,.759],[a+b-3,.777,.775],[a+b,.802,.805],
       [a+b+3,.769,.789],[L-11,.756,.764],[L-7,.743,.74],[L-4,.694,.673],[L-2,.571,.543],[L-.6,.349,.329]
     ]
@@ -181,20 +201,44 @@ export function anatomy(){
       for(let j=0;j<n;j++){
         const t=(j+shift)*2*PI/n,h=sin(t),u=cos(t),inside=max(0,-h)
         const bed=smoothstep(s,L-16,L-11)*smoothstep(h,.3,.89)
-        const xx=signed(u,.89)*wx*w*.5
+        // The collateral ligaments flare on either side of the joint.
+        // The distal pulp is offset a fraction towards the middle finger.
+        const sweep=thumb?0:(.54-.43*i)*smoothstep(s,a,L)
+        const xx=signed(u,.89)*wx*w*.5+.33*u*u*u*crest+sweep
         let zz=signed(h,.91)*w*.5*wz
         // A convex pulp pad and flatter dorsal nail bed, with the
         // proximal tendon continuing onto the first phalanx.
-        zz+=max(0,h)*bell(xx/3.7)*bell((s-a*.47)/13)*.54
+        const band=bell(xx/3.56)*bell((s-a*.47)/13)
+        const groove=bell((abs(xx)-3.73)/1.94)*crest
+        zz+=max(0,h)*(band*.83-.48*groove)
         zz-=inside*bell((s-L+6)/4.5)*.23
-        zz+=max(h,0)*crest*1.55-.94*inside*bell((s-L+8)/6)
-        zz+=inside*pinch*1.18-bed*.38
+        zz+=max(h,0)*crest*1.91-.91*inside*bell((s-L+8)/6)
+        zz+=inside*pinch*1.41-bed*.46
         const flank=bed*bell((abs(xx)-w*.287)/1.31)
-        zz+=flank*.52
-        tint.copy(flesh).lerp(pad,inside*.82).lerp(flush,.48*crest+.33*bell((s-L+5)/9))
-        row.push(fingerVertex(xx,s,zz,1-.11*pinch-.18*flank-.064*inside-.24*abs(u)*(1-smoothstep(s,3,23)),0,inside,tint))
+        zz+=flank*.69
+        tint.copy(flesh).lerp(pad,inside*.84).lerp(flush,.58*crest+.38*bell((s-L+5)/9)+.19*flank)
+        const point=fingerVertex(xx,s,zz,1-.124*pinch-.19*flank-.054*inside-.12*groove-.25*abs(u)*(1-smoothstep(s,3,23)),0,inside,tint)
+        if(thumb&&s<28){
+          // Open the upper saddle into a triangular web. Fade from the
+          // anchored palm edge to the thumb metacarpal before its head.
+          const web=bell((j-14.4)/3.51)*(1-smoothstep(s,6,28))
+          tmp.lerp(off.fromArray(pos,hole[j]*3).multiplyScalar(1000),.74*web)
+          tmp.x-=4.4*web;tmp.y+=1.9*web
+          tmp.multiplyScalar(.001).toArray(pos,3*point)
+          const anchor=.65*web
+          weight[4*point]*=1-anchor;weight[4*point+1]*=1-anchor
+          weight[4*point+2]=anchor
+        }else if(s>a-8&&s<a+8&&h>0){
+          // Linear blending flattens a right-angle knuckle. Share the
+          // dorsal cap with a half-angle helper, leaving the volar
+          // crease free to fold and preserving the contact solution.
+          const cap=.36*h*bell((s-a)/5.45)
+          weight[4*point]*=1-cap;weight[4*point+1]*=1-cap
+          joint[4*point+2]=18+i;weight[4*point+2]=cap
+        }
+        row.push(point)
       }
-      if([1,4,6,9,12,14,16].includes(sectionID))collapse(row,prev)
+      if([1,3,5,7,10,13,15,17].includes(sectionID))collapse(row,prev)
       sectionID++
       join(prev,row);prev=row
     }
@@ -202,18 +246,22 @@ export function anatomy(){
     for(let j=0;j<n;j++)face(prev[j],tip,prev[(j+1)%n])
     // Cambered nail plates with a rounded lunula, side folds, cuticle
     // shadow and a narrow pale free edge. All follow the distal bone.
-    const widths=[.40,.75,.96,1,.97,.89,.57]
+    const widths=[.65,.85,.971,1,.972,.894,.81]
+    const nailRows=[14.65,14.09,12.6,8,4,2.26,1.51]
     let last
     for(let j=0;j<7;j++){
       const row=[]
       for(let kx=-4;kx<=4;kx++){
-        const u=kx/4,xx=u*widths[j]*w*.289
-        const arch=(j<3?1.74:j>4?-1.08:0)*u*u
-        const yy=L-[14.65,14.09,12.6,8,4,2.26,1.51][j]*(thumb?1.09:i===3?.86:1)+arch
+        // Plates use the two spare zone channels as local coordinates.
+        // Length follows actual row spacing through the narrow cuticle.
+        const u=kx/4,v=(14.65-nailRows[j])/13.14,dx=u*widths[j]*w*.283
+        const arch=(1.82-3.19*v)*u*u
+        const yy=L-nailRows[j]*(thumb?1.09:i===3?.86:1)+arch
+        const xx=dx+(thumb?0:(.54-.43*i)*smoothstep(yy,a,L))
         const dz=(j<3?.365:j===3?.369:j===4?.339:j===5?.285:.236)*w
-        const zz=dz-.48*xx*xx/(.54*w)+.51-(j===0?.33:0)-.15*u*u
+        const zz=dz-.47*dx*dx/(.54*w)+.52-(j===0?.28:0)-.25*u*u
         tint.copy(nail).lerp(edge,j>=5?(j===5?.31:.81):j<=2?.34*(1-u*u):.028)
-        row.push(fingerVertex(xx,yy,zz,(j===0?.75:1)*(1-.14*u*u),1,0,tint))
+        row.push(fingerVertex(xx,yy,zz,(j===0?.75:1)*(1-.14*u*u),1,u,tint,v))
         if(last&&kx> -4){
           const i=kx+4
           face(last[i-1],last[i],row[i]);face(last[i-1],row[i],row[i-1])
@@ -254,7 +302,8 @@ export function bindHand(geometry,material){
   mesh.receiveShadow=true
   mesh.layers.set(1)
   mesh.name='Carpus and digits'
-  const bones=Array.from({length:18},()=>new T.Bone())
+  // All 23 transforms fit the same 12 × 12 palette as the original 18.
+  const bones=Array.from({length:23},()=>new T.Bone())
   const root=bones[0],arm=bones[16]
   root.name='Carpus'
   // A half-angle helper at the radiocarpal joint prevents linear
@@ -269,6 +318,8 @@ export function bindHand(geometry,material){
     if(i===4)bones[id].quaternion.copy(thumbRest)
     bones[id+1].position.y=f[3]*.001
     bones[id+2].position.y=f[4]*.001
+    bones[id].add(bones[18+i])
+    bones[18+i].position.copy(bones[id+1].position)
   }
   // One compact palette. Only solve an active hand, outside the scene
   // graph so water, depth and shadow passes do not re-evaluate its bones.
@@ -279,35 +330,46 @@ export function bindHand(geometry,material){
   const spread=[.124,.033,-.049,-.174],axis=new V(0,-1,0)
   const thumb=new Q()
   const toward=new V(),normal=new V(),width=new V(),basis=new M()
-  // Contact origin relative to the wrist. t is finger pressure. The grip
-  // axis passes through the origin along local X.
-  function gripCenter(out,radius){
+  // All sockets run along local X in the wrist frame. The offset for
+  // the utensil seats its 6–8 mm thick handle against the pads.
+  function gripCenter(out,radius,mode){
+    if(mode==='spoon')return out.set(0,.086,-.022)
     return out.set(0,.085,-radius-.014)
   }
-  let lockedRadius=0
+  let lockedRadius=0,lockedMode
   function pose(mode,pressure,radius,breath,elbowDir,load=0){
     const press=mode==='point',flat=mode==='brace',swim=mode==='swim',phone=mode==='phone'
-    const force=pressure
+    const rest=mode==='rest',rung=mode==='rung',spoon=mode==='spoon',drink=mode==='drink'
+    const force=clamp(pressure,0,1)
     arm.quaternion.setFromUnitVectors(axis,elbowDir)
     carpal.quaternion.identity().slerp(arm.quaternion,.5)
-    const bar=mode==='rung'||mode==='grasp'
+    const bar=rung||mode==='grasp'||drink
+    const hold=bar||spoon
     // A planted grip has no finger sway. Only the forearm bone changes
     // as the elbow takes the load. Re-solve on release or a new radius.
-    if(bar&&force===1&&radius===lockedRadius){
+    if(hold&&force===1&&radius===lockedRadius&&mode===lockedMode){
       arm.updateMatrixWorld(true);carpal.updateMatrixWorld(true)
       return
     }
-    lockedRadius=bar&&force===1?radius:0
+    lockedMode=hold&&force===1?mode:null
+    lockedRadius=radius
+    const gather=force*(1-force)
+    // Passive tendon tension: extending the wrist gathers the loose
+    // fingers. Contact poses do not inherit the elbow or gait motion.
+    const tension=rest?.33*force+.088*load+.092*elbowDir.z+.031*breath:0
+    const wide=hold?clamp((radius-.017)/.011,0,1):1
     for(let i=0;i<4;i++){
       const f=digits[i],id=1+i*3
       const open=press&&i===0
       // Ulnar fingers lead a power grip. Catch up before contact,
       // so the same cylinder tangencies hold at full pressure.
-      const gather=force*(1-force)
-      const p=press?(open?0:.43+.089*i+.041*force+.014*breath):flat||swim?0:
-        bar?force+(.19*i-.25)*gather:force
+      const p=press?(open?0:.43+.089*i+.041*force+.014*breath):flat||swim||rest?0:
+        hold?force+lead[i]*gather*(drink?.58:1):force
       const flex=open?-.012:swim?.063+.040*i+.028*breath+(.139+.011*i)*load:
         flat?-.055-.019*load:.114+.054*i+.019*breath+.054*load
+      const fan=rest?.54-.33*force-.16*tension:swim?1.17-.76*load:open?.22:flat?.97:hold?.74:.87
+      const seat=bar?(drink?.185:rung?.12:.057)*p:0
+      const roll=rest?(.026*i-.039)*(1+tension):open||hold||phone?0:(.032*i-.036)*(swim?.65*load:1)
       let y=f[1]*.001-.085,z=f[2]*.001+radius+.014,bent=0
       for(let j=0;j<3;j++){
         const L=f[3+j]*.001
@@ -318,9 +380,13 @@ export function bindHand(geometry,material){
         // Phone and button poses have authored joint angles. They never
         // consume the cylindrical grip solver or its next knuckle.
         if(phone)turn=phoneFlex[3*i+j]
+        else if(spoon)turn=spoonFlex[3*i+j]
         else if(press)turn=j===0?1.07:j===1?1.52:1.1
         else if(p>0){
-          const pad=f[6]*(j===0?.00047:j===1?.000416:.00039)-.0011*p
+          // Seat the proximal pads first. The middle pair carry most
+          // of a suspended load; a bottle needs a lighter squeeze.
+          const squeeze=effort[i]*p*(drink?.00068:rung?.00116:.001)
+          const pad=f[6]*(j===0?.000466:j===1?.00043:.000415)-squeeze
           // The next knuckle can be past the far edge of a thin handle.
           // Keep its tangent on the same turn as the proximal joint.
           const tangent=Math.atan2(z,-y)+(z<0?2*PI:0)-Math.asin(min(1,(radius+pad)/max(.001,Math.hypot(y,z))))
@@ -330,12 +396,14 @@ export function bindHand(geometry,material){
             y+=cos(bent)*L;z-=sin(bent)*L
           }
         }
-        const loose=j===1?flex*1.21:j===2?flex*.58:flex
-        // Natural convergence as the loose digits curl toward the
-        // scaphoid. The index remains stable during screen contact.
-        const fan=swim?1.17-.76*load:open?.22:flat?.97:bar?.67:.87
-        bones[id+j].rotation.set(-lerp(loose,turn,p),j||open||bar||phone?0:
-          (.032*i-.036)*(swim?.65*load:1),j?0:(1-p)*spread[i]*fan,'ZXY')
+        const loose=rest?repose[3*i+j]+tension*(j===0?.62:j===1?.94:.48)*(.83+.091*i):
+          flat?(j===0?flex-.012*i:j===1?.064+.018*load:.022):
+          swim?flex*(j===0?1.25:j===1?.85:.48):j===1?flex*1.21:j===2?flex*.58:flex
+        // Lead with the proximal joint and let the tip close last.
+        // All three segments meet their solved tangents at full force.
+        const phase=hold?p+p*(1-p)*(j===0?.22:j===1?.06:-.29):p
+        bones[id+j].rotation.set(-lerp(loose,turn,phase),j?0:roll,
+          j?0:spread[i]*((1-p)*fan+seat),'ZXY')
       }
     }
     // Opposition rotates the saddle first. The thumb then passes around
@@ -343,24 +411,38 @@ export function bindHand(geometry,material){
     // On a narrow handle the thumb closes beside the curled index. On a
     // rail the saddle abducts, moving the thumb pad around the larger arc.
     // Fit the sweep to the skinned pad, not just the underlying bone.
-    const wide=bar?clamp((radius-.017)/.011,0,1):1
-    if(bar){
+    if(hold){
       const extra=max(0,radius-.028)
-      const angle=.21-.10*wide+45*max(0,.017-radius)-extra*(34-416*extra)-.29*(1-force)
-      // Abduct slightly into the next rung while the bar is free.
-      const release=(1-force)*(mode==='rung'?load:0)
-      toward.set(-.76+(.24+.30*wide)*force-.072*release,sin(angle)+.27*release,-cos(angle)+.25*release).normalize()
+      const angle=spoon?.523:.21-.10*wide+45*max(0,.017-radius)-extra*(34-416*extra)
+      // Abduct into the next rung. Turn the saddle first and bring
+      // the thumb across after the index has started its approach.
+      const free=1-force,release=free*(rung?load:0)
+      const radial=spoon?-.62:-.52+.30*wide
+      toward.set(lerp(-.81,radial,force)-.072*release,
+        sin(angle)-(.11+.15*wide)*free+.13*release,-cos(angle)+.08*free+.08*release).normalize()
+    }else if(rest){
+      toward.set(-.59+.31*tension,.714-.21*tension,-.454-.42*tension).normalize()
     }else toward.set(lerp(-.54,-.186,force),lerp(.77,.115,force),lerp(-.35,-.974,force)).normalize()
     // The lined thumb must clear the protector as well as the glass.
     if(phone)toward.set(-.586,.583,material.userData.gloves?.value?-.544:-.527).normalize()
     if(press)toward.set(-.49,.77,-.398).normalize()
-    if(swim||flat)toward.set(-.81+.23*load,.56+.13*load,-.16-.18*load).normalize()
+    if(swim)toward.set(-.81+.23*load,.56+.13*load,-.16-.18*load).normalize()
+    // Flatten the thenar web against a ledge under load. A cupped
+    // swimming thumb would bury its distal pad in the plank.
+    if(flat)toward.set(-.81+.23*load,.56+.13*load,-.16+.318*load).normalize()
     width.crossVectors(toward,normal.set(-1,-.47+.15*wide,.12)).normalize()
     normal.crossVectors(width,toward)
     thumb.setFromRotationMatrix(basis.makeBasis(width,toward,normal))
     bones[13].quaternion.copy(thumb)
-    bones[14].rotation.set(-.17-(.30-.03*wide)*force,0,-(.48-.24*wide)*force)
-    bones[15].rotation.set(-.15-(.49-.18*wide)*force-.16*load*(1-force),0,-(.53-.18*wide)*force)
+    const oppose=rest?.27+.69*tension:hold?force-.23*gather:force
+    bones[14].rotation.set(-.17-(spoon?.42:.30-.03*wide)*oppose,0,-(spoon?.66:.48-.24*wide)*oppose)
+    bones[15].rotation.set(-.15-(spoon?.63:.49-.18*wide)*oppose-.16*load*(1-force),0,-(spoon?.74:.53-.18*wide)*oppose)
+    // The joint limits keep the hinge within a half turn of identity.
+    // Normalize the midpoint once, including the thumb's compound bend.
+    for(let i=0;i<5;i++){
+      const q=bones[2+3*i].quaternion,s=1/sqrt(2+2*q.w)
+      bones[18+i].quaternion.set(q.x*s,q.y*s,q.z*s,(1+q.w)*s)
+    }
     root.updateMatrixWorld(true)
   }
   return {mesh,rig,pose,gripCenter}

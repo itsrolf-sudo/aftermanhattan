@@ -5,7 +5,7 @@ const V=T.Vector3
 // draws and reflection captures cannot repeat or advance an interaction.
 export function manipulation(k,feet,eye,walls,floors,cue){
   const p=k.pov={feet,eye,phone:0,open:false,page:0,tap:1,reach:null,wet:0,
-    swim:0,stroke:0,pace:0,bob:0,mantle:null,swimming:false,yaw:0,swing:0,dip:0,reset,begin,
+    stride:0,swim:0,stroke:0,pace:0,bob:0,mantle:null,swimming:false,yaw:0,swing:0,dip:0,reset,begin,
     tick,choose,gear,phoneToggle,blocked}
   const phoneHint={text:'Next page'},carryHint={text:'Set down canteen'}
   const tmp=new V()
@@ -15,13 +15,14 @@ export function manipulation(k,feet,eye,walls,floors,cue){
       a.door.handle?.turn(0)
       a.door.delay=0
     }
+    a?.item?.socket?.tap?.reset()
     p.reach=null
   }
   function reset(){
     finish()
     k.heldItem?.reset()
     p.phone=p.swim=p.stroke=p.wet=p.page=p.bob=p.pace=0
-    p.swing=p.dip=0
+    p.swing=p.dip=p.stride=0
     p.open=p.swimming=false;p.mantle=null;p.tap=1
   }
   function phoneToggle(){
@@ -79,6 +80,11 @@ export function manipulation(k,feet,eye,walls,floors,cue){
     const low=(kind==='carry'||kind==='place')&&target.y<feet.y+.59
     const a=p.reach={kind,side,age:0,item,door,target,place,engaged:false,start:k.refuge?.now||0,
       contact:low?.467:.207,low}
+    if(door){
+      // Freeze local +X for the duration of a grasp. A leaf can cross
+      // the eye plane while it swings, reversing its projected axis.
+      a.axisSign=Math.cos(door.root.rotation.y-p.yaw)<0?-1:1
+    }
     if(k.refuge)k.refuge.reach=a
     if(door){
       door.goal=1-door.goal
@@ -123,6 +129,7 @@ export function manipulation(k,feet,eye,walls,floors,cue){
     if(a.place)i.place(a.place)
     else {
       const result=i.callback()
+      if(i.socket?.tap)a.filled=!!r?.pump
       if(result)r?.report?.(result)
     }
     if(r){
@@ -142,12 +149,33 @@ export function manipulation(k,feet,eye,walls,floors,cue){
       p.swing+=(clamp(.147*rate-.19*side,-1,1)-p.swing)*spring
       p.dip+=(clamp(-.25*velocity.y,-1,1)-p.dip)*spring
     }else if(dt>0)p.swing=p.dip=0
+    p.velocity=velocity
+    const speed2=velocity.x*velocity.x+velocity.z*velocity.z
+    if(speed2>.0001||p.stride){
+      p.stride+=(Math.min(1,Math.sqrt(speed2)*.24)-(p.stride||0))*(1-Math.exp(-dt*10))
+      if(p.stride<.0005)p.stride=0
+    }
     p.mantle=mantle;p.yaw=yaw;p.bob=bob;p.swimming=afloat
     p.phone=clamp(p.phone+dt*(p.open?2.95:-3.71),0,1)
     if(p.tap<.158&&p.tap+dt>=.158)p.page=(p.page+1)%3
     p.tap=Math.min(1,p.tap+dt)
-    p.wet=swimming||climb?.swim?1:Math.max(0,p.wet-dt*.052)
-    p.swim=clamp(p.swim+dt*(afloat?3.5:-3.65),0,1)
+    if(swimming||climb?.swim)p.wet=1
+    else{
+      p.wet=Math.max(0,p.wet-dt*.052)
+      // Sample the same rain shelter field as footsteps. A roof stops
+      // new drops, while water already on the skin evaporates gradually.
+      const sky=k.weather
+      if(sky?.rain>.01){
+        const cover=sky.cover?.image?.data
+        const i=Math.floor((eye.x+32)*8)+512*Math.floor((eye.z+108)*8)
+        if(!cover||cover[i]<=eye.y+.11)
+          p.wet+=Math.max(0,.71*sky.rain-p.wet)*(1-Math.exp(-dt*3))
+      }
+    }
+    // Scull on approach until the first catch. After contact the pose
+    // solver transfers each wrist to its own rail or dry landing.
+    const approach=mantle?.wet&&mantle.t<=0||climb?.swim&&!climb.down&&climb.time<climb.approach-.32
+    p.swim=clamp(p.swim+dt*(afloat||approach?3.5:-3.65),0,1)
     if(p.swim>0){
       p.pace+=(Math.min(1,velocity.length()*.69)-p.pace)*(1-Math.exp(-dt*6))
       p.stroke=(p.stroke+dt*(.29+.46*p.pace))%1
@@ -160,7 +188,10 @@ export function manipulation(k,feet,eye,walls,floors,cue){
       const grip=smoothstep(a.age,.178,.304)*(1-smoothstep(a.age,.405,.561))
       a.door.handle?.turn(grip,a.side)
     }
-    if(a.age>=1.02)finish()
+    // All phases use the simulation clock. Cancelling a drink stows
+    // the real cup before another action can claim the right hand.
+    if(a.filled&&(swimming||climb||mantle||p.open)){finish();return}
+    if(a.age>=(a.filled?2.35:a.item?.socket?.taste?1.53:1.02))finish()
   }
   return p
 }

@@ -607,6 +607,88 @@ function packaging(k) {
   return [pet,wraps,timber,news,board];
 }
 
+// Sample the solved palms once per scene frame. Store impacts in canal
+// coordinates so the wake stays where the hand entered, even on a turn.
+// The same fixed-size pools serve both bare hands and gloves.
+export function paddleWake(k){
+  const hands=[0,1].map(()=>({p:new T.Vector3(),previous:new T.Vector3(),
+    frame:-1,last:-Infinity,hit:-Infinity,height:0,load:0,air:0}));
+  const crests=Array.from({length:8},()=>({t:-Infinity,x:0,y:0,z:0,vx:0,vz:0,power:0}));
+  let slot=0,until=-Infinity;
+  function hand(i,t,p,load){
+    const h=hands[i];
+    h.p.copy(p);h.load=load;h.frame=t;
+  }
+  function draw(t,wind,cut,quality,swirls,drips,tmp,falling){
+    if(cut){
+      until=-Infinity;
+      for(const a of crests)a.t=-Infinity;
+      for(const h of hands){h.last=h.hit=-Infinity;h.air=0}
+    }
+    for(const h of hands){
+      if(h.frame!==t){h.last=-Infinity;h.air=0;continue}
+      const {p,previous}=h,dt=t-h.last;
+      const offset=p.y-levelAt(p.x,p.z,t,wind);
+      if(dt>0&&dt<.16&&p.distanceToSquared(previous)<.36*.36){
+        const vx=(p.x-previous.x)/dt,vz=(p.z-previous.z)/dt;
+        const vy=(offset-h.height)/dt,speed=Math.hypot(vx,vy,vz);
+        if(Math.abs(offset)<.103&&speed>.08){
+          // The displaced ridge travels with a shallow sculling palm.
+          const force=(1-Math.abs(offset)/.103)*Math.min(1,speed);
+          swirls.set(p.x,p.z,.35,.29,Math.atan2(-vz,vx),-.6,vx*force,vz*force,force);
+        }
+        if((offset<0)!==(h.height<0)&&t-h.hit>.135){
+          // Interpolate the crossing between consecutive samples. The
+          // fingertips shedding a film throw less water than the catch.
+          const u=h.height/(h.height-offset);
+          const a=crests[slot++%crests.length];
+          a.x=previous.x+vx*dt*u;a.z=previous.z+vz*dt*u;
+          a.t=h.hit=t-dt*(1-u);until=t+1.06;
+          a.y=levelAt(a.x,a.z,a.t,wind);
+          a.vx=.26*vx;a.vz=.26*vz;
+          a.power=clamp(.12+.71*Math.abs(vy)+.16*speed,.14,1.23)*(vy<0?1:.72);
+          if(vy<0)h.air+=5*a.power;
+        }
+        // Entrained air off the leading edge and small beads released
+        // during the pull. Integrate by distance, including low frame rates.
+        if(offset<0&&k.depths?.releaseAir){
+          h.air+=dt*h.load*clamp(speed-.39,0,2.7)*(quality===0?3.2:5.1);
+          while(h.air>=1){
+            h.air--;
+            const a=t*37+h.air*2.4;
+            k.depths.releaseAir(p.x+.046*Math.cos(a),p.y-.021,p.z+.046*Math.sin(a),
+              .22*vx,.18*vy,.22*vz,.0018+.0034*Math.cos(a*3.3)**2);
+          }
+        }else h.air=0;
+      }else if(dt!==0)h.air=0;
+      previous.copy(p);h.height=offset;h.last=t;
+    }
+    if(t>until)return falling;
+    for(const a of crests){
+      const age=t-a.t;
+      if(age<0||age>1.06)continue;
+      const r=.13+Math.sqrt(age)*(.45+.41*a.power);
+      swirls.set(a.x,a.z,r,r*.92,Math.atan2(-a.vz,a.vx),age*1.36+.001,0,0,a.power);
+      if(age>.47||a.power<.24)continue;
+      const n=Math.ceil((quality===0?6:12)*Math.min(1,a.power));
+      for(let i=0;i<n;i++){
+        const speed=(.78+1.03*((i*7)%13)/13)*a.power;
+        const y=a.y+.008+age*(speed-4.905*age);
+        if(y<-.045)continue;
+        const angle=a.t*2.87+2.399963*i,d=.043+age*(.19+.12*(i%4))*a.power;
+        const x=a.x+a.vx*age+d*Math.cos(angle),z=a.z+a.vz*age+d*Math.sin(angle);
+        if(y<.042&&y<levelAt(x,z,t,wind))continue;
+        const size=(.0016+.0024*((i*5)%11)/11)*Math.sqrt(a.power);
+        tmp.position.set(x,y,z);
+        tmp.scale.set(size,size*(1+.64*Math.abs(speed-9.81*age)),size);
+        tmp.updateMatrix();drips.setMatrixAt(falling++,tmp.matrix);
+      }
+    }
+    return falling;
+  }
+  return {hand,draw,stamps:crests.length+2,drops:crests.length*12};
+}
+
 function litter(k,uniforms,renderer,camera) {
   const view=new T.Frustum(),wide=new T.Matrix4(),volume=new T.Sphere();
   const {rand, pick,scene}=k;
@@ -796,7 +878,8 @@ function litter(k,uniforms,renderer,camera) {
   const drains=[[-7.13,-4.2],[7.12,-9.3],[-7.15,-18.8],[7.14,-32.2],[-7.17,-61.8],[7.15,-78.4]];
   // Observation only. Audio samples the same wave field as the hulls, and
   // sees pre-impulse contact speeds before the solver dissipates them.
-  const field=k.waterField={levelAt,pillars,drains,bodies,contact:null,drop:null};
+  const palms=paddleWake(k);
+  const field=k.waterField={levelAt,pillars,drains,bodies,contact:null,drop:null,hand:palms.hand};
   let previousT=-Infinity,playerX=0,playerZ=0,playerVX=0,playerVZ=0;
   for (let i=0;i<drains.length;i++) {
     const [x,z]=drains[i], side=Math.sign(x);
@@ -837,10 +920,11 @@ function litter(k,uniforms,renderer,camera) {
         vec3 tint=mix(vec3(.091,.158,.173),vec3(.64,.85,.94),.36+.36*st.y);
         gl_FragColor=vec4((tint+glint*1.4)*gain,(.105+ring*.19+glint*.54)*edge);
       }`
-  }),drains.length+84+8*9);
+  }),drains.length+84+8*9+palms.drops);
+  drips.instanceMatrix.setUsage(T.DynamicDrawUsage);
   drips.layers.set(1);drips.renderOrder=8;
   drips.frustumCulled=false; scene.add(drips);
-  const swirls=contacts(renderer,uniforms,bodies.length+pillars.length+drains.length+3+88);
+  const swirls=contacts(renderer,uniforms,bodies.length+pillars.length+drains.length+3+88+palms.stamps);
   let splashX=0,splashZ=0,born=-100,force=0,under=false,wasAfloat=false;
   const lastLens=new T.Vector3(0,50,0);
   const region=[
@@ -1040,11 +1124,14 @@ function litter(k,uniforms,renderer,camera) {
         swirls.set(x,z,extent,extent,0,age);
       }
     }
+    falling=palms.draw(t,wind,cut,quality,swirls,drips,tmp,falling);
     if(k.litter&&!sealed)falling=k.litter.surface(swirls,drips,tmp,falling,quality);
     previousT=t;
     drips.count=falling;drips.visible=!sealed&&falling>0;
     if(drips.visible){
       drips.material.uniforms.gain.value=.085+.915*(k.weather?.daylight??1)+(k.weather?.flash||0);
+      drips.instanceMatrix.clearUpdateRanges();
+      drips.instanceMatrix.addUpdateRange(0,16*falling);
       drips.instanceMatrix.needsUpdate=true;
     }
     swirls.commit();
@@ -1116,6 +1203,7 @@ function contacts(renderer,uniforms,n) {
         if(impact>0.) {
           float pulse=1.-smoothstep(.04,.25,abs(dist-.76));
           float wave=sin(dist*31.-.75)*pulse*(1.-smoothstep(.4,1.45,impact));
+          if(slip.z>0.)wave*=slip.z;
           slope=.104*wave;
           foam=.37*max(0.,wave);
           hull=0.;

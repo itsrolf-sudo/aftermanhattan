@@ -45,7 +45,7 @@ function stock(k,name,origin,material,draw){
     if(az)g.rotateZ(az)
     part(g,x,y,z,tint,Math.PI*(r+top),h)
   }
-  draw(box,cyl)
+  draw(box,cyl,part)
   const g=new T.BufferGeometry()
   g.setIndex(index)
   g.setAttribute('position',new T.Float32BufferAttribute(p,3))
@@ -161,6 +161,43 @@ export function lockerDoor(k,x,tint){
   k.scene.getObjectByName('Refuge workshop').add(mesh)
   return hardware(k,mesh,'cabinet','locker',new T.Vector3(-.404,1.061,.048),Y,.012,
     f=>{mesh.rotation.y=yaw+1.24*f})
+}
+
+// Enamel camp cup and spring-return cold tap. Each part stays the same
+// scene mesh in the rest, contact, lifted and interrupted poses.
+export function messKit(k,x,y,z){
+  const base=k.world(x+.221,y+.061,z+.016),yaw=k.yaw()
+  const enamel=0xd9cead,rim=0x244445
+  const cup=stock(k,'Filter cup',base,'metal',(_,cyl,part)=>{
+    const section=[[0,-50],[33,-50],[38,-49],[39,-46],[42,45],[42,48],
+      [39,48],[38,45],[36,-43],[33,-45],[0,-45]]
+    const shell=new T.LatheGeometry(section.map(([r,v])=>new T.Vector2(.001*r,.001*v)),32)
+    part(shell,0,0,0,enamel,.26,.098)
+    const loop=new T.TorusGeometry(.027,.0046,7,20,3.56).rotateZ(Math.PI-1.78)
+    part(loop,-.045,.003,0,enamel,.163,.029)
+    for(const [h,r,w] of [[.048,.041,.003],[-.046,.038,.0017],[.036,.042,.001]]){
+      const ring=new T.TorusGeometry(r,w,6,32).rotateX(Math.PI/2)
+      part(ring,0,h,0,rim,.26,.012)
+    }
+    cyl(0,.021,0,.038,.001,0x859b99,32)
+  })
+  const lever=stock(k,'Cold tap',k.world(x,y+.094,z),'metal',(_,cyl,part)=>{
+    cyl(-.035,0,.011,.009,.073,0x898071,12,Math.PI/2)
+    part(new T.SphereGeometry(.016,12,8),-.072,0,.02,0x427895,.08,.05)
+  })
+  k.scene.add(cup,lever)
+  const rotation=cup.quaternion.clone()
+  return {cup,lever,base,rotation,
+    press(t,out){
+      lever.rotation.y=yaw+.48*t
+      out.set(-.072,0,.036).applyQuaternion(lever.quaternion).add(lever.position)
+    },
+    reset(){
+      lever.rotation.y=yaw
+      cup.position.copy(base)
+      cup.quaternion.copy(rotation)
+    }
+  }
 }
 
 export function canteen(k,x,y,z){

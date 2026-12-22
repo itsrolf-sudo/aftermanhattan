@@ -44,6 +44,14 @@ exports.run=async function({city,p,ren,T,gl,checkGL,w,h,createCanvas,describe,ti
   // WARM_RIG=1 checks the exact linked program objects, including the
   // output colour space, against the ones later selected during play.
   let warmDraws=0,finishes=0
+  if(timing&&env.WARM_LIGHTS==='1'){
+    // Avoid instrumenting individual draw calls in a timing comparison.
+    p.setView(0)
+    tick()
+    assert(city.draw(p.eye,p.yaw,p.pitch,p.feet,t,dt,p.indoor,.6))
+    await city.prepareInteractions()
+    gl.finish()
+  }
   if(env.WARM_RIG==='1'){
     assert(!timing&&rig)
     p.setView(0)
@@ -132,6 +140,17 @@ exports.run=async function({city,p,ren,T,gl,checkGL,w,h,createCanvas,describe,ti
   // Frame numbers are elapsed 60 Hz simulation ticks since the action.
   // A sequence may supply a per-tick input callback for swimming etc.
   function start(name){
+    if(name==='rest'||name==='walk'){
+      settle(0,-4.8,1,4,.183,-1.31)
+      p.keys.KeyW=name==='walk'
+      return {times:[8,23,37],offset:9}
+    }
+    if(name==='tread'||name==='turn'||name==='reverse'){
+      settle(5,-2.15,-1.27,-3.85,.06,-.56)
+      if(name==='reverse')p.keys.KeyS=true
+      if(name==='turn')p.keys.KeyD=true
+      return {times:[12,35,61],offset:19,input:()=>{if(name==='turn')p.look(.025,0)}}
+    }
     if(['ladder','down','rail','water','rear','east'].includes(name)){
       const l=k.ladders[{ladder:2,down:2,rail:2,water:14,rear:0,east:3}[name]]
       const down=name==='down',low=l.a.y===0
@@ -177,6 +196,8 @@ exports.run=async function({city,p,ren,T,gl,checkGL,w,h,createCanvas,describe,ti
       const item=k.refuge.targets[index]
       face(item,name==='switch'?-Math.PI/2:Math.PI)
       p.use()
+      if(name==='drink')return {times:[15,44,58,68,83,102,124,141],offset:63}
+      if(name==='soup')return {times:[15,27,36,49,66,75],offset:26}
       return {times:[12,17,23],offset:10}
     }
     if(['lid','carry','drawer','cabinet'].includes(name)){
@@ -216,7 +237,7 @@ exports.run=async function({city,p,ren,T,gl,checkGL,w,h,createCanvas,describe,ti
   // simulation. Use a single draw per output frame, without interpolation.
   const clips=env.CLIPS==='1'
   const spans={ladder:[36,136],door:[1,63],lever:[1,55],drawer:[1,62],
-    carry:[1,114],soup:[1,61],phone:[1,138],swim:[16,96],dive:[9,101]}
+    carry:[1,114],drink:[1,142],soup:[1,92],phone:[1,138],swim:[16,96],dive:[9,101]}
   let frameID=0
   for(const name of actions){
     if(env.GLOVES==='alternate')k.gloves=!k.gloves

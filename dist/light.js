@@ -936,7 +936,15 @@ export function atmosphere(k,renderer,camera,sunRay){
     const rig=scene.getObjectByName('Ladder grip')
     if(!rig)return
     const actors=new T.Group()
-    actors.children.push(rig)
+    // A carried object can move from a hidden room to the near plane.
+    // Warm its actual geometry at load together with the two hand LODs.
+    const grips=new T.Group()
+    for(const item of k.handItems||[])grips.children.push(item.mesh)
+    for(const item of k.refuge?.targets||[]){
+      const tap=item.socket?.tap
+      if(tap)grips.children.push(tap.cup,tap.lever,tap.jet)
+    }
+    actors.children.push(rig,grips)
     for(const door of k.doors)actors.children.push(door.root)
     prefetch=prepareReceivers(k,renderer,actors)
     const previous=renderer.getRenderTarget()
@@ -959,12 +967,14 @@ export function atmosphere(k,renderer,camera,sunRay){
     const clear=renderer.autoClear,shadow=renderer.shadowMap.needsUpdate
     const rect=target.scissor.clone(),test=target.scissorTest
     try{
-      rig.traverse(mesh=>{
+      const prime=mesh=>{
         if(!mesh.isMesh)return
         states.push([mesh,mesh.visible,mesh.frustumCulled])
         mesh.visible=true;mesh.frustumCulled=false
         warm.children.push(mesh)
-      })
+      }
+      rig.traverse(prime)
+      grips.traverse(prime)
       renderer.shadowMap.needsUpdate=false
       renderer.autoClear=false
       target.scissorTest=true

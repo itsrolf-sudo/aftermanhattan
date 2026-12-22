@@ -124,6 +124,8 @@ Press **P**, tap the phone icon or press **D-pad Up** to raise the field phone o
 
 To try the grips, use **E** by the bodega door, then follow the same bank past the apartment building to the green Essex dumpster. At **Orchard House (5)** look for the teal canteen at the end of the dining table. Pick it up and press **E** again over clear, dry ground or a table. Changing viewpoints while carrying it returns it to the table. Upstairs in the workshop you can slide the red tool drawer and swing open the locker. The station, stove, cooker, tap and bowl have individual gestures.
 
+At the Orchard House sink, use **Drink filtered water** to press the blue tap, lift the enamel cup and set it back on the drainboard. The rooftop filter must be running. Use **Taste the soup** at the dining table to try the spoon grip. Look down while walking to see relaxed hands. Swim into the canal, dive and pull yourself onto a dock to see water coming off the palms.
+
 The original interaction radii still apply to doors and house controls. Stand close and face the hardware for the best contact. At the outer edge of the prompt range the arm reaches only to its extension limit. The phone, canteen and tools use the existing visual quality settings.
 
 ### Climbing and jumping
@@ -306,7 +308,7 @@ Run `node tests/props.mjs` to check the printed regions, texture channels, probe
 - `light.js`, `water.js`, `rain.js`, `player.js` and `sound.js` implement light transport, precipitation, water, traversal and audio.
 - `motion.js` calculates rung positions and handoffs. `climb-body.js` poses the hands, boots and clothing in world space. `contact.js` bakes floor contacts.
 - `anatomy.js` builds the shared hand surface and joint palettes. `skin.js` handles skin and nails, with two maps from `tools/skin.cjs`. Run `node tools/hand-relief.cjs` to bake the joint relief and glove panels into one 512 × 512 atlas. The atlas depends on the bind dimensions in `anatomy.js`. `manipulation.js` owns action timing, `handle.js` and `handling.js` provide hardware anchors, and `phone.js` builds the phone and display.
-- Run `node tests/anatomy.mjs`, `node tests/handles.mjs` and `node tests/handling.mjs` for grip and action checks. See [hand and glove checks](tests/gloves.md) for the current measurements and [interaction profiling](tests/hands.md) for the original rig.
+- Run `node tests/anatomy.mjs`, `node tests/handles.mjs` and `node tests/handling.mjs` for grip and action checks. Run `node tests/hand-shape.mjs`, `node tests/grip-paths.mjs` and `node tests/swim-hands.mjs` for the version 37 contact and water checks. See [version 37 measurements](tests/hands-v37.md), [earlier glove checks](tests/gloves.md) and [the original interaction profile](tests/hands.md).
 - `body-camera.js` implements the mount, `footing.js` samples contact surfaces, and `gamepad.js` reads standard controllers.
 - Run `node tests/camera.mjs` for movement across six frame rates, five intensity settings, aim response, stair timing, wall clearance and a round trip into the canal. Run `node tests/lens-clearance.mjs` for wall, ceiling, door, ladder, piling and water recovery checks. Run `node tests/footing.mjs` for plank and water samples and `node tests/gamepad.mjs` for simulated controller input and disconnects.
 - Run `node tests/motion.mjs` to check jumps at 20–144 Hz, crouch clearance, mantling, water exits and the actual hand and boot transforms on both directions of all 34 ladders.

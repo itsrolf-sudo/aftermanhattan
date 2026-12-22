@@ -47,10 +47,18 @@ function grip(a,i,hand,phase){
   const from=level(a,j,hand),to=level(a,j+2,hand)
   const heel=!hand&&!a.swim?.155*lerp(+(j<a.first),+(j+2<a.first),t):0
   target.release=from===to||t===1?0:Math.sin(t*Math.PI)
+  if(hand){
+    // Open before translating, not after the palm has crossed the bar.
+    // Let the next catch close on the last few millimetres of travel.
+    const travel=a.down?2-(u-j):u-j
+    target.free=from===to?0:smoothstep(travel,.408,.706)*(1-smoothstep(travel,1.315,1.548))
+    target.load=smoothstep(travel,.028,.3)*(1-smoothstep(travel,.34,.548))
+  }
   target.rail=change
   target.copy(a.center)
     .addScaledVector(a.right,side*(hand?lerp(a.halfSpan??(a.swim?.183:.225),rail,change):.122))
     .addScaledVector(a.front,-heel-target.release*(hand?.088:.132))
+  if(hand)target.addScaledVector(a.right,side*.019*target.release)
   target.y=lerp(from,to,t)+(hand?0:target.release*.061)
 }
 

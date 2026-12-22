@@ -125,6 +125,7 @@ function trappedAir(k,uniforms,random){
   const pool=Array.from({length:capacity},()=>({alive:false,x:0,y:0,z:0,vx:0,vy:0,vz:0,r:0,phase:0,p:1}))
   const prev=new T.Vector3(Infinity,0,0)
   let slot=0,cooldown=0,burst=0,interval=0,wake=0,plume=0,last=false,crossed=false
+  k.depths.releaseAir=emit
   function emit(x,y,z,vx,vy,vz,r){
     const b=pool[slot]
     slot=(slot+1)%capacity
