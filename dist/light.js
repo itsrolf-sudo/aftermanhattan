@@ -1,5 +1,6 @@
 import {column,liquid,focalMap} from './immersion.js'
 import {lightField,probeGLSL,bounceGLSL,practicalGLSL,softShadow} from './district-light.js'
+import {prepareReceivers,fixtureTable,liveFixtures,localDirect,localShadows,glintLookup} from './fixtures.js'
 import {contactField,contactGLSL} from './contact.js'
 import {wetHelpers,wetMaterial,wetReflection,wetSetup} from './wetness.js'
 import {bindWeather,stormUniforms} from './storm.js'
@@ -337,6 +338,7 @@ function filaments(k,uniform){
     transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:uniform,
     vertexShader:`attribute vec3 bulb;
       uniform float clockTime,frameHeight,gust;
+      uniform vec3 housePower;
       varying float intensity;
       void main(){
         vec3 p=position;
@@ -350,7 +352,8 @@ function filaments(k,uniform){
         mv.xyz*=1.-min(.35,bulb.x*.19/max(.05,length(mv.xyz)));
         gl_Position=projectionMatrix*mv;
         gl_PointSize=clamp(radius,3.,136.);
-        intensity=bulb.y*smoothstep(1.1,8.,radius)*smoothstep(.23,.85,-mv.z);
+        float on=p.z>19.25&&p.y>17.45?housePower.x:1.;
+        intensity=on*bulb.y*smoothstep(1.1,8.,radius)*smoothstep(.23,.85,-mv.z);
       }`,
     fragmentShader:`varying float intensity;
       void main(){
@@ -412,9 +415,7 @@ export function atmosphere(k,renderer,camera,sunRay){
   scene.fog=new T.FogExp2(new T.Color(.34,.469,.63),.0052)
   const hemi=new T.HemisphereLight(0xd4e7ff,0xc3aa93,1.73)
   const sun=new T.DirectionalLight(0xffebce,8.94)
-  const pool=Array.from({length:4},()=>new T.PointLight(0xffac65,0,6,2))
-  const decks=[9.55,13.50,17.45]
-  scene.add(hemi,sun,sun.target,...pool)
+  scene.add(hemi,sun,sun.target)
   sun.castShadow=true
   const s=sun.shadow
   Object.assign(s.camera,{left:-34,right:34,bottom:-34,top:34,near:2,far:164});s.camera.updateProjectionMatrix()
@@ -423,7 +424,14 @@ export function atmosphere(k,renderer,camera,sunRay){
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false
   const sunlight=sunCache(k,renderer,camera,sun)
   wetSetup(k,uniform)
-  uniform.contactAtlas={value:contactField(k.walls)}
+  const fixtures=liveFixtures(k)
+  const lampDepth=new T.TextureLoader().load('assets/lamp-depth.webp')
+  lampDepth.format=T.RedFormat
+  lampDepth.minFilter=lampDepth.magFilter=T.LinearFilter
+  lampDepth.generateMipmaps=false
+  uniform.ttLampDepth={value:lampDepth}
+  uniform.ttDriver={value:fixtures.drivers}
+  uniform.contactAtlas=k.lampGrid={value:contactField(k.walls,fixtureTable(fixtures))}
   uniform.ttProbes=lightField()
   uniform.ttRooms={value:new T.TextureLoader().load('assets/room-returns.webp')}
   const receivers=new T.TextureLoader().load('assets/penumbra.webp')
@@ -438,28 +446,12 @@ export function atmosphere(k,renderer,camera,sunRay){
     /#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \)[\s\S]*?(?=#elif defined\( SHADOWMAP_TYPE_VSM \))/,
     '#elif defined( SHADOWMAP_TYPE_PCF_SOFT )\n'+softShadow+'\n')
   const direct=ShaderChunk.lights_fragment_begin
-    // End the directional loop body before doing the point-light rewrite.
     // Do not sample a shadow filter or evaluate specular on the dark side.
     .replace(/(getDirectionalLightInfo\( directionalLight, directLight \);)([\s\S]*?RE_Direct\([^;]+;)/,
       '$1 if(dot(geometryNormal,directLight.direction)>0.&&openToKey){ $2 }')
     .replace('getDirectionalLightInfo( directionalLight, directLight );',
       'getDirectionalLightInfo( directionalLight, directLight ); directLight.color*=cloudShadow(worldPt);')
-    // All four practicals have finite reach, quadratic decay and no
-    // shadow maps. Reject before normalization and evaluate Three's
-    // quartic cutoff in squared metres. Keep the same physical BRDF.
-    .replace(/getPointLightInfo\( pointLight,[\s\S]*?(RE_Direct\( directLight,[^;]+;)/,`{
-      vec3 delta=pointLight.position-geometryPosition;
-      float d2=dot(delta,delta);
-      float r2=pointLight.distance*pointLight.distance;
-      if(d2<r2&&dot(geometryNormal,delta)>0.){
-        float t=d2/r2;
-        directLight.direction=delta*inversesqrt(max(d2,1.e-10));
-        directLight.color=pointLight.color*(pow2(1.-t*t)/max(.01,d2));
-        directLight.visible=true;
-        $1
-      }
-    }`)
-  const flatDirect=direct.replace(/#if \( NUM_POINT_LIGHTS > 0 \)[\s\S]*?(?=#if \( NUM_SPOT_LIGHTS > 0 \))/,'')
+  const litDirect=direct.replace('IncidentLight directLight;','IncidentLight directLight;'+localDirect)
   const matSet=new Set()
   scene.traverse(a=>{
     const m=a.material
@@ -518,7 +510,7 @@ export function atmosphere(k,renderer,camera,sunRay){
       Object.assign(shader.uniforms,uniform)
       const normals=ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;',`
         #if defined(STREET_PACK) && !defined(TT_WHARF)
-          float micro=.21*(1.-smoothstep(1.5,7.,vViewPosition.z));
+          float micro=.21*(1.-smoothstep(1.5,7.,length(vViewPosition)));
           if(micro>0.&&quality>0){
             vec2 poreN=texture2D(normalMap,vNormalMapUv*5.8+vec2(.43,.29)).xy*2.-1.;
             mapN.xy+=micro*poreN;
@@ -532,12 +524,13 @@ export function atmosphere(k,renderer,camera,sunRay){
           // Roll the lighting normal into the adjacent face. Radius is
           // authored in object space. Fade before the rim becomes subpixel.
           vec4 band=max(1.-toEdge,vec4(0.));
-          vec2 roll=(band.xy-band.zw)*(1.-smoothstep(2.4,10.,vViewPosition.z));
+          vec2 roll=(band.xy-band.zw)*(1.-smoothstep(2.4,10.,length(vViewPosition)));
           float rubbed=dot(roll,roll);
           mapN.xy=mapN.xy*(1.-.43*rubbed)+.91*roll;
         #endif
       `)
-      shader.fragmentShader=weather+'uniform int quality;\n'+roomProbe+contactGLSL+probeGLSL+wetHelpers+shader.fragmentShader.replace('#include <shadowmap_pars_fragment>',pcf).replace('#include <normal_fragment_maps>',normals).replace('#include <lights_physical_fragment>',`
+      shader.fragmentShader=weather+'uniform int quality;\n'+roomProbe+glintLookup+contactGLSL+probeGLSL+localShadows+wetHelpers+shader.fragmentShader.replace('#include <shadowmap_pars_fragment>',pcf).replace('#include <normal_fragment_maps>',normals).replace('#include <lights_physical_fragment>',`
+        float ttRange=length(vViewPosition);
         vec3 worldPt=cameraPosition-transpose(mat3(viewMatrix))*vViewPosition;
         #ifdef TT_PELT
           // Thin guard hairs inherit the underlying coat normal on
@@ -553,12 +546,12 @@ export function atmosphere(k,renderer,camera,sunRay){
         #else
         float stain=billow(worldPt*vec3(3.7,.63,3.7)+1.);
         float grainNoise=.5;
-        if(vViewPosition.z<19.)grainNoise=mix(billow(worldPt*17.),.5,smoothstep(12.,19.,vViewPosition.z));
+        if(ttRange<19.)grainNoise=mix(billow(worldPt*17.),.5,smoothstep(12.,19.,ttRange));
         #endif
         // Vary the roughness of solid colours and enamel edge bands at
         // close range, without printing a noise overlay on the label atlas.
         #if !defined(STREET_PACK) && !defined(USE_MAP)
-          float touch=(grainNoise-.5)*(1.-smoothstep(2.,8.,vViewPosition.z));
+          float touch=(grainNoise-.5)*(1.-smoothstep(2.,8.,ttRange));
           roughnessFactor=clamp(roughnessFactor+.17*touch+.06*(stain-.5),.11,.98);
           diffuseColor.rgb*=1.+.077*touch;
         #endif
@@ -597,7 +590,7 @@ export function atmosphere(k,renderer,camera,sunRay){
         #endif
         #ifdef STREET_PACK
           cavities=mix(.25,1.,texelRoughness.r);
-          float nearWear=1.-smoothstep(4.,14.,vViewPosition.z);
+          float nearWear=1.-smoothstep(4.,14.,ttRange);
           // Chalk collects in the joints of the two brick scans. Dry exposed
           // grain catches the light on its ridges, with dark unpolished pores.
           #ifdef TT_MASONRY
@@ -665,7 +658,7 @@ export function atmosphere(k,renderer,camera,sunRay){
         bool openToKey=!inMarket||(4.89-worldPt.y)*max(0.,sunRay.x)>(-10.14-worldPt.x)*sunRay.y;
         `+(m.flatSheet?`
           openToKey=(4.75-worldPt.y)*max(0.,sunRay.x)>(-10.14-worldPt.x)*sunRay.y;
-        `+flatDirect+flatRadiance:direct+`
+        `+direct+flatRadiance:litDirect+`
         `+bounceGLSL+`
         vec3 reflectedDir=reflect(-viewDirWorld,nWorld);
         float edge=pow(1.-clamp(dot(viewDirWorld,nWorld),0.,1.),4.);
@@ -710,7 +703,7 @@ export function atmosphere(k,renderer,camera,sunRay){
         // Analytic image of the glazed opening reflected in local metal,
         // ceramic and wet surfaces. Ray hit positions remain fixed to the
         // facade as the camera moves. Rough surfaces soften the mullions.
-        if(wall>.02&&spec>.37&&vViewPosition.z<10.&&quality>0){
+        if(wall>.02&&spec>.37&&ttRange<10.&&quality>0){
           float side=sign(worldPt.x);
           float dist=max(0.,abs(worldPt.x)-10.)/max(.025,-side*reflectedDir.x);
           vec2 hit=worldPt.zy+reflectedDir.zy*dist+vec2(bay,-2.54);
@@ -718,7 +711,7 @@ export function atmosphere(k,renderer,camera,sunRay){
           vec2 opening=1.-smoothstep(vec2(5.57,.96)-blur,vec2(5.57,.96)+blur,abs(hit));
           float post=abs(fract((hit.x*side+.61)/1.5625+.5)-.5);
           float reflection=opening.x*opening.y*(.35+.65*smoothstep(.0,.09+blur*.24,post));
-          reflection*=smoothstep(.09,.5,-side*reflectedDir.x)*(1.-smoothstep(7.,10.,vViewPosition.z));
+          reflection*=smoothstep(.09,.5,-side*reflectedDir.x)*(1.-smoothstep(7.,10.,ttRange));
           vec3 frameColor=mix(vec3(.12,.14,.13),vec3(.85,.92,1.04),smoothstep(-.68,.83,hit.y));
           sheen+=frameColor*ttFill*reflection*spec*spec*(.165+.77*metalnessFactor+edge*.46)*cavities*(1.-ttStorm*.51);
         }
@@ -748,7 +741,7 @@ export function atmosphere(k,renderer,camera,sunRay){
         #include <opaque_fragment>
       `).replace('#include <fog_fragment>',`
         #ifdef USE_FOG
-          gl_FragColor.rgb=cityAir(gl_FragColor.rgb,length(vViewPosition),worldPt.y,viewDirWorld);
+          gl_FragColor.rgb=cityAir(gl_FragColor.rgb,ttRange,worldPt.y,viewDirWorld);
         #endif
       `)
     }
@@ -803,7 +796,7 @@ export function atmosphere(k,renderer,camera,sunRay){
       sunlight.resize(res);prev=-10
     }
   }
-  function optics(cut,dt,blur,flash){
+  function optics(cut,dt,blur,flash,teleport){
     const rotation=Math.abs(oldRotation.dot(camera.quaternion))
     const travel=oldPosition.distanceToSquared(camera.position)
     const moving=travel>1e-7||rotation<.99999999
@@ -824,12 +817,12 @@ export function atmosphere(k,renderer,camera,sunRay){
 
     // Meter at most 30 times/s. Adapt quickly to the
     // sun and more slowly to a dark room. Hold through lightning pulses.
-    elapsed+=Math.max(0,dt)
+    elapsed+=Math.min(.075,Math.max(0,dt))
     const first=!u.meter.value
     const hold=flash>0||u.immersion.value>-.07
     measure=first||(!hold&&dt>0&&(cut||elapsed>=1/30-.00001))
     if(measure){
-      if(first||cut)u.adaptRate.value.set(1,1)
+      if(first||teleport)u.adaptRate.value.set(1,1)
       else u.adaptRate.value.set(1-Math.exp(-elapsed/.91),1-Math.exp(-elapsed/.29))
       elapsed=0
     }else if(hold)elapsed=0
@@ -866,49 +859,18 @@ export function atmosphere(k,renderer,camera,sunRay){
     if(k.refuge.lights)k.refuge.bulb.color.setRGB(3.8,1.85,.62)
     else k.refuge.bulb.color.setRGB(.073,.067,.061)
     uniform.housePower.value.set(+k.refuge.lights,+k.refuge.fire,k.refuge.lights?0:.81)
-    // A ceiling pendant above the viewer can be closer to a bunk on
-    // the next floor than to its own table. Keep the direct-light budget
-    // on this side of the concrete decks. Blend across the open stair.
-    const mill=camera.position.z>19.34&&camera.position.z<31.66&&Math.abs(camera.position.x)<8.36
-    for(const p of k.lights){
-      p.d=p.control&&!k.refuge[p.control]?Infinity:p.pos.distanceToSquared(player)/(p.distance*p.distance)
-      if(mill&&p.d<3.&&p.pos.z>19.2){
-        const e=camera.position
-        for(const h of decks){
-          const depth=(e.y-h)*(p.pos.y<h?1:-1)
-          if(depth>0)p.d+=Math.min(1,depth)*2.7
-        }
-      }
-    }
-    k.lights.sort((a,b)=>a.d-b.d)
-    // Keep fixtures in their current slots as their priority changes. Fade
-    // departing lights out before reusing a slot, except at camera cuts.
-    const cut=lastEye.distanceToSquared(player)>4||t-lastSample>.3||t<=lastSample
+    fixtures.update(t,uniform.gust.value)
+    prefetch?.(camera.position,camera,dt,k.shadowPublished||renderer.shadowMap.needsUpdate)
+    const teleport=lastEye.distanceToSquared(player)>4
+    const cut=teleport||t-lastSample>.3||t<=lastSample
     const eye=camera.position
     u.immersion.value=eye.y<.18?(k.waterField?.levelAt(eye.x,eye.z,t,k.weather.wind)??0)-eye.y:-2
     if(cut){dunked=false;emerged=-10}
     if(u.immersion.value>.064){dunked=true;emerged=-10}
     if(dunked&&u.immersion.value<-.023){emerged=t;dunked=false}
     u.wetLens.value=t-emerged
-    optics(cut,dt,blur,flash)
-    const step=cut?1:Math.min(1,(t-lastSample)*7)
+    optics(cut,dt,blur,flash,teleport)
     lastEye.copy(player);lastSample=t
-    for(const l of pool){
-      const active=l.userData.fixture
-      if(!active)continue
-      if(k.lights.indexOf(active)<pool.length)continue
-      l.intensity=Math.max(0,l.intensity-step*active.intensity)
-      if(!l.intensity)l.userData.fixture=null
-    }
-    for(let i=0;i<pool.length;i++){
-      const near=k.lights[i]
-      if(!near||!isFinite(near.d))continue
-      const l=pool.find(l=>l.userData.fixture===near)||pool.find(l=>!l.userData.fixture)
-      if(!l)continue
-      l.userData.fixture=near
-      l.color.set(near.color);l.distance=near.distance;l.position.copy(near.pos)
-      l.intensity=Math.min(near.intensity,l.intensity+step*near.intensity)
-    }
   }
   // Three allocates attachments on first bind and disposes them on
   // resize. Check only new allocations, never poll GPU state per draw.
@@ -966,12 +928,14 @@ export function atmosphere(k,renderer,camera,sunRay){
   // against the canvas compiles sRGB variants that no world draw uses.
   // Compile against the live light set and stage the buffers on that
   // same linear target, without ever touching the presentation canvas.
+  let prefetch
   async function prepareInteractions(){
     const rig=scene.getObjectByName('Ladder grip')
     if(!rig)return
     const actors=new T.Group()
     actors.children.push(rig)
     for(const door of k.doors)actors.children.push(door.root)
+    prefetch=prepareReceivers(k,renderer,actors)
     const previous=renderer.getRenderTarget()
     let pending
     try{
@@ -988,7 +952,7 @@ export function atmosphere(k,renderer,camera,sunRay){
     const warm=new T.Scene(),states=[]
     warm.matrixWorldAutoUpdate=false
     warm.fog=scene.fog
-    warm.children.push(hemi,sun,...pool)
+    warm.children.push(hemi,sun)
     const clear=renderer.autoClear,shadow=renderer.shadowMap.needsUpdate
     const rect=target.scissor.clone(),test=target.scissorTest
     try{

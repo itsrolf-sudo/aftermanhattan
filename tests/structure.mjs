@@ -213,7 +213,7 @@ function check(label,x,y,z,yaw,pitch,aspect=16/9,both=true,q=frames%3,reuse=fals
   eye.position.set(x,y,z)
   eye.aspect=aspect
   eye.fov=aspect<1?79:Math.min(67,360/Math.PI*Math.atan(1.7/aspect))
-  eye.rotation.set(pitch,yaw,.036*Math.sin(frames),'YXZ')
+  eye.rotation.set(pitch,yaw,reuse?0:.036*Math.sin(frames),'YXZ')
   eye.updateProjectionMatrix();eye.updateMatrixWorld()
   const changed=selectRooms(k.sections,feet.copy(eye.position).setY(y-1.67),q)
   for(const room of k.sections)if(room.silhouette)assert.notEqual(room.visible,room.silhouette.visible)
@@ -306,14 +306,18 @@ if(process.env.SWEEP){
       check('service/'+[i,j],s*22.37,y,z,a+.16,.34*Math.sin(i*2.65),aspect)
     }
   }
-  // Move the eye just inside the cached selection radius. Cross the
-  // retail LOD boundary in both directions and swing past a party wall.
+  // Cross the retail LOD boundary in both directions and swing past a
+  // party wall. Revisit each origin 15.9 cm away before invalidation.
   for(const s of [-1,1])for(const aspect of [.46,2.56]){
     for(let i=0;i<28;i++){
-      check('pan/'+[s,i],s*8.46,2.65,-46+.22*i,-s*half+.013*i,.15,aspect,true,0,true)
+      const z=-46+.32*i,yaw=-s*half+.013*i
+      check('pan/'+[s,i],s*8.46,2.65,z,yaw,.15,aspect,true,0,true)
+      check('pan/cached/'+[s,i],s*8.46,2.65,z+.159,yaw,.15,aspect,true,0,true)
     }
     for(let j=0;j<27;j++){
-      check('retreat/'+[s,j],s*9.22,2.6,-64.5-.24*j,s*3.095,.11,aspect,true,1,true)
+      const z=-64.5-.32*j
+      check('retreat/'+[s,j],s*9.22,2.6,z,s*3.095,.11,aspect,true,1,true)
+      check('retreat/cached/'+[s,j],s*9.22,2.6,z-.159,s*3.095,.11,aspect,true,1,true)
     }
   }
 }

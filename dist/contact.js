@@ -3,8 +3,8 @@ import {DataTexture,LinearFilter} from 'three'
 // Four independent receiver planes in one map. The footprint of a shelf
 // on the shop floor cannot darken the garden above it or vice versa.
 // Bake the broad penumbra here. Screen space handles small, moving contacts.
-export function contactField(walls){
-  const width=512,height=1152,pixels=new Uint8Array(width*height*4)
+export function contactField(walls,table){
+  const width=512,height=1152+Math.ceil((table?.length||0)/2048),pixels=new Uint8Array(width*height*4)
   const levels=[1,14.45,17.6,20.75]
   for(const {x,y,z,dx,dy,dz} of walls){
     if(dy<.062||dy>3||dx>5&&dz>5||dx+dz<.095)continue
@@ -25,6 +25,7 @@ export function contactField(walls){
       }
     }
   }
+  if(table)pixels.set(table,512*1152*4)
   const map=new DataTexture(pixels,width,height)
   map.name='Street and rooftop contact shadows'
   map.minFilter=map.magFilter=LinearFilter
@@ -33,7 +34,7 @@ export function contactField(walls){
 }
 
 export const contactGLSL=`
-uniform sampler2D contactAtlas;
+
 float contactAt(vec3 p,float up,float distanceZ){
   if(up<.08||distanceZ>25.||abs(p.x)>30.||p.z>34.||p.z< -106.)return 0.;
   vec4 base=mix(vec4(1.,14.45,17.60,20.75),vec4(p.y>15.?17.45:1.65,5.6,9.55,13.50),step(18.95,p.z)*step(abs(p.x),8.7));
@@ -41,6 +42,7 @@ float contactAt(vec3 p,float up,float distanceZ){
   vec4 coverage=1.-smoothstep(vec4(.11),vec4(.31),planes);
   if(dot(coverage,vec4(1.))<.01)return 0.;
   vec2 st=(p.xz+vec2(32.,108.))/vec2(64.,144.);
+  st.y*=1152./float(textureSize(contactAtlas,0).y);
   return dot(texture2D(contactAtlas,st),coverage)*smoothstep(.08,.78,up)*(1.-smoothstep(16.,25.,distanceZ));
 }
 `

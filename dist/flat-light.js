@@ -103,7 +103,7 @@ export function bindFlat(shader,sheet){
   shader.fragmentShader=shared+shader.fragmentShader
 }
 
-// Replace the ambient and four moving point lights on static receivers.
+// Replace the ambient and local fixture lookup on static receivers.
 // Keep the directional shadow, live sky, fog, lightning and film response.
 export const flatRadiance=`
   vec3 code=flatUV.x<0.?flatCurve:textureLod(ttHome,flatUV,0.).rgb;

@@ -10,6 +10,8 @@
 // CPU is process time across all threads, including any software GL driver.
 // Submit and finish measure wall time, not isolated GPU execution.
 // GPU_TIME=1 records TIME_ELAPSED_EXT separately when supported.
+// ROUND_TRIP=1 settles at the starting point before the normal ten-frame
+// approach, then walks back halfway through the timed interval.
 // No audio, DOM input, compositor, loading, shader warmup or image readback in timed frames.
 const fs=require('node:fs'), path=require('node:path'), {performance}=require('node:perf_hooks');
 const esbuild=require('esbuild');
@@ -54,6 +56,7 @@ if(env.PROPS==='1'){
   views[4]=[-5.29,1.65,19.97,3.86,-.108]
 }
 const settings={width:w,height:h,quality:q,warmup:warm,frames:n,hz:60,which,views:views.slice(0,which.includes('5')?6:which.includes('4')?5:which.includes('3')?4:3),renderer:gl.getParameter(gl.RENDERER),lpThreads:env.LP_NUM_THREADS};
+if(env.ROUND_TRIP==='1')settings.roundTrip=true;
 if(env.GPU_TIME==='1')settings.timer='EXT_disjoint_timer_query_webgl2';
 const baseline=env.BASE?JSON.parse(fs.readFileSync(env.BASE,'utf8')):null;
 // Keep the camera path constant, even if the starting views were reframed.
@@ -105,6 +108,11 @@ function adapt(scene){
     if(t.image.getContext)t.image=asRaw(t.image);
     // Browsers select the R and G channels on DOM image upload. The
     // native GLES adapter accepts packed byte arrays instead.
+    if(t.format===T.RedFormat){
+      const {width,height,data}=t.image,r=new Uint8Array(width*height);
+      for(let i=0;i<r.length;i++)r[i]=data[i*4]
+      t.image={width,height,data:r};
+    }
     if(t.format===T.RGFormat){
       const {width,height,data}=t.image,rg=new Uint8Array(width*height*2);
       for(let i=0;i<rg.length;i+=2){rg[i]=data[i*2];rg[i+1]=data[i*2+1]}
@@ -263,6 +271,7 @@ async function main(){
   if(probe)return captureBanks(city);
   const shots=env.STRUCTURE_SHOTS||env.SKYLINE_SHOTS;
   if(shots)return captureCity(city,p,ren,shots);
+  if(env.LIGHTING==='1')return require('./lighting.cjs')({ren,gl,city,p,T,checkGL,w,h,createCanvas});
   if(env.STABILITY==='1')return require('./stability.cjs')({ren,gl,city,p,checkGL,w,h});
   if(env.MIRROR_TEST==='1')return require('./mirror-cache.cjs')({ren,gl,city,p,checkGL,T,q,w,h});
   if(env.SUN_TEST==='1')return require('./sun-cache.cjs')({ren,gl,city,p,checkGL,q});
@@ -278,6 +287,12 @@ async function walk(city,p,ren){
     env.APARTMENTS==='1'?['window','lounge','kitchen','bedroom']:['dock','roof','bodega','cafe','shelter','dive'];
   const dt=1/60;
   let t=.4;
+  if(env.WARM_LIGHTS==='1'){
+    // Match the live title's first view and program/resource warmup.
+    p.setView(0)
+    if(!city.draw(p.eye,p.lens.yaw,p.lens.pitch,p.feet,t,dt,p.indoor,.41))throw Error('First draw')
+    await city.prepareInteractions()
+  }
   gl.finish();checkGL('setup');
   for(const digit of which){
     const i=+digit, name=names[i], samples=[];
@@ -306,6 +321,12 @@ async function walk(city,p,ren){
       const cpu0=process.cpuUsage(),start=performance.now();
       t+=dt;
       const wind=.51+.213*Math.sin(.43*t)+.14*Math.sin(.181*t)+.057*Math.sin(1.03*t);
+      if(settings.roundTrip){
+        // The rooftop obstacle limits the forward leg. Release W and
+        // retrace the route with normal deceleration and collisions.
+        p.keys.KeyS=j>=warm+n/2;
+        p.keys.KeyW=j>=warm-10&&!p.keys.KeyS;
+      }
       p.look((i===1?1:-1)*.22*dt,.08*Math.sin(t*2)*dt);
       p.update(t,dt);
       const controls=performance.now()-start;

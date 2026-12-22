@@ -215,10 +215,25 @@ export function createKit(scene,loader){
     fn();frame=old;angle=oa
   }
   function world(x,y,z){return new T.Vector3(x,y,z).applyMatrix4(frame)}
+  // Draw steady bulbs in one batch per section. Their different colour
+  // temperatures live in the existing 16-bit linear vertex attribute.
+  // Leave mains, animated cables and individually keyed flat fittings alone.
+  const steady=new T.MeshBasicMaterial({color:new T.Color(5,5,5)})
+  steady.userData.emitter=true
   function glow(color,intensity=1){
     let key=color+':'+intensity
-    if(!lit.has(key))lit.set(key,new T.MeshBasicMaterial({color:new T.Color(color).multiplyScalar(intensity)}))
+    if(!lit.has(key)){
+      const m=new T.MeshBasicMaterial({color:new T.Color(color).multiplyScalar(intensity)})
+      m.userData.emitter=true
+      m.userData.steady=intensity<=5
+      lit.set(key,m)
+    }
     return lit.get(key)
+  }
+  // Small fittings with no gameplay, audio or probe-bake dependency.
+  const accents=[]
+  function spill(x,y,z,color,intensity,distance,control){
+    accents.push({pos:world(x,y,z),color,intensity,distance,control})
   }
   function light(x,y,z,color,intensity,distance){lights.push({pos:world(x,y,z),color,intensity,distance})}
   function halo(x,y,z,radius=.35,strength=.34,sway=false){
@@ -247,7 +262,8 @@ export function createKit(scene,loader){
   const unitBox=new T.BoxGeometry(),unitPlane=new T.PlaneGeometry(),v=new T.Vector3(),n=new T.Matrix3(),mt=new T.Matrix4(),col=new T.Color(),q=new T.Quaternion(),e=new T.Euler(),s=new T.Vector3()
   const matFor=m=>typeof m==='string'?mats[m]||mats.plain:m?.isMaterial?m:mats.plain
   function add(g,x,y,z,w,h,d,color,mat,rx,ry,rz,mode){
-    const material=matFor(mat)
+    const paint=matFor(mat)
+    const material=paint.userData.steady&&!section?.flat?steady:paint
     material.vertexColors=true
     if(!batches.has(material))batches.set(material,{
       capacity:0,vertices:0,count:0,i:new Uint32Array(0),ends:[],radius:rounds.get(material),
@@ -260,6 +276,7 @@ export function createKit(scene,loader){
     else q.setFromEuler(e.set(rx||0,ry||0,rz||0))
     mt.compose(v.set(x,y,z),q,s.set(w,h,d)).premultiply(frame)
     n.getNormalMatrix(mt);col.set(color??white)
+    if(material===steady)col.multiply(paint.color).multiplyScalar(.2)
     const a=g.attributes
     if(!a.normal)g.computeVertexNormals()
     const base=b.vertices,N=a.position.count
@@ -529,5 +546,5 @@ export function createKit(scene,loader){
     }
     section=new T.Group();section.name=label;section.userData.range=distance;scene.add(section)
   }
-  return {scene,shelter,audioShelters,halos,halo,glazing:glazingBank(),rand,pick,at,world,yaw:()=>angle,box,plane,rod,beam,cyl,ball,mesh,shadow,glow,canvas,light,wall,floor,ladder,ramp,door,tick,doors,ladders,floors,walls,ramps,dynamic,batch,stage,sections,partitions,lights,mats}
+  return {scene,shelter,audioShelters,halos,halo,glazing:glazingBank(),rand,pick,at,world,yaw:()=>angle,box,plane,rod,beam,cyl,ball,mesh,shadow,glow,canvas,light,wall,floor,ladder,ramp,door,tick,doors,ladders,floors,walls,ramps,dynamic,batch,stage,sections,partitions,lights,accents,spill,mats}
 }

@@ -1252,7 +1252,7 @@ export function water(k,renderer,camera,sunDir) {
   const sizeLimit=[544,1056,1776],scale=[.46,.76,.96];
   const forward=new T.Vector3(),up=new T.Vector3(0,1,0),lookAt=new T.Vector3();
   const plane=new T.Plane(),clip=new T.Vector4(),corner=new T.Vector4();
-  let litMirror=false,rough=false;
+  let litMirror=false,rough=false,lastCircuit=-1;
   let level=1,prevTime=-100,aspect=0,mode=-1,prevFov=-1,hidden=true;
   const hideMirror=()=>{
     hidden=true;
@@ -1344,7 +1344,9 @@ export function water(k,renderer,camera,sunDir) {
     // so the cached skyline cannot leave a bolt hanging on the water.
     const flash=uniforms.ttFlash?.value||0;
     const struck=flash>(litMirror ? .079 : .20);
-    const invalid=hidden || resize || struck!==litMirror || t<prevTime || Math.abs(prevFov-camera.fov)>.5 ||
+    // Do not publish a half-old reflection across a breaker or fire change.
+    const circuit=(k.refuge?.lights?1:0)+(k.refuge?.fire?2:0)+(k.refuge?.cooker?4:0);
+    const invalid=hidden || resize || lastCircuit!==circuit || struck!==litMirror || t<prevTime || Math.abs(prevFov-camera.fov)>.5 ||
       travel>.19 || alignment<.9958;
     const horizonColor=uniforms.ttHorizon?.value;
     hidden=false;
@@ -1400,6 +1402,7 @@ export function water(k,renderer,camera,sunDir) {
     if(horizonColor)lastHorizon.copy(horizonColor).addScalar(.012);
     mirrorTint.setScalar(1);
     uniforms.mirrorFlash.value=flash;
+    lastCircuit=circuit;
     litMirror=struck;
     prevFov=camera.fov;
     lastForward.copy(forward);

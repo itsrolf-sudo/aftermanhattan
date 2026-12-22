@@ -237,9 +237,13 @@ The new cues use the positional mixer and the recordings credited in `dist/LITTE
 
 ### Light, shelter and materials
 
-The geometry contributes to a static three-dimensional light field with 2.16 million cells spaced 40 cm apart. Thirty-two directional sweeps estimate how much sky reaches each cell. A separate local diffusion calculation estimates enclosure and the spread of light from 76 fixtures, with additional contributions from small bulb strings. The three channels share a single WebP containing 60 horizontal slices. Two filtered samples interpolate the field at each shaded surface. A small offset along the face normal helps stop light passing through thin walls.
+At night, walk toward the bodega and look past the display case at the back counter. In Orchard House, face the upper rail from the common room and switch off the main circuit. The fire, lanterns and table candles have separate power. See the [lighting checks](tests/lighting.md) for test results, performance and limitations.
 
-The sun, moving cloud shadows, storm light, close point lights, exposure and material response remain dynamic. The sun-facing bank determines how much warm light returns from the brick across the street. The shader approximates the shape of shop windows for secondary light. The shadow camera handles direct light through the actual openings. A nine-sample filter softens shadow edges with distance. The existing atmospheric pass concentrates more of its samples near indoor windows and uses the cloud transmission map for distant sunbeams. The light field and reflection atlas do not include movable objects. Travelling shadows, fine details below the probe resolution, and multiple reflections are approximate.
+The main view, surveillance cameras and canal reflection all use the same district grid. Each two-metre cell lists every lamp whose range overlaps it. The shader uses each surface's position to find its lights, then evaluates distance falloff, surface orientation and occlusion. A separate list supplies reflected bulb highlights and backlit rain. The room furniture can stream out while the luminous meshes retain the window, floor and frustum tests. Static apartment surfaces use their existing high-resolution light sheet.
+
+The geometry contributes to a static three-dimensional light field with 2.16 million cells spaced 40 cm apart. Thirty-two directional sweeps estimate how much sky reaches each cell. A separate local diffusion calculation estimates enclosure and the spread of light from 145 fixtures, with additional contributions from small bulb strings. The three channels share a single WebP containing 60 horizontal slices. Two filtered samples interpolate the field at each shaded surface. A small offset along the face normal helps stop light passing through thin walls.
+
+The sun, moving cloud shadows, storm light, local fixtures, exposure and material response remain dynamic. The sun-facing bank determines how much warm light returns from the brick across the street. The shader approximates the shape of shop windows for secondary light. The shadow camera handles direct light through the actual openings. A nine-sample filter softens shadow edges with distance. The existing atmospheric pass concentrates more of its samples near indoor windows and uses the cloud transmission map for distant sunbeams. The light field and reflection atlas do not include movable objects. Travelling shadows, fine details below the probe resolution, and multiple reflections are approximate.
 
 The painted hardware and camp canvas use separate 512 × 512 sets of albedo, normal and packed cavity, roughness and metalness maps. Each uses a different area of its texture according to its placement. Cylinders use circumference, cap diameter and slant length for the finish. The commercial floors share a chipped ceramic surface with local grime, patches and threshold wear. Geometry is still batched by material and area. Long-lived detail ranges use a 27 cm margin to reduce flicker near a visibility threshold. The canal surface uses the view direction and visible range to reduce the grid submitted for shading.
 
@@ -356,7 +360,10 @@ Run `node tools/frontages.cjs` to regenerate the shopfront plates. After editing
 work=$(mktemp -d)
 g++ -O3 -std=c++17 -pthread tools/courtyard.cpp -o "$work/trace"
 node tools/bake-courtyard.mjs "$work"
+g++ -O3 -std=c++17 -pthread tools/lamp-depth.cpp -o "$work/lamps"
+node tools/bake-lamps.mjs "$work"
 node tools/bake-light.mjs
+node tests/fixtures.mjs
 node tests/courtyard.mjs
 ```
 
@@ -365,7 +372,7 @@ To recreate the new interior textures, run `node tools/bake-tile.cjs`, `node too
 For testing, `node tests/indoor-audio.mjs` checks the compressor and shelter ambience. `STABILITY=1 ROOMS=1 W=264 node tests/renderer.cjs` includes the 16 additional room cameras at each quality setting, with daylight, night storms and a foggy dawn on emergency power. `INTERIORS=1` in the paired timing test fixes both cameras to the same two clear walking routes and rejects blocked runs.
 
 1. Run `node tools/surfaces.cjs` to regenerate cotton duck and worn enamel.
-2. Run `node tools/bake-light.mjs` after changing the static scene or moving lamps. This rebuilds the sky visibility, local enclosure and practical lighting atlas. It uses the game geometry and a stubbed painting context.
+2. After changing solid geometry or changing the order, placement or reach of a lamp, rebuild both lamp depth and indirect light with the commands above. The indirect bake records sky visibility, local enclosure and light from fixtures. It uses the game geometry and a stubbed painting context.
 3. Run `node tests/district.mjs` to check the atlas, material channels and layout. Set `PAIR_DIST=/path/to/version14/dist` for exact comparisons of walls, floors, ramps, ladders, doors, pilings, lights, shelters and the placement seed.
 4. After changing the street layout, run `REFLECTION_ATLAS=dist/assets/canyon.webp Q=2 node tests/renderer.cjs` from the project root to rebuild the two rows of window reflections. This command uses the same optional test dependencies and captures eight tiles from the world with glass reflections disabled.
 
@@ -631,7 +638,7 @@ For the strongest shafts of sunlight choose Day and Clear or Scattered. At night
 
 ## Orchard House engineering notes
 
-The house faces the canal at world Z 19. Local +Z points toward the entrance. Decks sit at 1.65, 5.60, 9.55, 13.50 and 17.45 metres. A shared opening connects every return stair to the headhouse. Each stair uses two sloped walking surfaces and an intermediate metal landing. The hall has a cutaway mezzanine over the kitchen and bunks. Every window looks into the same world as the street. The four shared point lights follow the closest powered fixtures. Roof cover, the shadow camera and the diffuse field extend to the far wall.
+The house faces the canal at world Z 19. Local +Z points toward the entrance. Decks sit at 1.65, 5.60, 9.55, 13.50 and 17.45 metres. A shared opening connects every return stair to the headhouse. Each stair uses two sloped walking surfaces and an intermediate metal landing. The hall has a cutaway mezzanine over the kitchen and bunks. Every window looks into the same world as the street. The same ceiling lamps illuminate each landing from the doorway, the loft and the street. Roof cover, the shadow camera and the diffuse field extend to the far wall.
 
 The desk uses a hand-drawn district chart and the game’s live system values. The two video views share a single 352 × 152 texture. The active feed refreshes at roughly 1.7 to 3.8 Hz depending on quality, only when the screen is near and in view. The camera pass omits water, shadow updates and postprocessing. Glazing uses reflection probes, analytic highlights and a short-range screen copy on High. These are approximations. Sun shafts and contact shadows use the district’s existing passes.
 

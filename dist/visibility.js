@@ -2,7 +2,9 @@ import * as T from 'three'
 
 // Keep the culling frustum in step with the planar capture at every tier.
 export const mirrorInset=[.79,.835,.866]
-const travel=.33,turnCos=.999945,turnSin=Math.sin(2*Math.acos(turnCos)),zoom=.46
+// Update after 16 cm of translation. Every test below expands the eye by
+// this same amount, with extra clearance for small animated displacements.
+const travel=.16,turnCos=.999945,turnSin=Math.sin(2*Math.acos(turnCos)),zoom=.46
 
 // Static, already transformed world triangles. Within a spatial group keep
 // six axial orientations and eight horizontal wedges in contiguous runs.
@@ -32,8 +34,8 @@ function refine(c,points,table){
   const runs=c.runs
   for(let j=0;j<runs.length;j+=2){
     const indices=runs[j+1]
-    for(let first=0;first<indices.length;first+=96){
-      const end=Math.min(first+96,indices.length)
+    for(let first=0;first<indices.length;first+=48){
+      const end=Math.min(first+48,indices.length)
       let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity
       for(let t=first;t<end;t++){
         const a=indices[t]*3,x=points[a],y=points[a+1],z=points[a+2]
@@ -77,6 +79,9 @@ export function partition(mesh,b){
       const narrow=Math.min(u,v,w)
       if(narrow<.012&&Math.max(u,v,w)<.52)limitDistance=Math.min(limitDistance,13)
     }
+    // A bright filament still contributes when a bolt of the same
+    // diameter is sub-pixel. Keep the normal portal and face tests.
+    if(mesh.material.userData.emitter)limitDistance=1000
     // Smaller bins keep a far shelf from submitting its whole wall of
     // stock when only the nearest few jars or handles can be resolved.
     const simple=b.simple?.get(j)
@@ -356,8 +361,8 @@ export function outsideSashes(c,e,open){
   return true
 }
 function faces(c,e,y){
-  const xp=e.x-c.x0+.48,xn=c.x1-e.x+.48,zp=e.z-c.z0+.48,zn=c.z1-e.z+.48
-  const yp=y-c.y0+.5,yn=c.y1-y+.5
+  const xp=e.x-c.x0+.31,xn=c.x1-e.x+.31,zp=e.z-c.z0+.31,zn=c.z1-e.z+.31
+  const yp=y-c.y0+.33,yn=c.y1-y+.33
   const mask=1|(xp>0?2:0)|(xn>0?4:0)|(yp>0?8:0)|(yn>0?16:0)|(zp>0?32:0)|(zn>0?64:0)
   if(c.mask<128)return mask&c.mask
   // Each wedge has one dominant axis. The other coefficient can be
@@ -489,10 +494,33 @@ export function visibility(k,camera){
       else g.setDrawRange(batch.first,batch.mirror)
     }
   }
+  // Keep the actual emitting surfaces with their apertures, independent
+  // of the furnishings' streaming radius. Transfer only after building
+  // the portal and deck masks against their original section. World-space
+  // transforms, draw order and the single shared lamp batch stay intact.
+  for(const section of k.sections||[]){
+    if(!Number.isFinite(section.userData.range)||section.userData.submerged)continue
+    let bank
+    for(let i=section.children.length-1;i>=0;i--){
+      const m=section.children[i]
+      if(!m.material?.userData.emitter||m.matrixAutoUpdate)continue
+      if(!bank){
+        bank=section.lamps=new T.Group()
+        bank.name=section.name+' lamps'
+        bank.matrixAutoUpdate=false
+        bank.flat=!!section.flat
+        k.scene.add(bank)
+      }
+      bank.add(m)
+    }
+  }
   let hadShadows=false,aspect=0,angle=0,detail=-1,height=0
   const buckets=[[],[],[],[]]
   const clip={x0:0,y0:0,z0:0,x1:0,y1:0,z1:0,mask:0}
-  function refineView(c,state,batch,eye){
+  // A lamp can reach an open window while almost all the lit stock in
+  // the same cell is behind a pier. Repeat the solid occlusion tests on
+  // 16-triangle runs in portrait. Preserve the full caster interval.
+  function refineView(c,state,batch,eye,room,s,z){
     const {table,passes}=batch
     let changed=false
     for(let i=c.offset;i<c.end;i+=stride){
@@ -503,8 +531,12 @@ export function visibility(k,camera){
         clip.mask=flag
         clip.x0=table[i];clip.y0=table[i+1];clip.z0=table[i+2]
         clip.x1=table[i+3];clip.y1=table[i+4];clip.z1=table[i+5]
-        if(a&&inView(frustum,clip,false)&&faces(clip,eye,eye.y))bits=1
-        if(b&&inView(mirror,clip,true)&&faces(clip,eye,-eye.y))bits|=2
+        if(a&&inView(frustum,clip,false)&&faces(clip,eye,eye.y)&&
+           !(room&&outsideOpening(clip,eye,s,z,false))&&!covered(clip,eye,blocks,eye.y)&&
+           !(batch.house&&behindDeck(clip,eye,eye.y,decks)))bits=1
+        if(b&&inView(mirror,clip,true)&&faces(clip,eye,-eye.y)&&
+           !(room&&outsideOpening(clip,eye,s,z,true))&&!covered(clip,eye,blocks,-eye.y)&&
+           !(batch.house&&behindDeck(clip,eye,-eye.y,decks)))bits|=2
       }
       const slot=i/stride
       if(passes[slot]!==bits){passes[slot]=bits;changed=true}
@@ -621,7 +653,7 @@ export function visibility(k,camera){
           const coarse=d>lod*lod
           if(c.coarse!==coarse){c.coarse=coarse;changed=true}
         }
-        if(narrow&&c.end&&state&&refineView(c,state,batch,eye))changed=true
+        if(narrow&&c.end&&state&&refineView(c,state,batch,eye,room,s,z))changed=true
         // The last, shadow-only interval is never part of a colour draw.
         // Keep it resident after the shadow pass until the visible ranges
         // actually change. Avoid a second full index upload on the next frame.

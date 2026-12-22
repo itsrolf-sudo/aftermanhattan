@@ -83,7 +83,7 @@ export function staticMaps(k,shared){
     record(m.uniforms?.fronts?.value)
     record(m.uniforms?.relief?.value)
   })
-  for(const key of ['ttProbes','ttRooms','ttGround','contactAtlas'])record(shared[key]?.value)
+  for(const key of ['ttProbes','ttRooms','ttGround','ttLampDepth','contactAtlas'])record(shared[key]?.value)
   for(const t of unique)if(!aliased.has(t.source))t.onUpdate=releasePixels
 
   // Only fixed, permanently resident batches. Visibility, parcel tests

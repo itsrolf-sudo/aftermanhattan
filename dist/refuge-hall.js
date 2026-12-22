@@ -130,7 +130,7 @@ function combustion(k,light,lit){
   flame.name='Orchard House flame bed'
   k.scene.add(flame)
   k.tick((t,dt,wind,feet)=>{
-    flame.visible=lit()&&flame.position.distanceToSquared(feet)<26*26
+    flame.visible=lit()
     time.value=t
     light.intensity=8.7+.83*sin(14.15*t)+.51*cos(19.34*t)+.41*sin(7.4*t)
   })
@@ -237,6 +237,7 @@ export function refugeHall(k,r){
     cyl(x,y+h+.027,z,.003,.021,cast,'plain',5)
     ball(x,y+h+.053,z,.009,.026,.009,white,wick,7)
     k.halo(x,y+h+.05,z,.17,.26)
+    k.spill(x,y+h+.062,z,0xffa342,.217,1.52)
     shadow(x,y,z,.2,.21,.63)
   }
   function sofa(x,z,yaw,pieces){
@@ -359,7 +360,7 @@ export function refugeHall(k,r){
       cyl(-.414,.816,-.1,.038,.019,cast,'metal',10)
       mesh(new T.TorusGeometry(.085,.004,4,14,PI),-.414,.755,-.1,brass,'metal',-.54)
       mesh(new T.TorusGeometry(.043,.0015,3,14),-.247,.491,-.134,0x563523,'wood',-H)
-      k.light(-.414,.787,-.1,0xff9839,1.17,2.87);lamp=k.lights.at(-1)
+      k.light(-.414,.787,-.1,0xff9839,1.17,2.87);lamp=k.hearthLamp=k.lights.at(-1)
     })
   }
   function stove(){
@@ -598,9 +599,8 @@ export function refugeHall(k,r){
       }
       rod([.071,.353,-.03],[.17,.601,.001],.011,oak,'wood')
       steam(0,.373,0,.358,.51,true)
-      k.tick((t,dt,wind,feet)=>{
-        const near=face.position.distanceToSquared(feet)<24**2
-        face.visible=near
+      k.spill(0,.109,.341,0xff5624,.073,.58,'cooker')
+      k.tick(()=>{
         if(r.cooker)indicator.color.setRGB(4.1,.623,.081)
         else indicator.color.setRGB(.13,.21,.174)
       })
@@ -835,7 +835,7 @@ export function refugeHall(k,r){
       candle(.105,.794,-.037,.159)
       canteen(k,1.24,.792,.06)
       candle(.249,.794,.097,.09)
-      k.light(.105,1.096,-.037,0xffa247,1.58,3.2);table=k.lights.at(-1)
+      k.light(.105,1.096,-.037,0xffa247,1.58,3.2);table=k.tableLamp=k.lights.at(-1)
       cyl(-.258,.905,.083,.061,.221,0x737e62,'metal',10,0,0,0,.046)
       cyl(-.258,1.042,.083,.027,.06,0x67847a,'metal',10)
       for(let j=0;j<12;j++){

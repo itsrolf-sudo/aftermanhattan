@@ -61,35 +61,35 @@ export const roomMask=`
 export const interiorFinish=`
   #if defined(TT_POOL) || defined(TT_TILE) || defined(TT_HIDE)
     float polished=0.;
-    if((inHouse||inMarket)&&vViewPosition.z<17.){
+    if(inHouse||inMarket){
       float facing=step(.71,nWorld.y);
-      float falloff=1.-smoothstep(10.,17.,vViewPosition.z);
+      float falloff=1.-smoothstep(10.,17.,ttRange);
       #ifdef TT_TILE
         // Damp sand collects behind the threshold. Dry grout interrupts
         // the wet film and the beaten path has a smoother glaze.
         float path=1.-smoothstep(.18,1.96,abs(worldPt.z+4.4+.32*sin(worldPt.x)));
-        float damper=billow(worldPt*vec3(1.04,.1,1.47))+.23*stain+.08*grainNoise;
+        float damper=ttRange<17.?billow(worldPt*vec3(1.04,.1,1.47))+.23*stain+.08*grainNoise:0.;
         float wet=smoothstep(.63,.81,damper+.084*path+.122*smoothstep(-15.,-10.,worldPt.x));
         wet*=1.-smoothstep(.67,.98,roughnessFactor);
         polished=falloff*(.39+.81*wet+.1*path);
-        diffuseColor.rgb*=.68-.26*wet;
-        roughnessFactor=mix(roughnessFactor,.145,.83*wet);
+        diffuseColor.rgb*=.68-.26*wet*falloff;
+        roughnessFactor=mix(roughnessFactor,.145,.83*wet*falloff);
       #endif
       #ifdef TT_POOL
         float level=mod(worldPt.y-1.65+.04,3.95)-.04;
         if(inHouse&&abs(level)<.012&&facing>.5){
           bool ground=worldPt.y<2.;
-          float wear=billow(worldPt*.89)+.25*grainNoise+.23*stain;
+          float wear=ttRange<17.?billow(worldPt*.89)+.25*grainNoise+.23*stain:0.;
           float patchWet=smoothstep(.61,.92,wear);
           float ridges=1.;
-          if(ground){
+          if(ground&&ttRange<17.){
             vec2 cuts=abs(fract((worldPt.xz+vec2(.53,1.2))/vec2(2.76,3.11)+.5)-.5);
             ridges=smoothstep(.0006,.0024,min(cuts.x,cuts.y)+(grainNoise-.46)*.002);
             ridges=mix(1.,ridges,falloff);
           }
-          diffuseColor.rgb*=mix(.32,1.,ridges)*(ground?.49:.82)*(1.-.21*patchWet);
+          diffuseColor.rgb*=mix(.32,1.,ridges)*(ground?.49:.82)*(1.-.21*patchWet*falloff);
           polished=falloff*(ground?.93:.71)*(.48+.84*patchWet)*ridges;
-          roughnessFactor=mix(roughnessFactor,ground?.16:.28,(.58+.4*patchWet)*ridges);
+          roughnessFactor=mix(roughnessFactor,ground?.16:.28,(.58+.4*patchWet)*ridges*falloff);
         }
       #endif
     }
@@ -143,14 +143,14 @@ export const interiorSheen=`
     }
   #endif
   #if defined(TT_POOL) || defined(TT_TILE) || defined(TT_HIDE)
-    if((inMarket||inHouse)&&vViewPosition.z<17.){
+    if((inMarket||inHouse)&&ttRange<17.){
       float response=polished*(.285+1.21*edge)+metalnessFactor*(.29+.54*edge);
       #ifdef TT_HIDE
         response+=.073+.59*edge;
       #endif
       if(response>.016){
         vec3 returned=roomReturn(worldPt,reflectedDir,roughnessFactor,housePower.x);
-        sheen+=returned*spec*spec*response*(1.-smoothstep(11.,17.,vViewPosition.z))*cavities;
+        sheen+=returned*spec*spec*response*(1.-smoothstep(11.,17.,ttRange))*cavities;
       }
     }
   #endif

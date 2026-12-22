@@ -1244,6 +1244,7 @@ export function docks(k) {
   }
   const wire=flex(new T.MeshStandardMaterial({roughness:.6,metalness:.25}))
   const filament=flex(new T.MeshBasicMaterial({color:new T.Color(7.5,3.47,1.03)}))
+  filament.userData.emitter=true
   const shell=flex(new T.MeshBasicMaterial({color:new T.Color(3.8,1.71,.68),transparent:true,depthWrite:false,opacity:.38}))
   k.tick((t,d,w)=>{time.value=t;wind.value=w})
   const wires=k.pigeonWires=pigeonWires(k,wire,filament,shell)

@@ -1,5 +1,3 @@
-import {Vector4} from 'three'
-
 // Only surfaces that can retain standing water compile the reflection path.
 // Reuse the sky's radiance cache and the glass facade probe.
 export function wetSetup(k,uniform){
@@ -13,38 +11,7 @@ export function wetSetup(k,uniform){
     m.defines={...m.defines,TT_MASONRY:1}
   }
   uniform.ttBanks={value:k.glazing('sash').blockFaces}
-  // Four nearby filament glints give puddles a local source of warm light.
-  // Select from the actual fixtures, including unlit gaps in the strings.
-  const bulbs=uniform.ttLamps={value:Array.from({length:4},()=>new Vector4(0,0,0,0))}
-  const indices=new Int32Array(4),distances=new Float32Array(4)
-  const source=k.halos
-  let next=0
-  k.tick((t,dt,wind,feet)=>{
-    if(k.weather.wet<.001||!feet)return
-    if(t>=next){
-      next=t+.12
-      indices.fill(-1);distances.fill(170)
-      for(let i=0;i<source.length;i+=6){
-        const y=source[i+1]-feet.y
-        if(y<.3||y>7)continue
-        const d=(source[i]-feet.x)**2+(source[i+2]-feet.z)**2+.48*y*y
-        if(d>=distances[3])continue
-        let j=3
-        while(j>0&&d<distances[j-1]){
-          distances[j]=distances[j-1];indices[j]=indices[j-1];j--
-        }
-        distances[j]=d;indices[j]=i
-      }
-    }
-    for(let j=0;j<4;j++){
-      const i=indices[j],pos=bulbs.value[j]
-      if(i<0){pos.w=0;continue}
-      const x=source[i],y=source[i+1],z=source[i+2]
-      const swing=source[i+5]*(1-Math.min(1,x*x/97.02))
-      pos.set(x,y+swing*.012*Math.cos(t*1.19+z*.27),
-        z+swing*(.025+wind*.08)*Math.sin(t*1.26+z*.54+x*.137),source[i+4])
-    }
-  })
+
 }
 
 // Windows and puddles see the same street. The old elevation scan includes
@@ -85,7 +52,7 @@ vec3 ttStreetProbe(sampler2D atlas,vec3 ray,float bank,vec2 hit,float travel,
 export const wetHelpers=`
 #if defined(TT_POOL) || defined(TT_CARTING) || defined(TT_POLY)
 uniform sampler2D ttBanks;
-uniform vec4 ttLamps[4];
+uniform float gust;
 ${streetProbe}
 
 // Compact, damped travelling wave train. Its support stays inside its cell.
@@ -114,12 +81,17 @@ vec3 ttReflection(vec3 p,vec3 ray,float basin){
   vec3 result=ttStreetProbe(ttBanks,ray,side,hit,run,lod,skyWeight);
   if(quality>0){
     float lamps=0.;
-    for(int i=0;i<4;i++){
-      vec3 to=ttLamps[i].xyz-p;
+    // Reflect the actual filaments above this surface. Their influence
+    // rolls off fully inside the support used to build the world grid.
+    ivec2 ids=glintRun(p);
+    for(int i=0;i<ids.y;i++){
+      vec4 bulb=filament(ids.x+2*i,clockTime,gust,housePower.x);
+      vec3 to=bulb.xyz-p;
       float d=dot(to,to);
+      if(to.y<.02||d>=27.04)continue;
       float off=max(0.,1.-dot(ray,to)*inversesqrt(max(d,.01)));
       float lobe=1./(1.+off*(630.+2500.*basin));
-      lamps+=ttLamps[i].w*lobe*lobe/(.52+.044*d);
+      lamps+=bulb.w*lobe*lobe*(1.-smoothstep(10.,27.04,d))/(.52+.044*d);
     }
     result+=vec3(11.,4.75,1.12)*lamps;
   }
@@ -139,12 +111,12 @@ export const wetMaterial=`
     float runoff=(.29+.44*stain+.19*grainNoise)*smoothstep(-.63,.06,face.y);
     #ifdef TT_MASONRY
       // Slender runoff paths follow the masonry, slowing in the joints.
-      if(exposed>.01&&quality>0&&vViewPosition.z<14.&&abs(face.y)<.52){
+      if(exposed>.01&&quality>0&&ttRange<14.&&abs(face.y)<.52){
         vec3 path=worldPt*vec3(17.4,.69,17.4);
         path.xz+=.17*stain;
         float rivulet=smoothstep(.61,.92,billow(path));
         float bead=billow(worldPt*5.2+vec3(0.,clockTime*3.8,0.));
-        runoff=mix(runoff,.83+.16*bead,rivulet*ttRain*(1.-smoothstep(7.,14.,vViewPosition.z)));
+        runoff=mix(runoff,.83+.16*bead,rivulet*ttRain*(1.-smoothstep(7.,14.,ttRange)));
       }
     #endif
     float water=ttWet*exposed;
@@ -162,7 +134,7 @@ export const wetMaterial=`
     roughnessFactor=mix(roughnessFactor,min(roughnessFactor,polish),ttFilm);
     #ifdef TT_POOL
       float level=smoothstep(.971,.999,slope);
-      if(level>.001&&water>.018&&ttPuddles>.005&&vViewPosition.z<25.){
+      if(level>.001&&water>.018&&ttPuddles>.005&&ttRange<25.){
         // Stable local drainage. Height differences between adjacent boards
         // bias each one separately and the scan's cavities hold the last drops.
         vec3 loc=worldPt*vec3(.88,.31,.88);
@@ -172,14 +144,14 @@ export const wetMaterial=`
           hollow+=.087*(.61-texelRoughness.g);
         #endif
         float fill=hollow+.305*ttPuddles+.142*(1.-cavities);
-        float nearPool=1.-smoothstep(13.,25.,vViewPosition.z);
+        float nearPool=1.-smoothstep(13.,25.,ttRange);
         ttBasin=level*nearPool*exposed*smoothstep(.005,.135,ttPuddles)*smoothstep(.725,.802,fill);
         if(ttBasin>.001){
           vec2 tilt=vec2(stain-.5,grainNoise-.5)*.009;
-          if(ttRain>.015&&vViewPosition.z<9.){
+          if(ttRain>.015&&ttRange<9.){
             vec2 ripple=ttRing(worldPt.xz*2.5);
             if(quality>1)ripple+=.68*ttRing(mat2(2.1,-2.68,2.68,2.1)*worldPt.xz+.173);
-            tilt+=ripple*.097*ttRain*(1.-smoothstep(3.,9.,vViewPosition.z));
+            tilt+=ripple*.097*ttRain*(1.-smoothstep(3.,9.,ttRange));
           }
           // Water levels out the scanned normal in the deep parts but some
           // microstructure still breaks through at the thin meniscus.
@@ -197,8 +169,8 @@ export const wetReflection=`
   #if defined(TT_CARTING) || defined(TT_POLY)
     // Use the window and water probe in daylight too. Faces pointed back
     // into the well have baked low vertex exposure, including grazing angles.
-    if(vViewPosition.z<8.&&worldPt.y>.02&&roughnessFactor<.69&&quality>0){
-      float f=(1.-smoothstep(3.,8.,vViewPosition.z))*spec*spec*cavities;
+    if(ttRange<8.&&worldPt.y>.02&&roughnessFactor<.69&&quality>0){
+      float f=(1.-smoothstep(3.,8.,ttRange))*spec*spec*cavities;
       vec3 image=ttReflection(worldPt,reflectedDir,0.);
       #ifdef TT_POLY
         sheen+=image*(.064+.39*edge)*f;
@@ -208,8 +180,8 @@ export const wetReflection=`
     }
   #endif
   #ifdef TT_POOL
-    if(ttFilm>.008&&facingUp>.65&&vViewPosition.z<25.&&reflectedDir.y>.01&&(quality>0||ttBasin>.01)){
-      float film=ttFilm*smoothstep(.65,.97,facingUp)*(1.-smoothstep(13.,25.,vViewPosition.z));
+    if(ttFilm>.008&&facingUp>.65&&ttRange<25.&&reflectedDir.y>.01&&(quality>0||ttBasin>.01)){
+      float film=ttFilm*smoothstep(.65,.97,facingUp)*(1.-smoothstep(13.,25.,ttRange));
       float blend=max(ttBasin,.29*film);
       float fresnel=.027+.93*edge;
       vec3 reflected=ttReflection(worldPt,reflectedDir,ttBasin);

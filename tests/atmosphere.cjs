@@ -119,6 +119,11 @@ function adapt(scene){
     if(!t.image?.getContext&&!t.image?.data)return;
     seen.add(t);
     if(t.image.getContext)t.image=raw(t.image);
+    if(t.format===T.RedFormat){
+      const {data,width,height}=t.image,r=new Uint8Array(width*height)
+      for(let i=0;i<r.length;i++)r[i]=data[i*4]
+      t.image={data:r,width,height}
+    }
     if(t.format===T.RGFormat){
       const {data,width,height}=t.image,rg=new Uint8Array(width*height*2);
       for(let i=0;i<rg.length;i+=2){rg[i]=data[i*2];rg[i+1]=data[i*2+1]}

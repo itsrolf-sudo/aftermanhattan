@@ -24,6 +24,7 @@ export function refuge(k){
         label:bed?'Sleep until dawn':'Sit down',kind:bed?'sleep':'sit',reach:1.58})
     }
   }
+  r.bulb.userData.emitter=true
   let seed=18079
   const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
   k.at(0,0,19,pi,()=>{
@@ -187,6 +188,7 @@ function access(k){
   box(-6.585,20.243,-9.65,4.12,.15,6.67,0xd8d3bc,'roof')
   k.shelter(-6.585,20.31,-9.65,4.12,6.67)
   for(const x of [-6.61,-4.87])box(x,18.62,-6.565,.09,2.34,.22,beam,'metal')
+  k.spill(-5.74,19.844,-6.455,0xffdba0,1.54,3.1)
   box(-5.74,19.96,-6.455,.94,.061,.06,0xffffff,k.glow(0xffdba0,2))
 }
 
@@ -374,6 +376,7 @@ function fittings(k,r,rand){
     box(0,0,0,.243,.34,.154,iron,'iron')
     box(0,0,.081,.205,.269,.018,0x827563,'metal')
     box(0,0,.103,.092,.116,.049,0xf4e0bb,'plain',-.21)
+    k.spill(0,.101,.16,0x62f9ef,.056,.66)
     box(0,.101,.1,.106,.014,.015,0xffffff,k.glow(0x62f9ef,2.1))
     rod([0,.17,0],[0,2.4,0],.019,trim,'metal')
     r.use(0,0,.15,()=>r.lights?'Switch lights off':'Switch lights on',()=>{

@@ -39,7 +39,7 @@ export const softShadow=`
   vec2 grid=shadowCoord.xy*shadowMapSize;
   vec2 f=fract(grid)-.5;
   vec2 uv=(floor(grid)+.5)*texel;
-  float broad=.51*smoothstep(3.,31.,vViewPosition.z);
+  float broad=.51*smoothstep(3.,31.,length(vViewPosition));
   vec2 lo=mix(.5*(.5-f)*(.5-f),.289-.31*f,broad);
   vec2 hi=mix(.5*(.5+f)*(.5+f),.289+.31*f,broad);
   vec2 mid=1.-lo-hi;
@@ -79,10 +79,10 @@ export const bounceGLSL=`
   float outdoors=(1.-wall)*(1.-mill);
   float canyon=1.-smoothstep(1.,20.,worldPt.y);
   float mottled=.835+.242*stain+.097*grainNoise;
-  vec3 viewDirWorld=normalize(cameraPosition-worldPt);
+  vec3 viewDirWorld=localView;
   float flood=smoothstep(.18,.86,worldPt.y+.21*stain);
   float facingUp=max(0.,nWorld.y);
-  float contact=contactAt(worldPt,facingUp,vViewPosition.z);
+  float contact=contactAt(worldPt,facingUp,ttRange);
   float occluded=1.-local;
   mottled*=mix(.57,1.,flood)*(1.-(.234+.11*stain)*contact);
   cavities*=(1.-.42*contact)*(1.-.34*occluded);
@@ -169,19 +169,18 @@ export const bounceGLSL=`
 `
 export const practicalGLSL=`
   // Warm diffuse return from powered fixtures survives nightfall and
-  // overcast skies. Native point lights retain the direct specular lobe.
+  // overcast skies. The fixture grid supplies the direct specular lobe.
   float indirectPower=cell.b*(.45+.55*cell.b);
-  indirectPower*=1.-housePower.z*step(19.14,worldPt.z);
+  indirectPower*=1.-housePower.z*smoothstep(18.6,19.53,worldPt.z);
   vec3 warm=vec3(1.,.545,.245)*indirectPower*(1.52+1.34*wall);
   if(mill>.001){
-    warm*=1.89;
+    warm*=1.+.89*mill;
     if(worldPt.y<5.43){
-      // Warm reflected fill is confined to the commons even when the
-      // nearest four direct light slots have moved on to another room.
+      // Keep the long warm return inside the commons, below the gallery.
       vec3 stove=vec3(-7.67,2.41,23.51)-worldPt;
       vec3 galley=vec3(7.76,3.27,22.66)-worldPt;
       float fire=housePower.y*(1.+.044*sin(clockTime*8.47))/(1.+.84*dot(stove,stove));
-      warm+=mill*(vec3(2.17,.63,.122)*fire+housePower.x*vec3(1.3,.685,.29)/(1.+.54*dot(galley,galley)));
+      warm+=mill*(1.-smoothstep(4.74,5.43,worldPt.y))*(vec3(2.17,.63,.122)*fire+housePower.x*vec3(1.3,.685,.29)/(1.+.54*dot(galley,galley)));
     }
   }
   #ifdef TT_GROUND

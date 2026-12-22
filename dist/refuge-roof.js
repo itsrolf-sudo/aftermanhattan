@@ -147,6 +147,7 @@ export function refugeRoof(k,r){
       cyl(a,y+1.45,4.95,.08,.174,0xffffff,amber)
       cyl(a,y+1.55,4.95,.102,.035,lead,'iron')
       k.halo(a,y+1.45,4.95,.7,.55)
+      k.spill(a,y+1.45,4.95,0xffae55,.91,2.64)
     }
     detail()
     for(let j=0;j<7;j++)box(x+s*j*(w-1.58)/6,y-.169,4.95,.118,.147,1.55,zinc,'iron')

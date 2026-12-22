@@ -874,6 +874,7 @@ function awning(k,b,id){
     box(lx,ly+.07,lz,1.35,.071,.191,0xbdac8f,'metal');
     box(lx,ly,lz,1.209,.04,.064,id%2?0xc4f5ed:0xffdfa6,k.glow(W,1.6));
     if(!b.inside&&id%2)k.light(lx,ly-.07,lz+.076,0xd3fbef,1.95,3.45);
+    else k.spill(lx,ly-.07,lz+.076,id%2?0xd3fbef:0xffe0af,1.81,3.15);
     for(let i of [-1,1]){
       box(lx+i*.451,ly+.08,lz/2,.046,.06,lz,0x897558,'iron');
       box(lx+i*.615,ly,lz,.051,.082,.088,0x7d6c5b,'metal');
@@ -1966,6 +1967,7 @@ function arcade(k,id,x,width,base){
     cyl(u,2.964,-.733,.195,.126,id===9?0xa65525:0x526359,'metal',14,0,0,0,.051);
     cyl(u,2.901,-.733,.203,.016,0xcbb180,'iron',14);
     const powered=id===3||id===0||id===11;
+    if(powered)k.spill(u,2.769,-.733,0xffcc84,2.02,3.35);
     cyl(u,2.886,-.733,.184,.014,0xe4c08d,powered?k.glow(W,1.6):'metal',14);
     k.ball(u,2.869,-.733,.057,.059,.057,0xffce92,powered?k.glow(W,1.6):'metal',8);
   }else if(id===4||id===7||id===13){

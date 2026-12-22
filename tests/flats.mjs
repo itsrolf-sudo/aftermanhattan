@@ -70,6 +70,8 @@ for(const group of k.sections)if(group!==flat)
 
 // Confirm rejection is valid for every eye corner over a cached frame,
 // including grazing rays that can pass through the bedroom entrance.
+// Pin the cache distance to the real selection behaviour checked below.
+const travel=.16
 let seed=747,hidden=0
 function unit(){return (seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296}
 for(let i=0;i<14000;i++){
@@ -80,7 +82,7 @@ for(let i=0;i<14000;i++){
     if(!behindPartition(c,e,[slab]))continue
     hidden++
     const cross=slab.dx<slab.dz,axis=cross?'x':'z',along=cross?'z':'x'
-    for(const s of [-.33,.33])for(const r of [-.33,.33])
+    for(const s of [-travel,travel])for(const r of [-travel,travel])
       for(const a of [0,1])for(const b of [0,1]){
         const t=(slab[axis]-e[axis]-s)/(c[axis+a]-e[axis]-s)
         assert(t>0&&t<1)
@@ -95,7 +97,7 @@ assert(hidden>750)
 const sash={y0:2,y1:3.865,z0:-22.908,z1:-21.404}
 for(let i=0;i<12000;i++){
   const e={x:-20.5+9.95*unit(),y:1.4+3*unit(),z:-23.6+11*unit()}
-  const fromX=e.x+.66*(unit()-.5),fromZ=e.z+.66*(unit()-.5),fromY=e.y+.66*(unit()-.5)
+  const fromX=e.x+travel*(2*unit()-1),fromZ=e.z+travel*(2*unit()-1),fromY=e.y+travel*(2*unit()-1)
   const x=-9.7+unit()*70,t=(x-fromX)/(-10.11-fromX)
   const z=fromZ+t*(sash.z0+1.504*unit()-fromZ)
   const y=fromY+t*(sash.y0+1.865*unit()-fromY)
@@ -113,11 +115,21 @@ function testView(x,z,yaw,blocked){
   assert.equal(k.flatSealed,blocked)
 }
 testView(-12.33,-19.2,Math.PI/2,true)
+// A ray that skims a jamb over the old 33 cm interval must now be
+// rechecked after 16 cm. Verify both reuse and invalidation in the selector.
+const origin=camera.position.z
+for(const [delta,reused] of [[travel-.0001,true],[travel+.0001,false],[.33,false]]){
+  camera.position.z=origin+delta
+  camera.updateMatrixWorld()
+  k.flatSealed=undefined
+  select(false,1)
+  assert.equal(k.flatSealed===undefined,reused,'Unexpected visibility cache interval')
+}
 function furnished(){
   const batches=k.partitions.filter(b=>b.mesh.parent===flat)
   const seats=batches.find(b=>b.mesh.material.defines?.TT_FABRIC)
   assert(seats.direct>12000,'Lounge upholstery disappeared with the water reflection')
-  const lamp=batches.find(b=>b.mesh.material.isMeshBasicMaterial&&b.mesh.geometry.index.count===3072)
+  const lamp=k.partitions.find(b=>b.mesh.parent===flat.lamps&&b.mesh.material.userData.emitter&&b.mesh.geometry.index.count===3072)
   assert(lamp.direct>0,'The lamp is in direct view')
   assert.equal(lamp.mirror,0)
 }
@@ -139,6 +151,7 @@ testView(-7.6,-16,Math.PI/2,false)
 for(const z of [-18,-100,-18]){
   selectRooms(k.sections,new T.Vector3(-12,1,z),0)
   assert.equal(flat.visible,z===-18)
+  assert(flat.lamps.visible&&flat.lamps.parent===k.scene)
   assert.notEqual(flat.visible,flat.silhouette.visible)
 }
 console.log('Partition, window and streaming checks passed',hidden)

@@ -1,15 +1,16 @@
+import {glintLookup} from './fixtures.js'
 import * as T from 'three'
 import {canalDrop,waveFunction} from './water.js'
 
 // A moving shutter projects each terminal velocity through the camera. The
 // three nested volumes wrap in world space, never on screen. The first 36²
 // paths instead terminate on the exact animated cells in the canal shader.
-const vertex=waveFunction+canalDrop+`
+const vertex=waveFunction+canalDrop+glintLookup+`
 uniform sampler2D skyline;
 uniform float strength,shutterPixel,density,flash,overcast;
 uniform vec2 drift,breeze;
 uniform vec3 viewerSpeed,incidentRay,beamColour,skyFill;
-uniform vec3 lamps[4];
+uniform float circuit;
 attribute vec4 rainSeed,variation;
 varying vec4 colour;
 varying vec2 coord;
@@ -81,9 +82,11 @@ void main(){
   float sheet=.84+.16*sin(.499*p.x+.313*p.z+sec*.96+.26*sin(p.z));
   // A little of the warm, local filament light enters backlit spray.
   float tungsten=0.;
-  for(int j=0;j<4;j++){
-    vec3 u=p-lamps[j];
-    tungsten+=max(0.,1.-.31*dot(u,u));
+  ivec2 ids=glintRun(p);
+  for(int j=0;j<ids.y;j++){
+    vec4 bulb=filament(ids.x+2*j,sec,wind,circuit);
+    vec3 u=p-bulb.xyz;
+    tungsten+=2.*bulb.w*max(0.,1.-.31*dot(u,u));
   }
   vec3 light=vec3(.52,.666,.814)*skyFill*(.86-.16*overcast)+
     (.33+.51*(1.-overcast))*silver*beamColour*vec3(1.,1.15,1.35)+
@@ -157,12 +160,11 @@ export function rain(k,camera){
   geo.setIndex([0,1,2,0,2,3])
   geo.setAttribute('rainSeed',new T.InstancedBufferAttribute(new Float32Array(rows),4))
   geo.setAttribute('variation',new T.InstancedBufferAttribute(new Float32Array(noise),4))
-  const lamps=Array.from({length:4},()=>new T.Vector3(0,-300,0))
   const u={skyline:{value:k.weather.cover},sec:{value:0},wind:{value:0},
     drift:{value:new T.Vector2()},breeze:{value:new T.Vector2()},
     density:{value:0},strength:{value:0},overcast:{value:0},flash:{value:0},
     incidentRay:{value:k.keyRay},beamColour:{value:k.beamColour},skyFill:{value:k.skyFill},
-    shutterPixel:{value:.002},viewerSpeed:{value:new T.Vector3()},lamps:{value:lamps}}
+    shutterPixel:{value:.002},viewerSpeed:{value:new T.Vector3()},contactAtlas:k.lampGrid,circuit:{value:1}}
   const mat=new T.ShaderMaterial({uniforms:u,vertexShader:vertex,fragmentShader:fragment,
     depthWrite:false,transparent:true,side:T.DoubleSide,forceSinglePass:true})
   const mesh=new T.Mesh(geo,mat)
@@ -176,24 +178,8 @@ export function rain(k,camera){
     u.shutterPixel.value=2/Math.max(viewport.w,1)
   }
   k.scene.add(mesh)
-  const old=new T.Vector3(),motion=new T.Vector3(),scores=new Float32Array(4)
-  let last=-1,refresh=0
-  function localLight(){
-    scores.fill(Infinity)
-    const {x,y,z}=camera.position,a=k.halos
-    for(let i=0;i<a.length;i+=6){
-      const d=(x-a[i])**2+(y-a[i+1])**2+(z-a[i+2])**2
-      if(d>=scores[3])continue
-      let j=3
-      while(j&&scores[j-1]>d){
-        scores[j]=scores[j-1]
-        lamps[j].copy(lamps[j-1])
-        j--
-      }
-      scores[j]=d
-      lamps[j].set(a[i],a[i+1],a[i+2])
-    }
-  }
+  const old=new T.Vector3(),motion=new T.Vector3()
+  let last=-1
   return function update(t,dt,q){
     const {rain,storm,flash,wind}=k.weather
     mesh.visible=rain>.006
@@ -204,7 +190,7 @@ export function rain(k,camera){
       motion.subVectors(camera.position,old).divideScalar(dt).clampLength(0,5)
       u.viewerSpeed.value.lerp(motion,1-Math.exp(-14*dt))
     }
-    if(cut||t>=refresh){localLight();refresh=t+.23}
+    u.circuit.value=Number(k.refuge?.lights??true)
     last=t;old.copy(camera.position)
     u.sec.value=t
     u.wind.value=wind

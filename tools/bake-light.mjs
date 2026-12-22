@@ -77,9 +77,10 @@ for(let ray=0;ray<samples;ray++){
 }
 
 // Diffuse local visibility and fixture flux through open neighbours. The
-// direct part of the four closest lamps is still evaluated in the BRDF.
+// direct term uses the same sources in the per-surface fixture grid.
 let source=field(),target=field()
-for(const l of k.lights){
+const fixtures=k.lights.concat(k.accents.filter(l=>l.control!=='cooker'))
+for(const l of fixtures){
   const {x,y,z}=l.pos
   const power=Math.min(10,l.intensity)*1.62
   const sx=Math.round((x+24)*scale-.5),sz=Math.round((z+102)*scale-.5),sy=Math.round(y*scale-.5)
@@ -88,7 +89,7 @@ for(const l of k.lights){
   for(const n of [0,-1,1,-X,X,-N,N])source[center+n]+=power*(n?.12:.28)
   // Diffuse the downward lobe of shaded lamps before the 40 cm solve.
   // Small lamps otherwise share a voxel with a solid tabletop, losing
-  // the bounce from their surrounds as soon as the direct light retires.
+  // the bounce from their surrounds behind the shelf.
   if(l.control==='lights'&&z>19){
     const line=y>11.3&&y<11.6&&z>30&&x< -5
     for(let u=-2;u<=2;u++)for(let v=-1;v<=1;v++){
@@ -134,4 +135,4 @@ for(let h=0;h<H;h++)for(let z=0;z<Z;z++)for(let x=0;x<X;x++){
 ctx.putImageData(im,0,0)
 const encoded=canvas.toBuffer('image/webp',95)
 fs.writeFileSync(process.argv[2]||new URL('../dist/assets/irradiance.webp',import.meta.url),encoded)
-console.log('Baked',k.lights.length,'fixtures into',X,Z,H,'cells in',encoded.length,'bytes')
+console.log('Baked',fixtures.length,'fixtures into',X,Z,H,'cells in',encoded.length,'bytes')

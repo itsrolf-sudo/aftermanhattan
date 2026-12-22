@@ -80,7 +80,10 @@ for(const name of ['texImage2D','texSubImage2D']){
       for(let i=0;i<y;i++)raw.set(data.subarray(4*x*i,4*x*(i+1)),4*x*(y-i-1))
       args.pop()
       if(args.length<8)args.splice(name==='texSubImage2D'?4:3,0,x,y,...(name==='texSubImage2D'?[]:[0]))
-      if(args.at(-2)===gl.RG){
+      if(args.at(-2)===gl.RED){
+        for(let i=0;i<raw.length/4;i++)raw[i]=raw[i*4]
+        args.push(raw.subarray(0,raw.length/4))
+      }else if(args.at(-2)===gl.RG){
         for(let i=0;i<raw.length/2;i+=2){raw[i]=raw[i*2];raw[i+1]=raw[i*2+1]}
         args.push(raw.subarray(0,raw.length/2))
       }else args.push(raw)
