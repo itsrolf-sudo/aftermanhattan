@@ -81,17 +81,21 @@ float shafts(vec3 origin,vec3 dir,float dist,float jitter){
   // The bodega and flat are closed on five sides. Project both endpoints to
   // the ceiling. When even the frontmost ray hits solid concrete, the
   // entire segment is in shade. Retain a margin around the lintel.
-  float bay=origin.z< -12.?18.:6.;
-  if(origin.x< -10.1&&origin.x> -20.7&&abs(origin.z+bay)<5.7&&origin.y>1.&&origin.y<4.8){
+  float bank=sign(origin.x);
+  float bay=bank>0.?(origin.z< -40.?56.:18.):(origin.z< -12.?18.:6.);
+  float along=abs(origin.z+bay);
+  // Apply the same end-point test to the opposite shopfronts. Only
+  // skip a march when both ends are in the occluded half-space.
+  if(abs(origin.x)>10.1&&abs(origin.x)<20.7&&along<5.7&&origin.y>1.&&origin.y<4.8){
     vec3 endPt=origin+dir*dist;
-    float slope=max(0.,sunRay.x)/max(.062,sunRay.y);
-    float farX=max(origin.x+(4.89-origin.y)*slope,endPt.x+max(0.,4.89-endPt.y)*slope);
-    if(farX< -10.14&&endPt.x> -20.99&&abs(endPt.z+bay)<5.96&&endPt.y<4.92)return 0.;
+    float slope=max(0.,-bank*sunRay.x)/max(.062,sunRay.y);
+    float farX=max(-bank*origin.x+(4.89-origin.y)*slope,-bank*endPt.x+max(0.,4.89-endPt.y)*slope);
+    if(farX< -10.14&&bank*endPt.x<20.99&&abs(endPt.z+bay)<5.96&&endPt.y<4.92)return 0.;
   }
   // Reallocate the outdoor steps over the shorter visible path in a
   // room. Keep the same budget and taper continuously in the doorway.
   float room=inside*max(smoothstep(18.5,19.6,origin.z),
-    smoothstep(9.9,11.,-origin.x)*(1.-smoothstep(5.7,6.,abs(origin.z+6.))));
+    smoothstep(9.9,11.,abs(origin.x))*(1.-smoothstep(5.7,6.,along)));
   float maxLen=min(mix(54.,13.,room),dist);
   float budget=quality==0?9.:quality==1?17.:29.;
   float steps=min(budget,ceil(3.+7.*room+maxLen*(quality==2?1.75:1.1)));
@@ -126,7 +130,7 @@ float shafts(vec3 origin,vec3 dir,float dist,float jitter){
     float density=(.48+.86*mist+.67*grain)*humidity;
     density*=1.-.67*altitude;
     float enclosed=max(smoothstep(9.3,11.,abs(p.x)),smoothstep(18.9,20.8,p.z));
-    density+=inside*mix(29.,12.6,room)*(1.-smoothstep(2.1,6.+3.*room,sampleT))*enclosed;
+    density+=inside*mix(29.,15.2,room)*(1.-smoothstep(2.1,6.+3.*room,sampleT))*enclosed;
     lit+=ds*vis*(.013+.987*incident)*density/(1.+.011*sampleT);
   }
   float mu=max(dot(dir,sunRay),0.);
@@ -400,7 +404,7 @@ export function atmosphere(k,renderer,camera,sunRay){
         p+=vec3(.33*sin(t+p.z),.2*cos(1.41*t+p.y),.28*sin(1.7*t+p.x+p.y));
         vec4 mv=modelViewMatrix*vec4(p,1.);
         gl_Position=projectionMatrix*mv;
-        a=(.027+.074*ttDay*(1.-ttStorm))*pow(abs(sin(t*1.4+p.x+p.y+p.z)),6.)*(1.-smoothstep(1.,7.,-mv.z));
+        a=(.022+.126*ttDay*(1.-ttStorm))*pow(abs(sin(t*1.4+p.x+p.y+p.z)),6.)*(1.-smoothstep(1.,7.,-mv.z));
         if(position.z<12.&&position.x>-8.85 && position.x<0.)a*=intro*3.;
         gl_PointSize=clamp(3.5/(-mv.z),1.,3.7);
       }`,
@@ -658,7 +662,8 @@ export function atmosphere(k,renderer,camera,sunRay){
       `).replace('#include <lights_fragment_begin>',`
         // Reject deep shadow behind the bodega lintel before the nine
         // sun-map taps. Reflected window light is evaluated separately.
-        bool openToKey=!inMarket||(4.89-worldPt.y)*max(0.,sunRay.x)>(-10.14-worldPt.x)*sunRay.y;
+        bool openToKey=!(inMarket||counterBay)||
+          (4.89-worldPt.y)*max(0.,-sign(worldPt.x)*sunRay.x)>(abs(worldPt.x)-10.14)*sunRay.y;
         `+(m.flatSheet?`
           openToKey=(4.75-worldPt.y)*max(0.,sunRay.x)>(-10.14-worldPt.x)*sunRay.y;
         `+direct+flatRadiance:litDirect+`
@@ -724,7 +729,9 @@ export function atmosphere(k,renderer,camera,sunRay){
           float wave=sin(q.x*7.+clockTime+2.4*sin(q.y*4.+clockTime*.73))+sin(q.y*9.+clockTime*1.13);
           float fold=1.-smoothstep(.08,.43,abs(wave+.4*stain));
           float aperture=(1.-smoothstep(10.,13.5,abs(worldPt.x)))*(1.-smoothstep(.31,4.9,worldPt.y));
-          irradiance+=vec3(.14,.243,.196)*(.21+fold*fold)*aperture;
+          // Glancing caustics collect on jambs and undersides. The warm
+          // fixture term below stays independent of the sky and water.
+          irradiance+=vec3(.12,.262,.234)*(.21+fold*fold*(1.52-.72*facingUp))*aperture;
         }
         // The storm mutes reflected sun but leaves powered fixtures alive.
         irradiance*=cavities*ttFill*mix(vec3(1.),vec3(.72,.82,.97),ttStorm);

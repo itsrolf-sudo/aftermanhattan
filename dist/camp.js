@@ -99,6 +99,35 @@ function printedMatter(k){
       for(let x=0;x<512;x+=3)rect(x,0,1,512,'#fff9db28');
       c.restore()
     }
+    // Cut the repeated plaid down to two full checks. The reclaimed
+    // space holds enamel shop fronts salvaged from the submerged counters.
+    for(const [j,[name,bg,fg]] of [
+      ['ORCHARD  SOUP  KITCHEN','#793425','#ffdfa5'],
+      ['LUDLOW  ROASTERS','#d4b783','#32211c'],
+      ['ESSEX  FIELD  KITCHEN','#214842','#eee2bf']
+    ].entries()){
+      c.save();c.translate(512,1280+j*84);
+      rect(0,0,512,84,bg);
+      c.strokeStyle=fg;c.lineWidth=2;c.strokeRect(12,10,488,64);
+      word(name,257,60,'bold 41px serif','#170f0b',389);
+      word(name,256,58,'bold 41px serif',fg,389);
+      for(const x of [39,473])word('★',x,52,'27px sans-serif',fg);
+      // Vertical rust trails below fasteners and chips in the rolled edge.
+      for(let q=0;q<151;q++){
+        const x=(q*101)%510;
+        rect(x,q%2?q%10:74+(q%10),2+q%7,1+q%5,q%3?'#b7723b98':'#cfc89daa')
+      }
+      for(const x of [23,488])rect(x-2,20,4,48,'#8b451cac');
+      c.restore()
+    }
+    rect(768,1024,256,100,'#262724');rect(774,1030,244,34,'#df9c35');
+    word('EAST RIVER   /   2200 W',896,1056,'bold 23px sans-serif',dark,219);
+    word('120 V   •   AC      60 Hz',893,1103,'bold 19px monospace',cream,167);
+    for(let j=0;j<7;j++)rect(779,1075+5*j,16,2,'#86785c');
+    rect(768,1124,256,132,'#c4ab78');rect(777,1133,238,115,'#314745');
+    word('MUTUAL AID',896,1180,'bold 34px serif',cream,210);
+    rect(790,1192,212,2,cream);
+    word('LOWER  EAST  SIDE',896,1226,'bold 20px sans-serif',cream,205);
     // Receiver legends share the paper atlas with the marked-up city map.
     rect(512,410,512,102,'#1d2523');
     for(let j=0;j<66;j++)rect(523+7.42*j,418,2,j%5?12:20,cream);
@@ -207,6 +236,12 @@ export function camp(k,b,{maps,rod,cyl,line,bulb,jumper}){
     if(n<0){
       const [x,w]=[[517,74],[601,74],[687,328],[728,72],[899,72]][-1-n];
       for(let j=0;j<uv.count;j++)uv.setXY(j,(x+w*uv.getX(j))/1024,1-(328+74*(1-uv.getY(j)))/2048);
+      return
+    }
+    if(n===7||n>=25){
+      const [x,y,w,h]=n===7?[512,1024,256,256]:n<28?[512,1280+84*(n-25),512,84]:
+                      n===28?[768,1024,256,100]:[768,1124,256,132];
+      for(let j=0;j<uv.count;j++)uv.setXY(j,(x+3+(w-6)*uv.getX(j))/1024,1-(y+3+(h-6)*(1-uv.getY(j)))/2048);
       return
     }
     if(n>=9){
@@ -326,9 +361,9 @@ export function camp(k,b,{maps,rod,cyl,line,bulb,jumper}){
   }
   function mug(x,y,z){
     at(x,y,z,.4,()=>{
-      cyl(0,.057,0,.048,.114,cream,'plain',12,0,0,0,.054);
-      cyl(0,.113,0,.055,.007,0x39464a,'metal',12);
-      cyl(0,.117,0,.05,.003,0x4b3525,'plain',12);
+      spun(0,0,0,[[.041,0,.42],[.049,.009],[.053,.111],[.049,.111],[.047,.078,.49]],cream,'plain',12);
+      mesh(new T.TorusGeometry(.052,.003,4,12),0,.112,0,0x30464a,'metal',pi/2);
+      spun(0,0,0,[[.049,.098,.35],[.046,.094,.88],[.041,.094,.49],[0,.094,.39]],0x764027,'plain',12);
       mesh(new T.TorusGeometry(.034,.007,4,10),-.055,.059,0,cream,'plain');
       shadow(0,.003,0,.212,.19,.65)
     })
@@ -382,6 +417,8 @@ export function camp(k,b,{maps,rod,cyl,line,bulb,jumper}){
         for(let u of [-.12,.12])box(s*.527,.248,u,.029,.086,.047,bronze,'iron');
         rod([s*.554,.226,-.122],[s*.554,.226,.122],.014,bronze,'iron');
       }
+      print(29,0,.222,.287,.376,.174,0,0,-.023);
+      for(let s of sides)cyl(s*.171,.222-.004*s,.289,.007,.012,bronze,'metal',6,pi/2);
       wall(0,.218,0,1.04,.433,.557);
       shadow(0,.006,0,1.69,1.013,.84)
     })
@@ -756,7 +793,19 @@ export function camp(k,b,{maps,rod,cyl,line,bulb,jumper}){
     wall(0,1.078,-.507,1.93,2.157,.069);
     for(let s of sides)box(s*.926,1.108,-.413,.084,2.216,.146,aged(),'wood');
     box(0,2.114,-.358,1.921,.084,.121,oak,'wood');
-    box(.488,1.141,-.468,.782,.625,.023,0xbba381,maps.patina);
+    box(.488,1.141,-.47,.782,.625,.021,bronze,'iron');
+    // Heat blooms fan out above the burners, underneath the soot line.
+    const shield=new T.PlaneGeometry(.782,.625,9,6),sp=shield.attributes.position;
+    const steel=new Float32Array(sp.count*3);
+    for(let j=0;j<sp.count;j++){
+      const x=sp.getX(j),h=sp.getY(j)+.313;
+      const char=Math.exp(-8*(h-.23)**2-36*(abs(x)-.193)**2);
+      const f=.98-.64*char-.22*Math.exp(-25*h);
+      steel.set([f,f*(.91+.06*char),f*(.77+.36*char)],j*3)
+    }
+    shield.setAttribute('color',new T.BufferAttribute(steel,3));
+    mesh(shield,.488,1.141,-.458,0xd7cdbf,maps.patina);
+    rod([.097,1.453,-.457],[.879,1.453,-.457],.008,nickel,'metal',6);
     for(let s of sides)for(let t of sides)k.cyl(.488+s*.351,1.141+t*.258,-.454,.012,.011,bronze,'metal',5,pi/2);
     // The detachable grill hangs on two hooks when the pot is on the hob.
     if(main){
@@ -969,6 +1018,9 @@ export function camp(k,b,{maps,rod,cyl,line,bulb,jumper}){
     box(0,2.107,.324,1.81,.061,.094,bronze,'iron');
     rod([-.51,2.062,.33],[.505,2.062,.33],.017,white,flame,8);
     line([-.533,2.059,.333],[-.819,2.074,-.3],.113,.008,'iron',ink);
+    box(0,2.157,.386,1.137,.176,.039,bronze,'iron');
+    print(main?25:i===1?26:27,0,2.157,.407,1.123,.166);
+    for(const s of sides)cyl(.518*s,2.202,.409,.009,.012,nickel,'metal',6,pi/2);
     light(.093,1.978,.315,0xffca83,3.41,4.29);
     if(!main)return;
     // Patch the gap between the bunk and the tool wall.
@@ -1043,8 +1095,10 @@ export function camp(k,b,{maps,rod,cyl,line,bulb,jumper}){
       cyl(-.126,.208,.23,.083,.021,charcoal,'metal',12,pi/2);
       for(let j=0;j<6;j++)box(-.126,.208,.244,.175,.015,.012,bronze,'metal',0,0,j*pi/6);
       box(.126,.409,.189,.233,.112,.024,0x454947,'metal');
-      plane(.115,.411,.205,.214,.084,white,maps.mark);
-      line([.237,.386,.207],[.409,.039,.192],.084,.013,'iron',ink);
+      print(28,.115,.411,.205,.214,.084);
+      cyl(.214,.391,.213,.021,.036,bronze,'metal',8,pi/2);
+      jumper([.214,.391,.228],[.409,.039,.192],.084,ink,.013);
+      rod([.409,.039,.192],[.457,.029,.188],.024,charcoal,'iron',6);
       shadow(0,.004,0,1.028,.802,.78);
       wall(0,.26,0,.675,.52,.442)
     })
@@ -1052,6 +1106,25 @@ export function camp(k,b,{maps,rod,cyl,line,bulb,jumper}){
 
   // Ridge tents use the same wind shader as the canopy. Seams follow
   // curved load lines back to the guy ropes. Distant roofs omit fasteners.
+  function bedroll(){
+    // Quilt into a single tapered shell. Each baffle is stitched down
+    // into the mattress along its seams, with a gathered toe and a zip.
+    const g=new T.PlaneGeometry(1,1,12,32),{position:p,uv}=g.attributes;
+    const dye=new Float32Array(p.count*3);
+    for(let j=0;j<p.count;j++){
+      const u=2*uv.getX(j)-1,v=1-uv.getY(j),taper=1-.24*v**2;
+      const rim=1-(2*v-1)**12,loft=sin(v*8*pi)**2,zip=j%13===1;
+      const puff=Math.sqrt(1-u*u)*rim*(.09+.043*loft+.012*sin(v*27+u*7));
+      const k=(.96-.35*(1-loft))*Math.min(1,.48+rim*.58)*(1-.44*u**6);
+      p.setXYZ(j,.148+.322*u*taper,.202+puff+(zip?.008:0),-.554+1.39*v+.045*u*u*cos(pi*v));
+      dye.set([k*(zip?2.2:1),k*(zip?1.43:1),k*.92],3*j)
+    }
+    g.setAttribute('color',new T.BufferAttribute(dye,3));g.computeVertexNormals();
+    mesh(g,0,0,0,district===7?0xb97243:district===6?0x68858a:0x818559,'cloth');
+    const index=13*22+1,x=p.getX(index),y=p.getY(index),z=p.getZ(index);
+    box(x,y+.006,z,.022,.014,.033,bronze,'metal');
+    rod([x,y+.01,z],[x+.049,y+.017,z+.033],.006,nickel,'metal',5)
+  }
   function bivouac(x,z,yaw){
     at(x,0,z,yaw,()=>{
       const tint=[0xd5b272,0x798565,0xb8956a,0x557b87][(i+2+b.side)%4];
@@ -1069,8 +1142,8 @@ export function camp(k,b,{maps,rod,cyl,line,bulb,jumper}){
         fabric(nx,ny,tint,point);
         fabric(near?7:3,near?8:3,tint,(u,v)=>{
           const run=v*width;
-          const gap=s<0?.42:.63;
-          return [s*run*(u+gap*(1-u)*sin(.81*v*pi)),apex-(apex-.079)*v,
+          const gap=s<0?.68:.83;
+          return [s*run*(u+gap*(1-u)*sin(.64*v*pi)),apex-(apex-.079)*v,
             depth+.03*sin(24*u+2*v)*sin(pi*v)]
         });
         fabric(near?5:3,near?6:3,tint,(u,v)=>[s*width*v*u,apex-(apex-.079)*v,-depth+.023*sin(5*u+3*v)]);
@@ -1089,8 +1162,8 @@ export function camp(k,b,{maps,rod,cyl,line,bulb,jumper}){
           }
           let prev=[0,apex,depth+.026];
           for(let t=1;t<=10;t++){
-            const v=t/10,r=s<0?.42:.63;
-            let p=[s*width*v*r*sin(.81*pi*v),apex-(apex-.079)*v,depth+.025];
+            const v=t/10,r=s<0?.68:.83;
+            let p=[s*width*v*r*sin(.64*pi*v),apex-(apex-.079)*v,depth+.025];
             rod(prev,p,.012,0x514538,'cloth',4);
             if(t===6){
               box(p[0],p[1],p[2],.034,.046,.019,nickel,'metal');
@@ -1102,7 +1175,9 @@ export function camp(k,b,{maps,rod,cyl,line,bulb,jumper}){
           for(let d of sides){
             const u=s*1.168,v=d*.854;
             box(u,.076,v,.19,.152,.347,0xc1ad92,'concrete');
-            rod([s*.536,.554,v],[u,.121,v],.009,cord,'rope',4);
+            const anchor=point((v/depth+1)*.5,.63);
+            rod(anchor,[u,.161,v],.009,cord,'rope',4);
+            box(...anchor,.032,.059,.095,bronze,'cloth',0,0,s*.531);
             box(u,.161,v,.024,.026,.121,0x92724e,'iron')
           }
         }
@@ -1114,7 +1189,7 @@ export function camp(k,b,{maps,rod,cyl,line,bulb,jumper}){
         fabric(near?9:4,4,district%2?0xaa7545:0x4d6554,(u,v)=>{
           const a=.325*v,f=sin(pi*a)*sin(pi*u);
           const drape=sin((u-.5)*26+a*3)*.031;
-          return [s*(width*a+f*(-.081+drape)+.023),
+          return [s*(width*a+f*(-.081+drape)+.023*v),
             apex-(apex-.079)*a-(.068*(1-a)+.044*f)*sin(pi*u)+.042*f*cos(12*a+5*u)+.042,
             (depth+.084)*(2*u-1)]
         });
@@ -1128,7 +1203,7 @@ export function camp(k,b,{maps,rod,cyl,line,bulb,jumper}){
       if(near){
         cushion(.153,.148,-.084,.664,.141,1.949,0x5f6446);
         cushion(.133,.273,-.767,.513,.14,.329,cream,.189,.146);
-        for(let j=0;j<4;j++)cyl(.33,.239,.169+j*.188,.128,.59,0x5e6550,'cloth',9,0,0,pi/2);
+        bedroll();
         workKit();
         // The hanging lamp clears the bedroll and the gear chest.
         rod([0,apex-.073,.58],[-.118,1.057,.58],.006,bronze,'iron',5);

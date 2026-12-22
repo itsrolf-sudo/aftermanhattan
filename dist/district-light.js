@@ -135,11 +135,16 @@ export const bounceGLSL=`
   #endif
   float apt=step(worldPt.x,-9.9)*(1.-smoothstep(5.8,6.,abs(worldPt.z+18.)));
   float bay=bank<0.?6.+12.*apt:(worldPt.z< -40.?56.:18.);
+  // Resolve the three shallow window rooms separately. They have
+  // different sill positions, window tint and soffit lamp temperatures.
+  bool display=worldPt.z>0.|| (bank>0.&&abs(worldPt.z+30.)<6.);
+  if(display)bay=worldPt.z>0.?-6.:30.;
   if(wall>.001){
     float shop=1.-smoothstep(4.75,6.05,abs(worldPt.z+bay));
     float depth=max(0.,abs(worldPt.x)-10.);
     float entry=canalFace+.66*facingUp;
-    float aperture=shop*(1.-smoothstep(0.,7.,depth));
+    float aperture=shop*(1.-smoothstep(0.,display?3.25:7.,depth));
+    if(display)shop*=1.-smoothstep(2.45,3.07,depth);
     // The floor and counters return a broad secondary lobe, brightest
     // on faces open to the transoms. Deep aisles see practicals instead.
     // Angular extent of the shop opening as seen from a receiver. This
@@ -150,7 +155,13 @@ export const bounceGLSL=`
     float windowFill=shop*(.11+.89*local)*(.067+.933*openFace)/(1.+.119*r2);
     irradiance+=vec3(1.05,1.34,1.62)*aperture*entry*(.21+1.35*shelter);
     irradiance+=vec3(1.27,1.6,2.03)*windowFill*(.52+1.8*shelter);
-    irradiance+=vec3(.36,.237,.126)*shop*(.56+.44*local)*(.58+.39*facingUp-.26*nWorld.y);
+    // Secondary light leaves a warmer hue on ceilings and the shade
+    // below service counters. The cool glazed bays return a bluer fill.
+    vec3 counterTint=display&&bank>0.?vec3(.34,.44,.52):vec3(.47,.278,.132);
+    float bleed=clamp(.57+.43*local-.29*nWorld.y+.41*facingUp,.18,1.16);
+    irradiance+=counterTint*shop*bleed;
+    if(display)irradiance+=vec3(1.04,1.38,1.64)*shop*(.39+.61*openFace)*(.56+.44*local);
+    else irradiance+=vec3(.21,.29,.37)*windowFill*local;
     irradiance+=returnLight*(aperture*entry+windowFill)*vec3(1.59,.91,.54)*facingBank;
     // Filter the broad transom return at the footprint of the receiving
     // pixel. The narrower, moving sunlit bars come from the shadow map.
@@ -173,8 +184,33 @@ export const practicalGLSL=`
   float indirectPower=cell.b*(.45+.55*cell.b);
   indirectPower*=1.-housePower.z*smoothstep(18.6,19.53,worldPt.z);
   vec3 warm=vec3(1.,.545,.245)*indirectPower*(1.52+1.34*wall);
+  if(wall>.001){
+    // Light trapped under the bulkheads, independent of the eye.
+    // Restrict to the actual counter bays behind the three shop windows.
+    if(display&&abs(worldPt.x)<12.76&&abs(worldPt.z+bay)<5.78){
+      float dz=worldPt.z+bay;
+      float strip=1.-smoothstep(2.72,3.81,abs(dz));
+      float ceiling=3.39-worldPt.y;
+      float pool=strip*smoothstep(-.06,.23,ceiling)/(1.+.88*ceiling*ceiling);
+      vec3 tint=bank<0.?vec3(1.,.63,.31):bay>0.?vec3(.54,.89,1.):vec3(1.,.85,.65);
+      warm=mix(warm,tint*(indirectPower*2.86+pool*(.94+1.98*facingUp)),wall);
+    }
+    #ifdef TT_GOODS
+      // Linear cabinet lights are recessed on the customer's side.
+      // These bounds contain only the cooled facings, never dry stock.
+      vec2 uv=worldPt.xz;
+      vec2 cold=bank<0.?abs(uv-vec2(-11.52,-7.48))-vec2(1.11,.275):
+                 bay>40.?abs(uv-vec2(16.6,-60.82))-vec2(.28,.56):
+                 min(abs(uv-vec2(11.95,-12.94))-vec2(1.11,.27),abs(uv-vec2(20.08,-21.47))-vec2(.28,1.11));
+      float fridge=1.-smoothstep(.0,.13,max(cold.x,cold.y));
+      float facing=bank<0.?nWorld.z:(bay<40.&&uv.x<15.?-nWorld.z:-nWorld.x);
+      warm+=vec3(1.2,1.86,2.15)*fridge*(.46+.54*max(0.,facing));
+    #endif
+  }
   if(mill>.001){
-    warm*=1.+.89*mill;
+    // A weak timber return above the lit bays uses the same baked
+    // occlusion and mains driver as the suspended fixtures.
+    warm*=1.+mill*(1.01+.29*max(0.,-nWorld.y));
     if(worldPt.y<5.43){
       // Keep the long warm return inside the commons, below the gallery.
       vec3 stove=vec3(-7.67,2.41,23.51)-worldPt;

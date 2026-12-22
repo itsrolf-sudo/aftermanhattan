@@ -103,6 +103,7 @@ function makeMaterial(k){
   }
   mat.roughnessMap=mat.metalnessMap=texture(surface)
   mat.normalMap=texture(normal)
+  mat.defines.TT_GOODS=1
   mat.name='Corner store • printed stock'
   return mat
 }
@@ -206,7 +207,7 @@ function packageMesh(type,i,size,damage=false,rear=false){
   }else{
     // Lower tessellation only deep in the second row. Profiles stay full
     // size so missing front stock reveals the right silhouettes.
-    const n=rear?6:8
+    const n=rear?6:type==='bottle'?12:8
     function circle(y,r,a){
       const bend=damage?Math.max(0,1-y/h)*Math.max(0,Math.cos(a+i))**4:0
       return [r*Math.sin(a),y,r*Math.cos(a)*(1-.39*bend)*(type==='soap'?.71:1)]
@@ -345,6 +346,11 @@ export function coolerRow(k,left,y,bay,level,style){
     const turned=r()<.105?Math.PI:0
     const angle=(r()-.5)*(carton?.18:.82)+turned
     stock(k,type,x,y,z,i,angle,scale,!level&&n===3,z<-.247)
+    // A few deep rows left beside the picked-over slots. Nothing crosses
+    // the rear bracket, even with the broadest dented PET bottle.
+    if(z>-.20&&(bay+level+n*3+style)%5===1){
+      stock(k,type,x,y,z-.141,i,-angle*.41,scale,false,true)
+    }
     if(can&&r()<.46)stock(k,type,x,y+.131,z,i,r()-.5,1,false,false)
     k.shadow(x,y+.001,z,.157,.151,.5)
     if(first||row[n-1]!==code&&r()<.61){

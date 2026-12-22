@@ -11,7 +11,11 @@ float shade(const Tree &tree,V p,V n,int samples,float phase,float reach){
         V d=(t*cosf(a)+b*sinf(a))*sqrtf(r)+n*sqrtf(1-r);
         float h=tree.cast<false>(p,d,reach).t;
         float f=1-h/reach;
-        sum+=f*f;
+        // Estimate a second, tight contact kernel from the same hit.
+        // Thin feet, tray lips and shelf edges need stronger grounding
+        // than a broad wall at the same angle. Keep distant fill soft.
+        float close=std::max(0.f,1-h/.119f);
+        sum+=.93f*f*f+.34f*close*close;
     }
     return sum/samples;
 }
@@ -29,10 +33,10 @@ RGB tile(const Tree& tree, const vector<Bulb>& lights,int index){
         pier?V{10*u-10,1,-2+10*v}:V{bank*(10+11*u),1,bay+12*v-6};
     p.y+=pier?.045f:.021f;
     float phase=(index*2654435761u>>16)*.00009587f;
-    float ambient=shade(tree,p,{0,1,0},draft?6:32,phase,1.12f);
+    float ambient=shade(tree,p,{0,1,0},draft?6:48,phase,1.12f);
     float window=0,bulb=0;
     if(!pier){
-        int n=draft?4:16;
+        int n=draft?4:24;
         for(int j=0;j<n;j++){
             float a=(j+.5f)/n,b=fmodf(j*.618f+phase*.15915f,1.f);
             // Sample the aperture from inside, ending just outside the
@@ -77,7 +81,7 @@ int main(int argc,char** argv){
     vector<uint8_t> occlusion(nv);
     parallel(nv,[&](int i){
         auto v=verts[i];V n=unit(v.n);
-        float a=shade(tree,v.p+n*.008f,n,draft?5:20,0,.68f);
+        float a=shade(tree,v.p+n*.005f,n,draft?5:28,0,.68f);
         occlusion[i]=uint8_t(.5f+15*sat(a*1.28f));
     });
     out.write((char*)occlusion.data(),nv);

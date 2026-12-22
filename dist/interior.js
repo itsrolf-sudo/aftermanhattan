@@ -755,7 +755,7 @@ function register(k){
  for(let i=0;i<3;i++){
    box(0,1.142+i*.259,-.086,2.76,.041,.23,0x86735c,'metal')
    for(let j=0;j<18;j++){
-     if(k.rand()<.34)continue
+     if(k.rand()<.235)continue
      let x=-1.24+j*.14
      if(Math.abs(x)<.11)continue
      let y=1.234+i*.259,idx=(Math.floor(j/4)+i*3)%8

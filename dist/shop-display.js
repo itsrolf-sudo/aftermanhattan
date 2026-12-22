@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {sliceShop,spinCycle,vintage} from './display-fittings.js';
 
 // Fixtures on the window sill, with independent rooms beyond the glass. Dimensions in metres.
 const pi=Math.PI, steel=0xb2ae9e,black=0x231e19,oak=0xa78460;
@@ -41,24 +42,13 @@ function neon(k,id,x,w,copy,lit){
     }
   }
 }
-function washer(k,x,base,fault){
-  const {box,cyl}=k;
-  box(x,base+.458,-.376,.815,.916,.715,0xcfc4ae,'metal');
-  box(x,base+.807,-.012,.799,.169,.031,0x4d5552,'metal');
-  const y=base+.421;
-  for(const [r,z,c,m] of [[.301,.001,0x4d4743,'iron'],[.284,.016,steel,'metal'],[.245,.027,0x242527,'plain'],[.222,.036,0x8d9caa,'glass']]){
-    cyl(x,y,z,r,.022,c,m,18,pi/2);
-  }
-  cyl(x-.285,base+.8,.014,.052,.042,0xc1afa2,'metal',10,pi/2);
-  box(x+.13,base+.801,.006,.367,.106,.013,black,'metal');
-  if(fault)box(x+.13,base+.801,.024,.317,.066,.013,0xc68e44,'cloth',0,0,.134);
-  else for(let i=0;i<4;i++)box(x+.018+i*.062,base+.8,.018,.033,.033,.012,i===3?0xab4f2f:steel,'metal');
-  box(x+.271,y,.041,.06,.177,.031,0x706a60,'metal');
-}
 // Lapped sleeve and body silhouettes on a little rack of salvaged shirts.
-function garment(k,x,z,long,c,i){
+function garment(k,x,z,long,c,i,print){
   const y=2.888+Math.sin(i*3.2)*.037;
-  k.beam([x,3.101,-.1],[x,y,z],.019,.019,steel,'metal');
+  const hook=[[x-.024,3.054,-.22],[x-.024,3.079,-.22],[x,3.09,-.22],
+    [x+.024,3.079,-.22],[x+.024,3.043,-.22],[x,3.026,-.22],[x,y,z]];
+  for(let j=1;j<hook.length;j++)k.beam(hook[j-1],hook[j],.006,.006,steel,'metal');
+  k.beam([x-.216,y-.108,z],[x+.216,y-.108,z],.012,.012,oak,'wood');
   for(const s of [-1,1])k.beam([x,y,z],[x+s*.223,y-.106,z],.024,.024,oak,'wood');
   const length=long?.894:.61+.034*Math.cos(i);
   // Each crease descends from one shoulder and opens out towards
@@ -81,6 +71,7 @@ function garment(k,x,z,long,c,i){
     idx.push(n,n+1,n+2,n,n+2,n+3);
   }
   const rows=[0,.024,.156,.254,.289,length-.049,length-.026,length];
+  const pattern=[];
   let prev;
   for(let row=0;row<rows.length;row++){
     const w=row===0?.231:row===1?.229:row<3?.201:.211+(long?.045:.004)*row/7;
@@ -94,6 +85,7 @@ function garment(k,x,z,long,c,i){
         sew(prev[j+3],pts[j+3],p,prev[j+4],stripe?(i%3?.38:1.61):1,row===7?.66:.97);
       }
     }
+    pattern.push(pts);
     prev=pts;
   }
   for(const side of [-1,1]){
@@ -113,6 +105,34 @@ function garment(k,x,z,long,c,i){
   cloth.setIndex(idx);
   cloth.computeVertexNormals();
   k.mesh(cloth,x,y,z+.019,c,'cloth',0,0,.047*Math.sin(i));
+  // Follow the same pattern and offset along the curved silhouette, so
+  // the flocked print and contrast stitching stay on the shirt.
+  const design=i===2?'shirt':i===1||i===3?'pocket':null;
+  const tilt=.047*Math.sin(i);
+  if(design){
+    const big=i===2,first=big?1:5,cols=big?6:2,top=big?2:1,down=big?3:1;
+    const patch=new T.PlaneGeometry(1,1,cols,down),tri=[];
+    for(let r=0;r<=down;r++)for(let j=0;j<=cols;j++){
+      const a=r*(cols+1)+j,b=a+cols+1;
+      patch.attributes.position.setXYZ(a,...pattern[top+r][first+j]);
+      if(big)patch.attributes.uv.setY(a,[1,.759,.631,0][r]);
+      if(r<down&&j<cols)tri.push(a,b,b+1,a,b+1,a+1);
+    }
+    patch.setIndex(tri);
+    patch.computeVertexNormals();
+    print(design,x,y,z+.0215,0,0,tilt,0,patch);
+  }
+  if(long){
+    const cos=Math.cos(tilt),sin=Math.sin(tilt);
+    const seam=pattern.map(row=>{
+      const [u,v,d]=row[4];
+      return [x+u*cos-v*sin,y+u*sin+v*cos,z+.023+d];
+    });
+    for(let j=1;j<seam.length;j++){
+      k.beam(seam[j-1],seam[j],.016,.006,0x745439,'cloth');
+      if(j!==3&&j<6)k.cyl(seam[j][0],seam[j][1],seam[j][2]+.006,.008,.006,steel,'metal',6,pi/2);
+    }
+  }
 }
 // Folded take-out cartons, broad at the rim and pinched at the base.
 // Keep the discarded wire bail open and the fold turned down over the logo.
@@ -171,46 +191,16 @@ function rack(k,id,x,w,base,r,brand){
   }
 }
 
-export function inventory(k,id,x,width,base,panes,r,brand){
+export function inventory(k,id,x,width,base,panes,r,brand,print){
   const {box,plane,cyl}=k;
   const w=width-.137;
   const spacing=w/panes;
   const signed={0:'PIZZA',7:'SPIRITS',9:'WOK',11:'WASH',15:'LIVE'}[id];
   if(signed)neon(k,id,x+(panes-1)*spacing*.5,spacing,signed,id!==7);
   switch(id){
-    case 8:{
-      cyl(x,3.105,-.1,.022,w,steel,'metal',8,0,0,pi/2);
-      for(let s of [-1,1])box(x+s*w*.354,3.291,-.1,.026,.387,.025,steel,'metal');
-      for(let i=0;i<8;i++)garment(k,x+w*(.421-.123*i),-.14+(i%2)*.084,i%3===0,
-        [0xa84430,0x58747d,0xa27b48,0x4c493e,0xccc6ac][i%5],i);
-      break;
-    }
-    case 11:{
-      const n=Math.floor(w/.831);
-      box(x,(1+base)/2,-.599,w,base-1,.303,0x8c8274,'concrete');
-      for(let i=0;i<n;i++)washer(k,x+(i-(n-1)/2)*.831,base,i===0);
-      box(x,base+.937,-.31,w,.034,.711,0x817565,'metal');
-      for(const s of [-1,1])box(x+s*.55,base+1.061,-.129,.125,.215,.106,s<0?0xa64a28:0x8a9c9d,'cloth');
-      break;
-    }
-    case 0:{
-      // Dented pie pans and the last few folded cartons in the pass-through.
-      const b=base+.235;
-      box(x,b-.12,-.095,w,.237,.26,0xbda88d,'metal');
-      box(x,b,-.082,w,.032,.286,steel,'metal');
-      for(let i=0;i<3;i++){
-        const X=x+.354*(i-1);
-        cyl(X,b+.033,-.08,.129,.034,steel,'metal',11);
-        cyl(X,b+.056,-.08,.118,.013,0x635349,'iron',11);
-      }
-      for(let j=0;j<6;j++){
-        const X=x+.823-j*.015,Y=b+.043+j*.054,tilt=r()*.094;
-        box(X,Y,-.11,.462,.054,.229,j%2?0xc49b69:0xa28058,'cloth',0,tilt);
-        if(j%2===0)brand(X,Y,.012,.129,.029,false);
-      }
-      for(let i=-3;i<=3;i++)box(x+i*.074,b-.105,.043,.042,.071,.014,black,'metal');
-      break;
-    }
+    case 8:vintage(k,x,base,print,garment);break;
+    case 11:spinCycle(k,x,base,print);break;
+    case 0:sliceShop(k,x,base,print);break;
     case 6:{
       k.at(0,0,-2.14,0,()=>{
         // Tattoo flash. A rose and crossed blades in one of the framed sheets.
@@ -296,19 +286,22 @@ export function stockroom(k,id,x,width,base,sign,brand,r){
     for(let side of [-1,1])box(x+side*(w*.5-.114),base+.462,-.231,.049,.932,.052,metal,'metal');
   }
   const u=x-w*.247,length=Math.min(w*.41,1.331);
-  box(u,3.057,-2.337,length+.048,.527,.061,0x4e3c2f,'wood');
-  sign(u,3.057,-2.303,length,.489);
+  if(id!==0){
+    box(u,3.057,-2.337,length+.048,.527,.061,0x4e3c2f,'wood');
+    sign(u,3.057,-2.303,length,.489);
+  }
   // One rail and a fluorescent lamp, including failed tubes.
   const lamp=x+.173*w;
   box(lamp,3.36,-1.105,1.289,.093,.221,0x9d9989,'metal');
   for(const s of [-1,1]){
-    const live=id%3===0||s===1&&id%2===0;
+    const live=id%3===0||s===1&&(id%2===0||id===11);
     box(lamp+s*.477,3.453,-1.105,.018,.132,.017,metal,'metal');
     box(lamp+s*.61,3.301,-1.105,.062,.077,.175,tint,'metal');
     box(lamp,3.298,-1.105+s*.05,1.179,.028,.033,
-      live?0xf7dfba:0xaea589,live?k.glow(0xffffff,1.6):'metal');
+      live?(id===11?0xc3eeff:0xf7dfba):0xaea589,live?k.glow(0xffffff,1.6):'metal');
   }
 
+  if(id===8||id===11)return;
   if(kitchen){
     // Steel counter, sliding doors, range hood and greasy tile splash.
     const cook=x+w*.214;
@@ -320,28 +313,19 @@ export function stockroom(k,id,x,width,base,sign,brand,r){
       box(X,1.51,-1.639,w/n-.028,.66,.031,0x9e9d89,'metal');
       box(X,1.759,-1.601,.206,.027,.052,black,'metal');
     }
-    if(id===0){
-      for(let j=0;j<2;j++){
-        const y=2.139+j*.39;
-        box(cook,y,-1.956,1.187,.386,.807,steel,'metal');
-        box(cook-.089,y,-1.54,.929,.252,.059,black,'iron');
-        box(cook-.089,y+.05,-1.472,.709,.033,.074,wood,'wood');
-        for(let s of [-1,1])cyl(cook+.479,y+s*.065,-1.527,.043,.061,black,'metal',9,pi/2);
-      }
-    }else{
-      box(cook,3.14,-2.071,.53,.796,.473,metal,'metal');
-      box(cook,2.928,-1.959,1.394,.233,.819,steel,'metal');
-      box(cook,2.804,-1.956,1.376,.044,.806,black,'iron');
-      for(let i=-3;i<=3;i++)box(cook+i*.172,2.781,-1.931,.059,.024,.685,metal,'metal');
-      for(const s of [-1,1]){
-        const X=cook+.275*s;
-        cyl(X,1.958,-1.891,.224,.029,black,'iron',9);
-        cyl(X,2.048,-1.891,id===9?.105:.173,.166,metal,'iron',12,0,0,0,.203);
-        if(id===9)beam([X,2.089,-1.726],[X+.084,2.238,-1.306],.048,.038,wood,'wood');
-        else{
-          cyl(X,2.145,-1.891,.204,.022,steel,'metal',12);
-          cyl(X,2.182,-1.891,.038,.054,black,'metal',8);
-        }
+    if(id===0)return;
+    box(cook,3.14,-2.071,.53,.796,.473,metal,'metal');
+    box(cook,2.928,-1.959,1.394,.233,.819,steel,'metal');
+    box(cook,2.804,-1.956,1.376,.044,.806,black,'iron');
+    for(let i=-3;i<=3;i++)box(cook+i*.172,2.781,-1.931,.059,.024,.685,metal,'metal');
+    for(const s of [-1,1]){
+      const X=cook+.275*s;
+      cyl(X,1.958,-1.891,.224,.029,black,'iron',9);
+      cyl(X,2.048,-1.891,id===9?.105:.173,.166,metal,'iron',12,0,0,0,.203);
+      if(id===9)beam([X,2.089,-1.726],[X+.084,2.238,-1.306],.048,.038,wood,'wood');
+      else{
+        cyl(X,2.145,-1.891,.204,.022,steel,'metal',12);
+        cyl(X,2.182,-1.891,.038,.054,black,'metal',8);
       }
     }
     for(let j=0;j<5;j++){
@@ -349,28 +333,6 @@ export function stockroom(k,id,x,width,base,sign,brand,r){
       cyl(X,1.941+h*.5,-1.858,.053,h,j%2?0x9d3d26:0xaa8043,'cloth',7);
       cyl(X,1.949+h,-1.858,.057,.041,0xdcbc84,'metal',7);
       brand(X,1.941+h*.5,-1.8,.082,.063,true);
-    }
-  }else if(id===11){
-    // The back bank of stacked dryers has a few empty lint trays.
-    const n=Math.floor(w/.809);
-    for(let i=0;i<n;i++)for(let j=0;j<2;j++){
-      const X=x+.808*(i-(n-1)*.5),y=1.491+j*.976;
-      box(X,y,-1.95,.795,.964,.745,0xbcb3a1,'metal');
-      box(X,y+.349,-1.564,.765,.113,.046,0x575955,'metal');
-      cyl(X,y-.057,-1.523,.29,.072,steel,'metal',13,pi/2);
-      cyl(X,y-.057,-1.474,.238,.04,0x272931,'glass',13,pi/2);
-      box(X+.206,y+.352,-1.532,.111,.029,.019,i%2?0xbda073:0xada087,'metal');
-    }
-  }else if(id===8){
-    box(x,1.424,-1.942,w,.846,.62,wood,'wood');
-    box(x,1.863,-1.942,w+.032,.045,.686,0xb89774,'wood');
-    for(let i=-3;i<=3;i++){
-      const n=2+Math.floor(r()*5);
-      for(let j=0;j<n;j++){
-        const X=x+i*.547+r()*.056;
-        box(X,1.929+j*.089,-1.927,.417,.093,.478,[0x475863,0xa16c4f,0x876e5a,0xc3ada2][(i+3)%4],'cloth',0,r()*.181);
-        if(j===n-1)brand(X,1.932+j*.089,-1.657,.146,.049,false);
-      }
     }
   }else if(id===14||id===6){
     // Enamel base, chrome footrest and split vinyl cushions.

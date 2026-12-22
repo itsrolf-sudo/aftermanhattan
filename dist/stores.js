@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {inventory,stockroom} from './shop-display.js';
+import {printShop,cutSheet} from './shop-paint.js';
 
 // Painted shutters, old awnings and layers of wheatpaste in the ground-floor arcade.
 const PI=Math.PI, W=0xffffff;
@@ -1011,8 +1012,9 @@ function handbills(k){
     g.beginPath();g.rect(0,0,1536,224);g.clip();
     tidePrint(g,1536,224);
     g.restore();
+    printShop(g,line);
     cards.forEach((card,id)=>{
-      if(!card)return;
+      if(!card||id===1||id===10||id===12)return;
       const r=seed(id*83+3),paper='#e8d6ad',red='#993528',black='#211e1c';
       const ink=hex(localShops[id][0]),dark=[5,6,7,12,13,15].includes(id),text=dark?paper:black;
       g.save();g.translate((id%4)*384,Math.floor(id/4)*384);
@@ -1206,11 +1208,12 @@ function display(k,x,w,id,hero){
   const sign=(X,Y,Z,width,height)=>transfer(k,id,0,X,Y,Z,width,height);
   stockroom(k,id,x,w,base,sign,brand,seed(381*id));
   arcade(k,id,x,w,base);
-  inventory(k,id,x,w,base,n,r,brand);
+  inventory(k,id,x,w,base,n,r,brand,cutSheet(k,handbills(k)));
   // Shop notices and window transfers on the outer face, not hovering
   // behind the products. Tape follows the corners of the leaning paper.
-  const a=(r()-.57)*.132,height=Math.min(.87,step*.88);
-  const px=first-.088,py=2.438+.089*r();
+  const compact=id===0||id===11;
+  const a=(r()-.57)*.132,height=Math.min(compact?.654:.87,step*.88);
+  const px=first-(compact?.278:.088),py=2.438+.089*r();
   print(k,id,0,px,py,.112,.585*height,height,a);
   for(const s of [-1,1])box(px+height*(s*.19-.46*a),py+height*(.46+s*.19*a),.117,.113,.035,.003,0xb8a17c,'cloth',0,0,.35*s);
   print(k,id,1,x+w*.5-.349,base+.38,.111,.377,.377,-.066);
@@ -1967,9 +1970,9 @@ function arcade(k,id,x,width,base){
     cyl(u,2.964,-.733,.195,.126,id===9?0xa65525:0x526359,'metal',14,0,0,0,.051);
     cyl(u,2.901,-.733,.203,.016,0xcbb180,'iron',14);
     const powered=id===3||id===0||id===11;
-    if(powered)k.spill(u,2.769,-.733,0xffcc84,2.02,3.35);
-    cyl(u,2.886,-.733,.184,.014,0xe4c08d,powered?k.glow(W,1.6):'metal',14);
-    k.ball(u,2.869,-.733,.057,.059,.057,0xffce92,powered?k.glow(W,1.6):'metal',8);
+    if(powered)k.spill(u,2.769,-.733,id===11?0xb9ebfc:0xffcc84,2.02,3.35);
+    cyl(u,2.886,-.733,.184,.014,id===11?0xdcebf4:0xe4c08d,powered?k.glow(W,1.6):'metal',14);
+    k.ball(u,2.869,-.733,.057,.059,.057,id===11?0xcdedff:0xffce92,powered?k.glow(W,1.6):'metal',8);
   }else if(id===4||id===7||id===13){
     for(const side of [-1,1]){
       const x0=x+side*(width*.5-.19);
@@ -2007,9 +2010,9 @@ export function frontage(k,b){
     }
     // Attach relief notices to surviving panes, clear of broken sections.
     const notes={
-      0:[2.085,2.493],3:[-3.118,2.177],4:[-1.783,2.39],
+      0:[2.024,2.114],3:[-3.118,2.177],4:[-1.783,2.39],
       5:[-1.793,2.174],6:[-3.022,2.178],7:[-.388,2.154],
-      8:[1.418,1.985],9:[-2.892,2.175],11:[-.534,2.113],
+      8:[-.288,1.985],9:[-2.892,2.175],11:[-.756,2.744],
       13:[-2.963,2.422],14:[1.423,2.061],15:[3.006,2.124]
     };
     const note=notes[id];

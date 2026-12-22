@@ -313,7 +313,8 @@ export function refugeStation(k,r){
     cable([[.136,.258,-.051],[.164,.194,-.131],[.112,.064,-.226],[.004,-.173,-.339]])
   })
   cable([[7.641,2.829,-10.681],[7.747,2.867,-10.736],[7.729,2.941,-10.905],
-    [7.431,2.812,-11.03],[7.287,2.422,-11.084],[7.336,2.051,-10.745]],0xa7724a)
+    [7.431,2.812,-11.03],[7.287,2.422,-11.084],[7.283,2.216,-10.969],
+    [7.342,2.164,-10.688],[7.342,2.158,-10.532]],0xa7724a)
   k.at(6.615,2.47,-10.298,.21,()=>{
     shadow(0,0,0,.212,.163)
     cyl(0,.054,0,.048,.108,blue,steel,12)
@@ -384,6 +385,24 @@ export function refugeStation(k,r){
     }
     rod([.122,.036,-.04],[.049,.036,.078],.005,gun,steel)
   })
+  // A recovered marine battery beside the operator's knees still carries
+  // its nylon tie-down. The orange feed and black return terminate in
+  // separate boots, with enough slack to slide the pack forward.
+  k.at(7.206,2.095,-10.535,0,()=>{
+    shadow(0,0,0,.573,.344,.69)
+    box(0,.019,0,.408,.038,.232,jet,steel)
+    box(0,.038,0,.282,.009,.113,blue,steel)
+    for(const s of [-1,1]){
+      cyl(s*.136,.047,.003,.026,.03,tin,steel)
+      cyl(s*.136,.065,.003,.032,.029,s>0?red:ash,steel,8)
+      box(s*.136,.082,.003,.026,.003,.006,ivory,steel)
+      if(s>0)box(s*.136,.082,.003,.006,.003,.026,ivory,steel)
+      box(s*.197,.081,-.105,.013,.143,.025,gun,steel)
+    }
+    box(0,.151,-.105,.403,.026,.032,blue,steel)
+  })
+  cable([[7.07,2.154,-10.532],[7.044,2.207,-10.703],[7.064,2.184,-10.917],
+    [7.113,2.404,-11.067],[7.218,2.682,-10.972],[7.22,2.7,-10.774]])
   // Extra oxygen, spare masks and locked transit case under the repeater
   box(7.206,1.859,-10.535,.668,.417,.481,0x646246,steel)
   box(7.206,2.044,-10.535,.694,.102,.502,0x757255,steel)
@@ -395,5 +414,10 @@ export function refugeStation(k,r){
     ball(x,2.192,-10.48,.098,.068,.098,ivory,steel,12)
     cyl(x,2.274,-10.48,.03,.059,tin,steel)
     cyl(x,2.31,-10.48,.045,.019,red,steel)
+    for(const h of [1.738,2.01])cyl(x,h,-10.48,.101,.032,gun,fabric,10)
+    cyl(x,2.278,-10.44,.011,.059,tin,steel,8,rot)
+    cyl(x,2.278,-10.401,.029,.021,ash,steel,10,rot)
+    cyl(x,2.278,-10.389,.023,.004,ivory,steel,10,rot)
+    plane(x+.005,2.284,-10.386,.003,.021,red,steel,0,0,-.69)
   }
 }

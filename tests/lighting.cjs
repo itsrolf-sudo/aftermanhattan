@@ -41,6 +41,8 @@ module.exports=async function({ren,gl,city,p,T,checkGL,w,h,createCanvas}){
    capture(name)
  }
  const scenes={
+   pizza:[-8.65,2.67,2.55,1.571,-.13],vintage:[8.2,2.67,8.2,-1.571,-.13],
+   laundry:[8.5,2.67,-30,-1.571,-.23],
    dock:[-4.8,2.68,4,.183,-.016],cross:[6.2,2.6,-5,1.566,.007],
    pane:[-6.78,2.57,-5.29,1.58,-.071],threshold:[-9.25,2.61,-4.392,1.48,-.094],
    bodega:[-13.21,2.68,-4.84,1.56,-.18,1],deli:[11.92,2.66,-17.18,-1.51,-.16,1],
@@ -102,7 +104,7 @@ module.exports=async function({ren,gl,city,p,T,checkGL,w,h,createCanvas}){
    // lens, weather, projection and exposure. Previously the room would
    // relight even though every receiver was at the same screen position.
    const report={}
-   for(const name of ['pane','bodega','mercer','hall','workshop','roof']){
+   for(const name of ['pane','bodega','mercer','hall','workshop','roof','pizza','vintage','laundry','deli','apartment']){
      const at=scenes[name], [x,y,z,yaw,pitch,inside=0]=at
      draw(name,at,false)
      function sample(dx,dz,turn=0){

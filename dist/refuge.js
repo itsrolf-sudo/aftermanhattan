@@ -67,11 +67,18 @@ function shell(k){
         // The return at each opening shares the same vertical datum.
         const x=(a+b)/2,y=(l+u)/2
         const g=new T.BoxGeometry(b-a,u-l,.34),{uv,position:p,normal:n}=g.attributes
+        // Rising damp darkens the lowest courses. Each stone sill and
+        // lintel shelters a narrow strip of mortar from direct daylight.
+        const tint=new Float32Array(p.count*3)
         for(let v=0;v<p.count;v++){
           const face=n.getZ(v)||n.getY(v)
+          const height=y+p.getY(v),soak=i===0&&height<base+.01?1:0
+          const shade=(l===head||u===bottom)?.83:.97
+          tint.set([shade-.34*soak,shade-.27*soak,shade-.38*soak],v*3)
           uv.setXY(v,(face?(x+p.getX(v))*face:-n.getX(v)*p.getZ(v))/3.25,
             (n.getY(v)?-p.getZ(v):y+p.getY(v))/3.25)
         }
+        g.setAttribute('color',new T.BufferAttribute(tint,3))
         k.mesh(g,x,y,0,0xffeddf,'brick')
       }
       for(const center of centres){

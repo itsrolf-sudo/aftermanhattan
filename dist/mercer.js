@@ -233,7 +233,9 @@ export function coffeeHouse(k){
   const glass=k.glazing('shop')
   const chrome=new T.MeshStandardMaterial({metalness:.72,roughness:.28})
   const enamel=new T.MeshStandardMaterial({metalness:.18,roughness:.32})
-  const clear=new T.MeshStandardMaterial({transparent:true,depthWrite:false,opacity:.145,side:T.DoubleSide,color:0xb4ceca,roughness:.15})
+  chrome.defines.TT_CHINA=enamel.defines.TT_CHINA=1
+  // The case and hopper use the chiller's single-pass dielectric glass.
+  const clear=k.glazing('cooler')
   const cache=new Map()
   function ring(x,y,z,r,t,c,m,rx=H,ry=0,n=16){
     const id=[r,t,n].join('/')
@@ -349,11 +351,36 @@ export function coffeeHouse(k){
   }
   function cup(x,y,z,full=false,col=china){
     shadow(x,y,z,.134,.124,.51)
-    turn(x,y,z,[.028,0,.034,.006,.046,.061,.045,.077,.041,.077,.039,.066,.027,.011,.001,.011],col,enamel,12)
-    ring(x+.048,y+.043,z,.021,.005,col,enamel,0,0,9)
+    // Slip-cast foot, flared bowl, rolled lip and a handle that meets the
+    // wall twice. The table setting is a little heavier than the shelf stock.
+    const hero=full||y<1
+    turn(x,y,z,[.025,0,.029,.001,.029,.005,.033,.006,.041,.026,.046,.061,.045,.076,
+      .043,.078,.041,.076,.039,.045,.033,.021,.027,.011,.001,.011],col,enamel,hero?22:14)
+    ring(x+.05,y+.043,z,.021,.0048,col,enamel,0,0,hero?16:11)
+    if(hero)ring(x,y+.068,z,.0457,.00094,col===green?china:green,enamel,H,0,20)
     if(full){
       cyl(x,y+.064,z,.04,.003,0x64301b,enamel,14)
-      cyl(x,y+.066,z,.036,.002,0xb97238,enamel,14)
+      cyl(x,y+.066,z,.036,.002,0xa06433,enamel,20)
+      // Broken amber meniscus, pinholes in the last of the foam.
+      for(let i=0;i<6;i++){
+        const t=i*2.4+x*27,r=.027+.005*Math.sin(t*3.6)
+        plane(x+r*Math.cos(t),y+.0673,z+r*Math.sin(t),i%2?.002:.005,.0024,i%3?0xdfaa6a:0x784620,canvas,-H,t)
+      }
+    }
+  }
+  function setting(x,y,z,full,col,hand){
+    turn(x,y,z,[.001,.001,.039,0,.073,.008,.079,.016,.077,.018,.052,.008,.038,.006,.001,.006],col,enamel,22)
+    ring(x,y+.015,z,.073,.0014,gold,enamel,H,0,22)
+    cup(x,y+.006,z,full,col)
+    shadow(x,y,z,.206,.21,.6)
+    // Two teaspoons were left on the saucer, the rest went to the sink.
+    if(hand){
+      at(x,y,z,hand*.14,()=>{
+        const X=-.054
+        ball(X,.014,.016,.011,.003,.017,steel,chrome,9)
+        rod([X,.014,.002],[X,.027,-.092],.003,steel,chrome,6)
+        ball(X,.027,-.089,.005,.002,.014,steel,chrome,8)
+      })
     }
   }
   function takeout(x,y,z,cap){
@@ -438,6 +465,14 @@ export function coffeeHouse(k){
       cyl(x,.267,.222,.014,.113,steel,chrome,9,H)
       rod([x,.267,.268],[x+.053,.25,.389],.021,ink,enamel,10)
       for(let a of [-1,1])cyl(x+a*.019,.223,.158,.006,.037,steel,chrome,8)
+      // Quarter-turn lugs, rubber seal, paired jets and Bakelite end stop.
+      ring(x,.266,.152,.056,.0037,ink,enamel)
+      for(const a of [-1,1]){
+        box(x+.066*a,.27,.152,.015,.016,.039,gold,chrome)
+        cyl(x+.019*a,.209,.158,.007,.006,gold,chrome,10)
+      }
+      cyl(x,.267,.263,.018,.01,gold,chrome,12,H)
+      ball(x+.053,.25,.389,.021,.021,.02,ink,enamel,10)
       cup(x,.112,.174,true)
       for(let i=-2;i<=2;i++){
         box(x+.036*i,.392,.265,.027,.024,.018,ink,tin)
@@ -461,6 +496,16 @@ export function coffeeHouse(k){
       rod([u+s*.066,.237,.235],[u+s*.045,.102,.322],.008,steel,chrome)
     }
     for(let i=0;i<6;i++)if(i!==3)cup(-.327+i*.13,.468,-.034,false,i%3?china:green)
+    // Heat stains on the top rail. Retaining nuts and an angled sight
+    // glass sit between the valves and the drip grate.
+    for(let i=0;i<4;i++){
+      const x=-.378+i*.252
+      cyl(x,.459,.242,.006,.022,gold,chrome,6)
+      plane(x,.471,.242,.007,.0017,ink,tin,-H,.47*i)
+    }
+    box(0,.217,.087,.031,.155,.014,gold,chrome)
+    box(0,.217,.096,.014,.132,.007,0x24453c,enamel)
+    for(let i=0;i<7;i++)box(.007,.167+.016*i,.1,.01,.002,.002,china,enamel)
     print('sign',0,.312,-.289,.64,.108,pi)
     shadow(0,0,0,1.21,.89,.65)
   }
@@ -471,7 +516,19 @@ export function coffeeHouse(k){
     print('beans',0,.496,-.022,.111,.19)
     cyl(0,.591,-.022,.111,.003,0x60341c,walnut,16)
     cyl(0,.524,-.022,.059,.26,W,clear,14,0,0,0,.128)
-    cyl(0,.656,-.022,.13,.017,iron,tin,16)
+    // Bean bed, adjustment collar and index marks on the visible arc.
+    const bed=surface('coffee-bed',20,4,(i,j,u,v)=>{
+      const t=u*2*pi,r=.001+v*.109
+      return [-Math.sin(t)*r,.592+(1-v)*(.036+.013*Math.sin(6*t+v)),Math.cos(t)*r,
+        .35*u,.24*v,(i+j)%3?0x48251a:0x6b3c21,.95]
+    })
+    mesh(bed,0,0,-.022,W,canvas)
+    ring(0,.373,-.022,.087,.009,gold,chrome)
+    for(let i=-8;i<=8;i++){
+      const a=i*.156
+      box(.094*Math.sin(a),.374,-.022+.094*Math.cos(a),.003,i%4?.006:.015,.005,i?ink:0xc63f1b,enamel,0,a)
+    }
+    cyl(0,.656,-.022,.13,.017,iron,tin,20)
     cyl(0,.675,-.022,.028,.024,gold,chrome,10)
     print('radio',0,.309,.144,.043,.033)
     for(let s of [-1,1])cyl(.037*s,.312,.148,.008,.012,ink,tin,8,H)
@@ -494,8 +551,15 @@ export function coffeeHouse(k){
   }
   function pastryCase(){
     box(0,.026,0,1.324,.052,.564,green,enamel)
+    for(const s of [-1,1]){
+      box(.626*s,.31,.268,.009,.476,.01,ink,tin)
+      for(const y of [.068,.305,.55]){
+        cyl(.644*s,y,.287,.007,.012,gold,chrome,8,H)
+        plane(.644*s,y,.2935,.007,.0012,ink,tin,0,0,.4+s)
+      }
+    }
     for(let s of [-1,1]){
-      box(.65*s,.306,0,.009,.536,.55,W,clear)
+      plane(.65*s,.306,0,.538,.514,W,clear,0,H*s)
       for(let t of [-1,1])box(.648*s,.306,.267*t,.019,.53,.018,gold,chrome)
     }
     for(let y of [.067,.304,.554]){
@@ -829,7 +893,12 @@ export function coffeeHouse(k){
         box(s*.5,1.22,.218,.019,1.782,.02,W,lit)
         plane(s*.258,1.224,.394,.484,1.772,W,k.glazing('cooler'))
         for(let x of [.021,.513])box(s*x,1.22,.398,.031,1.784,.035,steel,chrome)
-        box(s*.079,1.21,.443,.027,.554,.049,iron,tin)
+        for(const t of [-1,1]){
+          box(s*.26,1.224+t*.889,.398,.499,.022,.028,steel,chrome)
+          box(s*.079,1.21+t*.258,.442,.031,.029,.082,steel,chrome)
+          cyl(s*.51,1.224+t*.711,.426,.014,.095,gold,chrome,9)
+        }
+        cyl(s*.079,1.21,.481,.017,.554,ink,enamel,12)
       }
       box(0,.153,0,1.175,.306,.817,iron,tin)
       box(0,2.226,0,1.175,.264,.817,green,tin)
@@ -838,6 +907,8 @@ export function coffeeHouse(k){
       for(let j=0;j<5;j++){
         const y=.319+.347*j
         box(0,y,.006,1.102,.029,.638,china,tin)
+        box(0,y+.033,.265,1.066,.007,.008,steel,chrome)
+        for(const x of [-.486,0,.486])box(x,y+.022,.265,.006,.041,.007,steel,chrome)
         for(let i=0;i<8;i++)if(rand()>.21)item(k,j===2?'carton':'bottle',-.433+i*.124,y+.015,.144+rand()*.089,i+j,rand()*.31)
       }
     })
@@ -900,7 +971,7 @@ export function coffeeHouse(k){
       shadow(x,1,z,.633,.61,.42)
       wall(x,1.344,z,.312,.686,.312)
     }
-    cup(1.699,1.984,-.426,true)
+    setting(1.699,1.984,-.426,true,china,1)
     print('map',1.302,1.986,-.467,.34,.361,-.18,-H)
     takeout(4.659,1.984,-.482,true)
     // The courier left a manifest and a grease pencil at the empty stool.
@@ -928,8 +999,8 @@ export function coffeeHouse(k){
         shadow(x,1,z,.943,.944,.55)
         if(!j&&side>0)readingTable(x,z)
         if(j!==0||side<0){
-          cup(x+.104,1.768,z+.126,j===0,j%2?green:china)
-          ring(x+.157,1.77,z+.145,.041,.002,0x6e472c,canvas)
+          setting(x+.104,1.768,z+.126,j===0,j%2?green:china,!j?-1:0)
+          ring(x+.22,1.769,z+.085,.038,.0012,0x6e472c,canvas)
           if(j===0)print('slip',x-.13,1.769,z+.114,.115,.162,-.32,-H)
         }
         if(j===1)print('map',x-.061,1.769,z-.134,.291,.309,-.41,-H)

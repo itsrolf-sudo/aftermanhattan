@@ -164,7 +164,9 @@ void main(){
   if(cooler>.5&&dist<3.6){
     float damp=(1.-smoothstep(.02,.235,rim+.062*(smear-.5)))*(1.-smoothstep(1.4,3.6,dist));
     float track=1.-.8*smoothstep(.55,.92,run);
-    fogged=.19*damp*track;
+    // Let cabinet cold collect at the bottom gasket. The wiped central
+    // strip still reveals the merchandise and the scratches on the far pane.
+    fogged=(.21+.22*(1.-smoothstep(.02,.4,st.y)))*damp*track;
     stain+=fogged;
     if(quality>0&&damp>.03){
       vec2 cell=pane*vec2(82.,64.);
@@ -203,8 +205,14 @@ void main(){
   float streetSide=finish.w*smoothstep(-.2,.12,-P.x*ray.x);
   bool hall=P.z>18.8&&P.z<32.2&&abs(P.x)<8.81&&P.y<17.43;
   bool interior=hall&&cameraPosition.z>19.17&&cameraPosition.z<31.86&&abs(cameraPosition.x)<8.47;
-  bool market=P.x< -9.86&&abs(P.z+6.)<5.85&&P.y<4.79&&cameraPosition.x< -10.;
-  if(interior||market)streetSide=0.;
+  // At the threshold the reflected scene changes hemispheres. Hold the
+  // indoor return on internal cabinet panes even from across the street.
+  float side=sign(P.x);
+  float district=side<0.?6.:(P.z< -40.?56.:18.);
+  bool market=abs(P.x)>9.84&&abs(P.z+district)<5.85&&P.y<4.79;
+  float turnIn=market?max(cooler,smoothstep(9.58,10.43,cameraPosition.x*side)):0.;
+  float roomView=interior?1.:turnIn;
+  streetSide*=1.-roomView;
   if(finish.z==0.)streetSide=1.;
   // The chilled cabinets have local lamps. Exterior dust and drops
   // follow skylight and lightning instead of glowing through the night.
@@ -220,8 +228,8 @@ void main(){
       reflection+=ttKey*glint*2.36*(1.-ttStorm)*(1.-.87*ttFog);
     }
   }
-  if((market||interior)&&dist<14.){
-    reflection+=(1.-smoothstep(8.,14.,dist))*roomReturn(P,ray,.135+.4*stain,housePower.x);
+  if(roomView>.001&&dist<14.){
+    reflection+=roomView*(1.-smoothstep(8.,14.,dist))*roomReturn(P,ray,.135+.4*stain,housePower.x);
   }
   if(interior&&P.y<9.55){
     float lamps=lampReturn(vec3(3.71,6.88,22.75)-P,ray)+lampReturn(vec3(-3.18,6.88,22.75)-P,ray);
@@ -233,6 +241,13 @@ void main(){
   float fresnel=clamp((.112+.835*edge)*finish.y*(1.-.19*fogged)+.16*liquid,0.,.96);
   vec3 grime=vec3(.134,.116,.097)*(.6+.6*smear);
   grime+=vec3(.084,.118,.156)*fogged;
+  // Retain the salt band and heavy film around putty, while the centres
+  // of the display windows have been wiped down from the boardwalk.
+  if(finish.z>.006&&finish.w>.5&&abs(P.x)>9.7&&P.y<4.4){
+    float swept=smoothstep(.045,.23,rim+.05*(run-.5))*smoothstep(1.31,2.3,P.y);
+    stain*=1.-.49*swept;
+    fresnel*=1.-.22*swept*(1.-edge);
+  }
   float haze=min(stain,.65)*(1.-fresnel);
   vec3 radiance=reflection*fresnel+grime*haze*ambient;
   // The lower lip of a curved drop collects the broad light of the sky

@@ -1,4 +1,4 @@
-// One compact atlas for seven occupied bays. Project onto the walls of
+// One compact atlas for nine occupied bays. Project onto the walls of
 // each room before addressing a face, so returns stay anchored as we walk.
 // Three's WebP textures use bottom-up UVs. The face order and 25% overscan
 // match tools/bake-rooms.cjs. No scene capture or readback at runtime.
@@ -17,7 +17,14 @@ vec3 roomReturn(vec3 p,vec3 ray,float rough,float power){
            shopFloor?vec3(-4.,11.28,25.15):vec3(-3.85,15.11,27.08);
   vec3 lo=shop?vec3(-20.84,1.,-11.75):vec3(-8.36,hall?1.65:shopFloor?9.55:13.5,19.34);
   vec3 hi=shop?vec3(-10.,4.77,-.25):vec3(8.36,hall?9.35:shopFloor?13.30:17.25,31.66);
-  if(p.z< -12.){
+  if(shop&&p.x>0.){
+    bool cafe=p.z< -40.;
+    float bay=cafe?-56.:-18.;
+    level=cafe?8.:7.;
+    eye=cafe?vec3(13.14,2.55,-57.08):vec3(13.35,2.51,-18.58);
+    lo=vec3(10.,1.,bay-5.75);
+    hi=vec3(20.84,4.77,bay+5.75);
+  }else if(p.z< -12.){
     bool back=p.x< -16.16;
     bool bed=back&&p.z< -19.5;
     level=bed?6.:back?5.:4.;
@@ -41,7 +48,7 @@ vec3 roomReturn(vec3 p,vec3 ray,float rough,float power){
     face=d.x>0.?1.:3.;
     q=vec2(sign(d.x)*d.z,d.y)/a.x;
   }
-  vec2 uv=(vec2(face,6.-level)+.5+.4*q)/vec2(6.,7.);
+  vec2 uv=(vec2(face,8.-level)+.5+.4*q)/vec2(6.,9.);
   vec3 c=textureLod(ttRooms,uv,clamp(.4+5.2*rough,.6,4.)).rgb;
   // The bake includes the film shoulder. Restore its radiance range,
   // weighting bright windowpanes toward the current daylight and dark
@@ -55,24 +62,34 @@ vec3 roomReturn(vec3 p,vec3 ray,float rough,float power){
 
 export const roomMask=`
   bool inMarket=worldPt.x< -10.&&worldPt.x> -20.95&&abs(worldPt.z+6.)<5.8&&worldPt.y>.97&&worldPt.y<4.79;
+  bool counterBay=worldPt.x>9.98&&worldPt.x<20.95&&worldPt.y>.97&&worldPt.y<4.79&&
+                  min(abs(worldPt.z+18.),abs(worldPt.z+56.))<5.8;
   bool inHouse=worldPt.z>19.31&&worldPt.z<31.71&&abs(worldPt.x)<8.4&&worldPt.y>1.62&&worldPt.y<17.31;
 `
 
 export const interiorFinish=`
-  #if defined(TT_POOL) || defined(TT_TILE) || defined(TT_HIDE)
+  #if defined(TT_POOL) || defined(TT_TILE) || defined(TT_HIDE) || defined(TT_CHINA)
     float polished=0.;
-    if(inHouse||inMarket){
+    if(inHouse||inMarket||counterBay){
       float facing=step(.71,nWorld.y);
       float falloff=1.-smoothstep(10.,17.,ttRange);
+      #ifdef TT_CHINA
+        // Fired glaze and plated hardware catch the shape of the actual room.
+        polished=.46+.61*metalnessFactor;
+        roughnessFactor=clamp(roughnessFactor+.14*(grainNoise-.5)+.07*(stain-.5),.17,.53);
+      #endif
       #ifdef TT_TILE
         // Damp sand collects behind the threshold. Dry grout interrupts
         // the wet film and the beaten path has a smoother glaze.
-        float path=1.-smoothstep(.18,1.96,abs(worldPt.z+4.4+.32*sin(worldPt.x)));
+        float storefront=worldPt.x<0.?6.:(worldPt.z< -40.?56.:18.);
+        float path=1.-smoothstep(.18,1.96,abs(worldPt.z+storefront+sign(worldPt.x)*1.6+.32*sin(worldPt.x)));
         float damper=ttRange<17.?billow(worldPt*vec3(1.04,.1,1.47))+.23*stain+.08*grainNoise:0.;
-        float wet=smoothstep(.63,.81,damper+.084*path+.122*smoothstep(-15.,-10.,worldPt.x));
+        float wet=smoothstep(.63,.81,damper+.084*path+.122*(1.-smoothstep(10.,15.,abs(worldPt.x))));
         wet*=1.-smoothstep(.67,.98,roughnessFactor);
         polished=falloff*(.39+.81*wet+.1*path);
-        diffuseColor.rgb*=.68-.26*wet*falloff;
+        // Glaze darkens in the joints first. Preserve dry chips on the lips.
+        diffuseColor.rgb*=(.72-.32*wet*falloff)*mix(vec3(1.),vec3(.78,.9,.99),path*.5);
+        polished*=1.17;
         roughnessFactor=mix(roughnessFactor,.145,.83*wet*falloff);
       #endif
       #ifdef TT_POOL
@@ -142,13 +159,13 @@ export const interiorSheen=`
       sheen+=roomReturn(worldPt,reflectedDir,.13,1.)*.83;
     }
   #endif
-  #if defined(TT_POOL) || defined(TT_TILE) || defined(TT_HIDE)
-    if((inMarket||inHouse)&&ttRange<17.){
+  #if defined(TT_POOL) || defined(TT_TILE) || defined(TT_HIDE) || defined(TT_CHINA)
+    if((inMarket||inHouse||counterBay)&&ttRange<17.){
       float response=polished*(.285+1.21*edge)+metalnessFactor*(.29+.54*edge);
       #ifdef TT_HIDE
         response+=.073+.59*edge;
       #endif
-      if(response>.016){
+      if(response>.002){
         vec3 returned=roomReturn(worldPt,reflectedDir,roughnessFactor,housePower.x);
         sheen+=returned*spec*spec*response*(1.-smoothstep(11.,17.,ttRange))*cavities;
       }

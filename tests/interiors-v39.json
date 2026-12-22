@@ -1,0 +1,1252 @@
+{
+  "version": 39,
+  "previous": 38,
+  "machine": "Software WebGL 2 / ANGLE / Mesa llvmpipe. No hardware frame-rate measurement.",
+  "district": [
+    {
+      "buffers": 522,
+      "triangles": 1632172,
+      "bytes": 76182437,
+      "canvasTexels": 51158528
+    },
+    {
+      "buffers": 522,
+      "triangles": 1630674,
+      "bytes": 75002393,
+      "canvasTexels": 51158528
+    }
+  ],
+  "enclosedTriangles": 48652,
+  "checks": {
+    "structure": {
+      "frames": 192,
+      "passes": 332,
+      "checked": 5549974,
+      "failed": 0,
+      "lost": 0,
+      "plates": 0
+    },
+    "stability": {
+      "frames": 957,
+      "passes": 8625,
+      "screens": 957,
+      "resizes": 159,
+      "flashes": 38,
+      "minMean": 17.952799479166668,
+      "minRange": 16,
+      "largestDelta": 0.9926542014304971
+    },
+    "lighting": {
+      "pane": {
+        "mean": 0.0,
+        "area": 0.0,
+        "returnGreen": 0.0
+      },
+      "bodega": {
+        "mean": 0.0,
+        "area": 0.0,
+        "returnGreen": 0.0
+      },
+      "mercer": {
+        "mean": 0.0,
+        "area": 0.0,
+        "returnGreen": 0.0
+      },
+      "hall": {
+        "mean": 0.0101,
+        "area": 0.004,
+        "returnGreen": 0.009
+      },
+      "workshop": {
+        "mean": 0.0051,
+        "area": 0.008,
+        "returnGreen": 0.004
+      },
+      "roof": {
+        "mean": 0.0004,
+        "area": 0.0,
+        "returnGreen": 0.0
+      },
+      "pizza": {
+        "mean": 0.0,
+        "area": 0.0,
+        "returnGreen": 0.0
+      },
+      "vintage": {
+        "mean": 0.0,
+        "area": 0.0,
+        "returnGreen": 0.0
+      },
+      "laundry": {
+        "mean": 0.0543,
+        "area": 0.0,
+        "returnGreen": 0.0
+      },
+      "deli": {
+        "mean": 0.0,
+        "area": 0.0,
+        "returnGreen": 0.0
+      },
+      "apartment": {
+        "mean": 0.0004,
+        "area": 0.0,
+        "returnGreen": 0.0
+      }
+    },
+    "thresholdMaxLuminanceChange": {
+      "bodega": 3.1966839250493138,
+      "shelter": 1.9038666995397762
+    }
+  },
+  "boot": {
+    "desktop": {
+      "loaded": 68,
+      "uploaded": 68,
+      "peakDecodedBytes": 18874368,
+      "pendingBytes": 0,
+      "rssMaxKiB": 2050184
+    },
+    "portrait": {
+      "loaded": 68,
+      "uploaded": 68,
+      "peakDecodedBytes": 18874368,
+      "pendingBytes": 0,
+      "rssMaxKiB": 1951936
+    },
+    "desktopRoute": {
+      "probes": 132,
+      "changes": 8,
+      "rssMaxKiB": 2050184
+    },
+    "portraitRoute": {
+      "probes": 84,
+      "rssMaxKiB": 1951936
+    }
+  },
+  "captures": {
+    "before": {
+      "pizza-4-2": {
+        "calls": 85,
+        "triangles": 25231
+      },
+      "vintage-4-2": {
+        "calls": 63,
+        "triangles": 18470
+      },
+      "laundry-4-2": {
+        "calls": 73,
+        "triangles": 23590
+      },
+      "bodega-4-2": {
+        "calls": 64,
+        "triangles": 42654
+      },
+      "cooler-4-2": {
+        "calls": 231,
+        "triangles": 119420
+      },
+      "deli-4-2": {
+        "calls": 53,
+        "triangles": 41329
+      },
+      "coffee-4-2": {
+        "calls": 63,
+        "triangles": 42072
+      },
+      "counter-4-2": {
+        "calls": 56,
+        "triangles": 31680
+      },
+      "drinks-4-2": {
+        "calls": 227,
+        "triangles": 196448
+      },
+      "roof-4-2": {
+        "calls": 64,
+        "triangles": 54044
+      },
+      "lounge-4-2": {
+        "calls": 76,
+        "triangles": 58051
+      },
+      "tent-4-2": {
+        "calls": 89,
+        "triangles": 31137
+      },
+      "garden-4-2": {
+        "calls": 56,
+        "triangles": 19129
+      },
+      "commons-4-2": {
+        "calls": 71,
+        "triangles": 44095
+      },
+      "kitchen-4-2": {
+        "calls": 80,
+        "triangles": 32454
+      },
+      "dorm-4-2": {
+        "calls": 54,
+        "triangles": 24071
+      },
+      "workshop-4-2": {
+        "calls": 52,
+        "triangles": 40399
+      },
+      "shelter-4-2": {
+        "calls": 111,
+        "triangles": 84503
+      },
+      "flat-4-2": {
+        "calls": 177,
+        "triangles": 115639
+      },
+      "transfer-4-2": {
+        "calls": 44,
+        "triangles": 33901
+      },
+      "prep-4-2": {
+        "calls": 73,
+        "triangles": 28735
+      },
+      "night-2-4": {
+        "calls": 65,
+        "triangles": 68480
+      }
+    },
+    "after": {
+      "pizza-4-2": {
+        "calls": 85,
+        "triangles": 26126
+      },
+      "vintage-4-2": {
+        "calls": 64,
+        "triangles": 20693
+      },
+      "laundry-4-2": {
+        "calls": 72,
+        "triangles": 24382
+      },
+      "bodega-4-2": {
+        "calls": 64,
+        "triangles": 42253
+      },
+      "cooler-4-2": {
+        "calls": 233,
+        "triangles": 119616
+      },
+      "deli-4-2": {
+        "calls": 54,
+        "triangles": 43167
+      },
+      "coffee-4-2": {
+        "calls": 61,
+        "triangles": 50559
+      },
+      "counter-4-2": {
+        "calls": 54,
+        "triangles": 39989
+      },
+      "drinks-4-2": {
+        "calls": 225,
+        "triangles": 198096
+      },
+      "roof-4-2": {
+        "calls": 64,
+        "triangles": 53714
+      },
+      "lounge-4-2": {
+        "calls": 76,
+        "triangles": 57753
+      },
+      "tent-4-2": {
+        "calls": 88,
+        "triangles": 31414
+      },
+      "garden-4-2": {
+        "calls": 57,
+        "triangles": 19398
+      },
+      "commons-4-2": {
+        "calls": 73,
+        "triangles": 44570
+      },
+      "kitchen-4-2": {
+        "calls": 80,
+        "triangles": 32512
+      },
+      "dorm-4-2": {
+        "calls": 55,
+        "triangles": 25547
+      },
+      "workshop-4-2": {
+        "calls": 52,
+        "triangles": 38581
+      },
+      "shelter-4-2": {
+        "calls": 112,
+        "triangles": 85938
+      },
+      "flat-4-2": {
+        "calls": 175,
+        "triangles": 114508
+      },
+      "transfer-4-2": {
+        "calls": 45,
+        "triangles": 33501
+      },
+      "prep-4-2": {
+        "calls": 73,
+        "triangles": 28893
+      },
+      "night-2-4": {
+        "calls": 65,
+        "triangles": 68079
+      }
+    }
+  },
+  "timings": {
+    "desktop": {
+      "settings": {
+        "width": 416,
+        "height": 234,
+        "quality": 1,
+        "warmup": 6,
+        "frames": 18,
+        "hz": 60,
+        "which": "1234",
+        "views": [
+          [
+            -4.8,
+            1,
+            4,
+            0.183,
+            -0.016
+          ],
+          [
+            -8.395,
+            17.689,
+            10.64,
+            -0.297,
+            -0.17
+          ],
+          [
+            -13.21,
+            1,
+            -4.84,
+            1.56,
+            -0.18
+          ],
+          [
+            11.973,
+            1,
+            -57.483,
+            -1.858,
+            -0.148
+          ],
+          [
+            -5.29,
+            1.65,
+            19.97,
+            3.86,
+            -0.108
+          ]
+        ],
+        "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1)",
+        "lpThreads": "3",
+        "queue": 4,
+        "timer": "EXT_disjoint_timer_query_webgl2"
+      },
+      "weather": {
+        "name": "dynamic",
+        "rain": 0.39,
+        "storm": 0.46
+      },
+      "before": {
+        "aggregate": {
+          "name": "all",
+          "avgMs": 200.9282,
+          "controlsMs": 0.6701,
+          "submitMs": 196.9842,
+          "finishMs": 3.944,
+          "processMs": 422.5303,
+          "p95Ms": 411.4746,
+          "maxMs": 666.9268,
+          "calls": 137.7639,
+          "triangles": 152111.3889,
+          "passes": 7.1667,
+          "simMeters": 1.8245,
+          "elapsedMs": 195.5215,
+          "validQueries": 72
+        },
+        "rows": [
+          {
+            "name": "roof",
+            "avgMs": 297.7301,
+            "controlsMs": 0.5316,
+            "submitMs": 294.3851,
+            "finishMs": 3.345,
+            "processMs": 663.0311,
+            "p95Ms": 641.9911,
+            "maxMs": 641.9911,
+            "calls": 293.1667,
+            "triangles": 406357.8333,
+            "passes": 7.2778,
+            "simMeters": 0.395,
+            "elapsedMs": 287.9921,
+            "validQueries": 18
+          },
+          {
+            "name": "bodega",
+            "avgMs": 198.0026,
+            "controlsMs": 1.2372,
+            "submitMs": 192.6135,
+            "finishMs": 5.3891,
+            "processMs": 389.1087,
+            "p95Ms": 666.9268,
+            "maxMs": 666.9268,
+            "calls": 65.8333,
+            "triangles": 50901.3333,
+            "passes": 6.8889,
+            "simMeters": 0.4765,
+            "elapsedMs": 192.4585,
+            "validQueries": 18
+          },
+          {
+            "name": "cafe",
+            "avgMs": 92.1675,
+            "controlsMs": 0.4168,
+            "submitMs": 89.3373,
+            "finishMs": 2.8302,
+            "processMs": 191.923,
+            "p95Ms": 235.5819,
+            "maxMs": 235.5819,
+            "calls": 64.1667,
+            "triangles": 53907,
+            "passes": 6.8889,
+            "simMeters": 0.4765,
+            "elapsedMs": 89.1432,
+            "validQueries": 18
+          },
+          {
+            "name": "shelter",
+            "avgMs": 215.8127,
+            "controlsMs": 0.4946,
+            "submitMs": 211.601,
+            "finishMs": 4.2117,
+            "processMs": 446.0582,
+            "p95Ms": 355.5464,
+            "maxMs": 355.5464,
+            "calls": 127.8889,
+            "triangles": 97279.3889,
+            "passes": 7.6111,
+            "simMeters": 0.4765,
+            "elapsedMs": 212.4922,
+            "validQueries": 18
+          }
+        ],
+        "rssMaxKiB": 1905356,
+        "programs": 113,
+        "samplers": 16,
+        "glChecks": 101,
+        "uploads": 68
+      },
+      "after": {
+        "aggregate": {
+          "name": "all",
+          "avgMs": 203.3149,
+          "controlsMs": 0.6704,
+          "submitMs": 198.8683,
+          "finishMs": 4.4466,
+          "processMs": 429.5828,
+          "p95Ms": 449.1482,
+          "maxMs": 899.3629,
+          "calls": 137.2222,
+          "triangles": 153591.7778,
+          "passes": 7.1667,
+          "simMeters": 1.8245,
+          "elapsedMs": 198.8979,
+          "validQueries": 72
+        },
+        "rows": [
+          {
+            "name": "roof",
+            "avgMs": 329.5144,
+            "controlsMs": 0.5248,
+            "submitMs": 326.4958,
+            "finishMs": 3.0185,
+            "processMs": 753.6349,
+            "p95Ms": 899.3629,
+            "maxMs": 899.3629,
+            "calls": 293,
+            "triangles": 404065.6667,
+            "passes": 7.2778,
+            "simMeters": 0.395,
+            "elapsedMs": 326.11,
+            "validQueries": 18
+          },
+          {
+            "name": "bodega",
+            "avgMs": 165.2978,
+            "controlsMs": 1.3962,
+            "submitMs": 158.0521,
+            "finishMs": 7.2457,
+            "processMs": 325.1523,
+            "p95Ms": 715.9793,
+            "maxMs": 715.9793,
+            "calls": 65.8333,
+            "triangles": 50242.6667,
+            "passes": 6.8889,
+            "simMeters": 0.4765,
+            "elapsedMs": 157.9776,
+            "validQueries": 18
+          },
+          {
+            "name": "cafe",
+            "avgMs": 82.952,
+            "controlsMs": 0.2453,
+            "submitMs": 80.2034,
+            "finishMs": 2.7486,
+            "processMs": 179.6732,
+            "p95Ms": 110.0594,
+            "maxMs": 110.0594,
+            "calls": 62.1667,
+            "triangles": 61676.6667,
+            "passes": 6.8889,
+            "simMeters": 0.4765,
+            "elapsedMs": 80.4748,
+            "validQueries": 18
+          },
+          {
+            "name": "shelter",
+            "avgMs": 235.4956,
+            "controlsMs": 0.5152,
+            "submitMs": 230.7219,
+            "finishMs": 4.7737,
+            "processMs": 459.8708,
+            "p95Ms": 440.2544,
+            "maxMs": 440.2544,
+            "calls": 127.8889,
+            "triangles": 98382.1111,
+            "passes": 7.6111,
+            "simMeters": 0.4765,
+            "elapsedMs": 231.0295,
+            "validQueries": 18
+          }
+        ],
+        "rssMaxKiB": 1929392,
+        "programs": 113,
+        "samplers": 16,
+        "glChecks": 101,
+        "uploads": 68
+      }
+    },
+    "portrait": {
+      "settings": {
+        "width": 234,
+        "height": 416,
+        "quality": 0,
+        "warmup": 6,
+        "frames": 18,
+        "hz": 60,
+        "which": "1234",
+        "views": [
+          [
+            -4.8,
+            1,
+            4,
+            0.183,
+            -0.016
+          ],
+          [
+            -8.395,
+            17.689,
+            10.64,
+            -0.297,
+            -0.17
+          ],
+          [
+            -13.21,
+            1,
+            -4.84,
+            1.56,
+            -0.18
+          ],
+          [
+            11.973,
+            1,
+            -57.483,
+            -1.858,
+            -0.148
+          ],
+          [
+            -5.29,
+            1.65,
+            19.97,
+            3.86,
+            -0.108
+          ]
+        ],
+        "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1)",
+        "lpThreads": "3",
+        "queue": 2,
+        "timer": "EXT_disjoint_timer_query_webgl2"
+      },
+      "weather": {
+        "name": "dynamic",
+        "rain": 0.39,
+        "storm": 0.46
+      },
+      "before": {
+        "aggregate": {
+          "name": "all",
+          "avgMs": 167.9471,
+          "controlsMs": 0.5676,
+          "submitMs": 163.5813,
+          "finishMs": 4.3658,
+          "processMs": 340.0604,
+          "p95Ms": 368.2521,
+          "maxMs": 526.512,
+          "calls": 123.3194,
+          "triangles": 105402.9028,
+          "passes": 6.8889,
+          "simMeters": 1.8245,
+          "elapsedMs": 163.7333,
+          "validQueries": 72
+        },
+        "rows": [
+          {
+            "name": "roof",
+            "avgMs": 266.0848,
+            "controlsMs": 0.4649,
+            "submitMs": 262.7864,
+            "finishMs": 3.2984,
+            "processMs": 580.8123,
+            "p95Ms": 486.1584,
+            "maxMs": 486.1584,
+            "calls": 284.3889,
+            "triangles": 305269.1667,
+            "passes": 6.9444,
+            "simMeters": 0.395,
+            "elapsedMs": 261.9259,
+            "validQueries": 18
+          },
+          {
+            "name": "bodega",
+            "avgMs": 106.774,
+            "controlsMs": 0.7124,
+            "submitMs": 102.2969,
+            "finishMs": 4.4771,
+            "processMs": 217.7891,
+            "p95Ms": 220.1081,
+            "maxMs": 220.1081,
+            "calls": 51.3889,
+            "triangles": 29355.1111,
+            "passes": 6.7222,
+            "simMeters": 0.4765,
+            "elapsedMs": 102.6746,
+            "validQueries": 18
+          },
+          {
+            "name": "cafe",
+            "avgMs": 153.8265,
+            "controlsMs": 0.6733,
+            "submitMs": 148.4537,
+            "finishMs": 5.3727,
+            "processMs": 275.9306,
+            "p95Ms": 526.512,
+            "maxMs": 526.512,
+            "calls": 60.0556,
+            "triangles": 33735.4444,
+            "passes": 6.7222,
+            "simMeters": 0.4765,
+            "elapsedMs": 148.3447,
+            "validQueries": 18
+          },
+          {
+            "name": "shelter",
+            "avgMs": 145.1031,
+            "controlsMs": 0.4198,
+            "submitMs": 140.7882,
+            "finishMs": 4.3149,
+            "processMs": 285.7096,
+            "p95Ms": 368.2521,
+            "maxMs": 368.2521,
+            "calls": 97.4444,
+            "triangles": 53251.8889,
+            "passes": 7.1667,
+            "simMeters": 0.4765,
+            "elapsedMs": 141.9883,
+            "validQueries": 18
+          }
+        ],
+        "rssMaxKiB": 1843008,
+        "programs": 111,
+        "samplers": 16,
+        "glChecks": 101,
+        "uploads": 68
+      },
+      "after": {
+        "aggregate": {
+          "name": "all",
+          "avgMs": 176.1264,
+          "controlsMs": 0.5694,
+          "submitMs": 171.4258,
+          "finishMs": 4.7006,
+          "processMs": 352.3335,
+          "p95Ms": 366.6675,
+          "maxMs": 588.8711,
+          "calls": 122.9861,
+          "triangles": 106720.4583,
+          "passes": 6.8889,
+          "simMeters": 1.8245,
+          "elapsedMs": 171.9782,
+          "validQueries": 72
+        },
+        "rows": [
+          {
+            "name": "roof",
+            "avgMs": 259.5951,
+            "controlsMs": 0.5809,
+            "submitMs": 255.8826,
+            "finishMs": 3.7125,
+            "processMs": 552.6808,
+            "p95Ms": 588.8711,
+            "maxMs": 588.8711,
+            "calls": 284.2778,
+            "triangles": 303656.8333,
+            "passes": 6.9444,
+            "simMeters": 0.395,
+            "elapsedMs": 256.1726,
+            "validQueries": 18
+          },
+          {
+            "name": "bodega",
+            "avgMs": 117.9665,
+            "controlsMs": 0.5679,
+            "submitMs": 112.7607,
+            "finishMs": 5.2058,
+            "processMs": 234.1782,
+            "p95Ms": 218.5949,
+            "maxMs": 218.5949,
+            "calls": 51.3889,
+            "triangles": 29180.4444,
+            "passes": 6.7222,
+            "simMeters": 0.4765,
+            "elapsedMs": 113.2004,
+            "validQueries": 18
+          },
+          {
+            "name": "cafe",
+            "avgMs": 194.1572,
+            "controlsMs": 0.6973,
+            "submitMs": 187.852,
+            "finishMs": 6.3052,
+            "processMs": 343.2081,
+            "p95Ms": 580.4984,
+            "maxMs": 580.4984,
+            "calls": 59.0556,
+            "triangles": 39896.7778,
+            "passes": 6.7222,
+            "simMeters": 0.4765,
+            "elapsedMs": 188.5596,
+            "validQueries": 18
+          },
+          {
+            "name": "shelter",
+            "avgMs": 132.787,
+            "controlsMs": 0.4315,
+            "submitMs": 129.2081,
+            "finishMs": 3.579,
+            "processMs": 279.2667,
+            "p95Ms": 194.2426,
+            "maxMs": 194.2426,
+            "calls": 97.2222,
+            "triangles": 54147.7778,
+            "passes": 7.1667,
+            "simMeters": 0.4765,
+            "elapsedMs": 129.9803,
+            "validQueries": 18
+          }
+        ],
+        "rssMaxKiB": 1855076,
+        "programs": 111,
+        "samplers": 16,
+        "glChecks": 101,
+        "uploads": 68
+      }
+    },
+    "return": {
+      "settings": {
+        "width": 416,
+        "height": 234,
+        "quality": 1,
+        "warmup": 14,
+        "frames": 42,
+        "hz": 60,
+        "which": "1234",
+        "views": [
+          [
+            -4.8,
+            1,
+            4,
+            0.183,
+            -0.016
+          ],
+          [
+            -8.395,
+            17.689,
+            10.64,
+            -0.297,
+            -0.17
+          ],
+          [
+            -13.21,
+            1,
+            -4.84,
+            1.56,
+            -0.18
+          ],
+          [
+            11.973,
+            1,
+            -57.483,
+            -1.858,
+            -0.148
+          ],
+          [
+            -5.29,
+            1.65,
+            19.97,
+            3.86,
+            -0.108
+          ]
+        ],
+        "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1)",
+        "lpThreads": "3",
+        "queue": 4,
+        "roundTrip": true,
+        "timer": "EXT_disjoint_timer_query_webgl2"
+      },
+      "weather": {
+        "name": "dynamic",
+        "rain": 0.39,
+        "storm": 0.46
+      },
+      "before": {
+        "aggregate": {
+          "name": "all",
+          "avgMs": 193.6706,
+          "controlsMs": 0.7152,
+          "submitMs": 190.2028,
+          "finishMs": 3.4678,
+          "processMs": 432.9993,
+          "p95Ms": 556.0537,
+          "maxMs": 715.7755,
+          "calls": 136.1429,
+          "triangles": 151241.25,
+          "passes": 7.1488,
+          "simMeters": 3.8909,
+          "elapsedMs": 188.6259,
+          "validQueries": 168
+        },
+        "rows": [
+          {
+            "name": "roof",
+            "avgMs": 371.7377,
+            "controlsMs": 1.3234,
+            "submitMs": 367.9385,
+            "finishMs": 3.7992,
+            "processMs": 910.428,
+            "p95Ms": 616.0045,
+            "maxMs": 715.7755,
+            "calls": 293.2857,
+            "triangles": 409003.4048,
+            "passes": 7.2143,
+            "simMeters": 0.8534,
+            "elapsedMs": 366.1379,
+            "validQueries": 42
+          },
+          {
+            "name": "bodega",
+            "avgMs": 130.9267,
+            "controlsMs": 0.7103,
+            "submitMs": 127.162,
+            "finishMs": 3.7646,
+            "processMs": 286.1368,
+            "p95Ms": 254.9649,
+            "maxMs": 326.2075,
+            "calls": 59.6905,
+            "triangles": 50163.4286,
+            "passes": 6.9286,
+            "simMeters": 1.0125,
+            "elapsedMs": 121.5746,
+            "validQueries": 42
+          },
+          {
+            "name": "cafe",
+            "avgMs": 110.9707,
+            "controlsMs": 0.3515,
+            "submitMs": 107.7475,
+            "finishMs": 3.2232,
+            "processMs": 230.6555,
+            "p95Ms": 208.7612,
+            "maxMs": 303.1198,
+            "calls": 60.3095,
+            "triangles": 49471.619,
+            "passes": 6.881,
+            "simMeters": 1.0125,
+            "elapsedMs": 107.7082,
+            "validQueries": 42
+          },
+          {
+            "name": "shelter",
+            "avgMs": 161.0473,
+            "controlsMs": 0.4756,
+            "submitMs": 157.9632,
+            "finishMs": 3.0841,
+            "processMs": 304.7771,
+            "p95Ms": 346.3362,
+            "maxMs": 631.9122,
+            "calls": 131.2857,
+            "triangles": 96326.5476,
+            "passes": 7.5714,
+            "simMeters": 1.0125,
+            "elapsedMs": 159.0827,
+            "validQueries": 42
+          }
+        ],
+        "rssMaxKiB": 1929284,
+        "programs": 113,
+        "samplers": 16,
+        "glChecks": 229,
+        "uploads": 68
+      },
+      "after": {
+        "aggregate": {
+          "name": "all",
+          "avgMs": 191.4828,
+          "controlsMs": 0.4823,
+          "submitMs": 187.7676,
+          "finishMs": 3.7153,
+          "processMs": 430.9199,
+          "p95Ms": 425.3406,
+          "maxMs": 956.5678,
+          "calls": 135.6071,
+          "triangles": 152826.0536,
+          "passes": 7.1488,
+          "simMeters": 3.8909,
+          "elapsedMs": 188.4773,
+          "validQueries": 168
+        },
+        "rows": [
+          {
+            "name": "roof",
+            "avgMs": 390.5954,
+            "controlsMs": 0.4015,
+            "submitMs": 386.27,
+            "finishMs": 4.3254,
+            "processMs": 931.6978,
+            "p95Ms": 757.0745,
+            "maxMs": 956.5678,
+            "calls": 293.1429,
+            "triangles": 407289.2619,
+            "passes": 7.2143,
+            "simMeters": 0.8534,
+            "elapsedMs": 387.2144,
+            "validQueries": 42
+          },
+          {
+            "name": "bodega",
+            "avgMs": 131.077,
+            "controlsMs": 0.5245,
+            "submitMs": 127.2927,
+            "finishMs": 3.7843,
+            "processMs": 291.2144,
+            "p95Ms": 231.7664,
+            "maxMs": 341.4387,
+            "calls": 59.6905,
+            "triangles": 49503.0476,
+            "passes": 6.9286,
+            "simMeters": 1.0125,
+            "elapsedMs": 127.5512,
+            "validQueries": 42
+          },
+          {
+            "name": "cafe",
+            "avgMs": 93.4336,
+            "controlsMs": 0.3974,
+            "submitMs": 89.6305,
+            "finishMs": 3.8031,
+            "processMs": 205.1729,
+            "p95Ms": 126.2786,
+            "maxMs": 151.9536,
+            "calls": 58.3095,
+            "triangles": 57364.6667,
+            "passes": 6.881,
+            "simMeters": 1.0125,
+            "elapsedMs": 91.2193,
+            "validQueries": 42
+          },
+          {
+            "name": "shelter",
+            "avgMs": 150.8252,
+            "controlsMs": 0.6057,
+            "submitMs": 147.877,
+            "finishMs": 2.9482,
+            "processMs": 295.5946,
+            "p95Ms": 233.0388,
+            "maxMs": 363.1894,
+            "calls": 131.2857,
+            "triangles": 97147.2381,
+            "passes": 7.5714,
+            "simMeters": 1.0125,
+            "elapsedMs": 147.9244,
+            "validQueries": 42
+          }
+        ],
+        "rssMaxKiB": 1921336,
+        "programs": 113,
+        "samplers": 16,
+        "glChecks": 229,
+        "uploads": 68
+      }
+    },
+    "return-p": {
+      "settings": {
+        "width": 234,
+        "height": 416,
+        "quality": 0,
+        "warmup": 14,
+        "frames": 42,
+        "hz": 60,
+        "which": "1234",
+        "views": [
+          [
+            -4.8,
+            1,
+            4,
+            0.183,
+            -0.016
+          ],
+          [
+            -8.395,
+            17.689,
+            10.64,
+            -0.297,
+            -0.17
+          ],
+          [
+            -13.21,
+            1,
+            -4.84,
+            1.56,
+            -0.18
+          ],
+          [
+            11.973,
+            1,
+            -57.483,
+            -1.858,
+            -0.148
+          ],
+          [
+            -5.29,
+            1.65,
+            19.97,
+            3.86,
+            -0.108
+          ]
+        ],
+        "renderer": "ANGLE (Mesa, llvmpipe (LLVM 19.1.7 256 bits), OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1)",
+        "lpThreads": "3",
+        "queue": 2,
+        "roundTrip": true,
+        "timer": "EXT_disjoint_timer_query_webgl2"
+      },
+      "weather": {
+        "name": "dynamic",
+        "rain": 0.39,
+        "storm": 0.46
+      },
+      "before": {
+        "aggregate": {
+          "name": "all",
+          "avgMs": 106.7852,
+          "controlsMs": 0.3737,
+          "submitMs": 104.2903,
+          "finishMs": 2.4949,
+          "processMs": 215.4243,
+          "p95Ms": 238.3956,
+          "maxMs": 420.9145,
+          "calls": 117.6905,
+          "triangles": 98764.8869,
+          "passes": 6.9048,
+          "simMeters": 3.8909,
+          "elapsedMs": 104.4385,
+          "validQueries": 168
+        },
+        "rows": [
+          {
+            "name": "roof",
+            "avgMs": 212.9808,
+            "controlsMs": 0.6428,
+            "submitMs": 210.0298,
+            "finishMs": 2.951,
+            "processMs": 423.9137,
+            "p95Ms": 381.9162,
+            "maxMs": 420.9145,
+            "calls": 266.4524,
+            "triangles": 280440.6667,
+            "passes": 6.9762,
+            "simMeters": 0.8534,
+            "elapsedMs": 208.8082,
+            "validQueries": 42
+          },
+          {
+            "name": "bodega",
+            "avgMs": 66.8339,
+            "controlsMs": 0.3637,
+            "submitMs": 64.2644,
+            "finishMs": 2.5695,
+            "processMs": 138.9221,
+            "p95Ms": 93.2214,
+            "maxMs": 135.2942,
+            "calls": 50.7381,
+            "triangles": 26473.3333,
+            "passes": 6.7143,
+            "simMeters": 1.0125,
+            "elapsedMs": 64.5114,
+            "validQueries": 42
+          },
+          {
+            "name": "cafe",
+            "avgMs": 63.6598,
+            "controlsMs": 0.2355,
+            "submitMs": 61.577,
+            "finishMs": 2.0829,
+            "processMs": 122.561,
+            "p95Ms": 99.9339,
+            "maxMs": 167.7114,
+            "calls": 58.2619,
+            "triangles": 33576.8571,
+            "passes": 6.6905,
+            "simMeters": 1.0125,
+            "elapsedMs": 62.0595,
+            "validQueries": 42
+          },
+          {
+            "name": "shelter",
+            "avgMs": 83.6664,
+            "controlsMs": 0.2528,
+            "submitMs": 81.2901,
+            "finishMs": 2.3763,
+            "processMs": 176.3003,
+            "p95Ms": 107.0024,
+            "maxMs": 133.893,
+            "calls": 95.3095,
+            "triangles": 54568.6905,
+            "passes": 7.2381,
+            "simMeters": 1.0125,
+            "elapsedMs": 82.3749,
+            "validQueries": 42
+          }
+        ],
+        "rssMaxKiB": 1868336,
+        "programs": 111,
+        "samplers": 16,
+        "glChecks": 229,
+        "uploads": 68
+      },
+      "after": {
+        "aggregate": {
+          "name": "all",
+          "avgMs": 105.0892,
+          "controlsMs": 0.5484,
+          "submitMs": 102.784,
+          "finishMs": 2.3052,
+          "processMs": 214.7575,
+          "p95Ms": 217.9857,
+          "maxMs": 552.4601,
+          "calls": 117.4286,
+          "triangles": 100211.5417,
+          "passes": 6.9048,
+          "simMeters": 3.8909,
+          "elapsedMs": 102.0846,
+          "validQueries": 168
+        },
+        "rows": [
+          {
+            "name": "roof",
+            "avgMs": 199.9855,
+            "controlsMs": 0.6681,
+            "submitMs": 197.7082,
+            "finishMs": 2.2773,
+            "processMs": 411.6474,
+            "p95Ms": 320.6948,
+            "maxMs": 552.4601,
+            "calls": 266.381,
+            "triangles": 279084.2381,
+            "passes": 6.9762,
+            "simMeters": 0.8534,
+            "elapsedMs": 196.4418,
+            "validQueries": 42
+          },
+          {
+            "name": "bodega",
+            "avgMs": 77.7531,
+            "controlsMs": 0.9092,
+            "submitMs": 75.0508,
+            "finishMs": 2.7023,
+            "processMs": 150.9882,
+            "p95Ms": 130.1834,
+            "maxMs": 339.4205,
+            "calls": 50.7381,
+            "triangles": 26307.3333,
+            "passes": 6.7143,
+            "simMeters": 1.0125,
+            "elapsedMs": 72.748,
+            "validQueries": 42
+          },
+          {
+            "name": "cafe",
+            "avgMs": 61.0956,
+            "controlsMs": 0.3484,
+            "submitMs": 59.0066,
+            "finishMs": 2.089,
+            "processMs": 121.3415,
+            "p95Ms": 82.4173,
+            "maxMs": 139.8379,
+            "calls": 57.2619,
+            "triangles": 40223.5714,
+            "passes": 6.6905,
+            "simMeters": 1.0125,
+            "elapsedMs": 58.7404,
+            "validQueries": 42
+          },
+          {
+            "name": "shelter",
+            "avgMs": 81.5226,
+            "controlsMs": 0.2677,
+            "submitMs": 79.3702,
+            "finishMs": 2.1524,
+            "processMs": 175.0528,
+            "p95Ms": 111.876,
+            "maxMs": 174.2214,
+            "calls": 95.3333,
+            "triangles": 55231.0238,
+            "passes": 7.2381,
+            "simMeters": 1.0125,
+            "elapsedMs": 80.4081,
+            "validQueries": 42
+          }
+        ],
+        "rssMaxKiB": 1904860,
+        "programs": 111,
+        "samplers": 16,
+        "glChecks": 229,
+        "uploads": 68
+      }
+    }
+  }
+}

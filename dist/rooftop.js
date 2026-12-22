@@ -264,7 +264,7 @@ function materials(k) {
     breeze.value.y=strength;
   });
   for(const [mat,cloth] of [[weave,true],[garden,false]]){
-    mat.customProgramCacheKey=()=>cloth?'roof-fabric-v3':'roof-leaf-v2';
+    mat.customProgramCacheKey=()=>cloth?'roof-fabric-v4':'roof-leaf-v2';
     mat.onBeforeCompile=shader=>{
       shader.uniforms.breeze=breeze;
       shader.vertexShader='uniform vec2 breeze;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
@@ -283,7 +283,12 @@ function materials(k) {
           float sail=sin(3.141593*u)*sin(3.141593*drop);
           float pull=drop;
           if(kind==1.) pull=sail; // canopy
-          if(kind==2.) pull=sail*abs(sin(6.283185*u))*.58; // tent
+          if(kind==2.){
+            // The sewn ridge and centre tape are stiff, with a second pair
+            // of reinforcement tabs where the guylines meet the side panel.
+            float tie=length(vec2(abs(u-.5)-.37,drop-.63));
+            pull=sail*abs(sin(6.283185*u))*.58*smoothstep(.01,.17,tie);
+          }
           if(kind==3.) pull=drop*smoothstep(.01,.27,abs(drop-.55))*.58; // drawstring
           vec3 shift=vec3(flow.x,.22,flow.y)*(.143*gustWave+.037*flap);
           shift+=normal*(.089*gustWave+.031*flap);
@@ -709,7 +714,11 @@ export function rooftop(k,b) {
         a*=.72+.24*Math.sin(pi*u)*Math.sin(pi*v)+.14*Math.cos(23*(v-u)+i)*Math.cos(10*u);
         const pocket=Math.sin(pi*u)*Math.sin(pi*v);
         const runoff=Math.max(0,.64-Math.abs(v-.48)*3)*pocket;
-        const fade=.91+.126*Math.sin(15*v-17*u+.3*i)-.35*runoff;
+        // Rain collects below each lap. Bleaching and dirt build up on
+        // opposite sides of the sewn reinforcement strip.
+        const panel=Math.abs(Math.sin(3*pi*u));
+        const overlap=.64+.36*Math.min(1,panel*3.2);
+        const fade=(.91+.126*Math.sin(15*v-17*u+.3*i)-.35*runoff)*overlap;
         colors.set([tone.r*a*fade,tone.g*a*fade*(1-.077*runoff),
           tone.b*a*fade*(1-.18*runoff)],id*3);
       }
@@ -721,12 +730,17 @@ export function rooftop(k,b) {
       // leading edge. The water runs away from the posts to the low point.
       if(near){
         const skirt=new T.PlaneGeometry(1,1,24,4),{uv,position}=skirt.attributes;
+        const edge=new Float32Array(3*position.count);
         for(let j=0;j<position.count;j++){
           const u=uv.getX(j),t=1-uv.getY(j);
           const cut=.102+.079*Math.sin(u*pi)+.017*Math.cos(17*pi*u);
+          const runout=(.24+.16*Math.cos(41*u+i))*t**3;
+          const faded=1-runout-.24*(1-t)**4;
+          edge.set([faded,faded*(1-.19*runout),faded*(1-.41*runout)],j*3);
           position.setXYZ(j,(u-.5)*w,frontH-.29*Math.sin(pi*u)+.014-t*cut,
             d*.5+.014+t*(.032+.026*Math.sin(71*u+t)));
         }
+        skirt.setAttribute('color',new T.BufferAttribute(edge,3));
         skirt.computeVertexNormals();
         k.mesh(maps.pinned(skirt,6),0,0,0,foreground?0xcda676:tint,maps.weave);
         for(let s of [-1,1]){
@@ -1087,6 +1101,7 @@ export function rooftop(k,b) {
       let y=sag(pos),u=x+w*pos;
       for(let a of [-.37,.37])box(u+a*width,sag(pos+a*width/w)+.004,z,.027,.086,.024,0xd6b787,'timber');
       const g=new T.PlaneGeometry(width,h,8,8),p=g.attributes.position;
+      const wear=new Float32Array(3*p.count);
       const tint=pick([0x7e7471,0xf5eccc,0xa56642,0x88a0ad,0x4e5157]);
       for(let n=0;n<p.count;n++){
         const v=1-g.attributes.uv.getY(n),a=p.getX(n);
@@ -1095,9 +1110,17 @@ export function rooftop(k,b) {
         const span=sleeve?(v===0?.74:v<.37?1:v<.5?.71:.67):1;
         const neck=sleeve&&v===0?.062*Math.max(0,1-Math.abs(a/width)*5):0;
         const s=a*span,fold=Math.sin(a*31+j+.41*v);
+        const edge=Math.abs(a/width),band=sleeve?(edge>.37&&v<.37)||neck>0:v===.125||v===.875;
+        const dye=(.86+.18*fold)*(1-.24*v**8);
+        const rib=band?.39:1;
+        wear.set([rib*dye,rib*dye*(band?1.29:1),rib*dye*(band?1.48:.95)],3*n);
+        // The pegs are separate wood pieces. Keep the canvas eyelets
+        // and rust marks on the tarps, off the cotton laundry.
+        g.attributes.uv.setX(n,.12+.76*g.attributes.uv.getX(n));
         p.setXYZ(n,s,sag(pos+s/w)-y-h*v-neck+.019*v*fold,
           .094*v+.042*fold*Math.min(1,5*v));
       }
+      g.setAttribute('color',new T.BufferAttribute(wear,3));
       g.computeVertexNormals();
       k.mesh(g,u,y,z,tint,maps.weave);
     }

@@ -530,6 +530,22 @@ export function coolerDoors(k,count){
      k.cyl(x-.353,2.19+s*.779,.093,.021,.106,tin,'metal')
      box(x,2.188+s*.584,-.589,.677,.033,.031,ivory,'metal')
    }
+   // Folded shelf stops, mismatched runners and refitted lock plates.
+   // Leave room for the prices on the return lip and the tallest cartons.
+   for(let level=1;level<6;level++){
+     const y=1.309+level*.305
+     for(let s of [-1,1])box(x+s*.311,y+.027,-.053,.009,.048,.014,tin,'metal')
+     if(level===2&&j===1)continue
+     rod([x-.313,y+.048,-.053],[x+.313,y+.048,-.053],.0038,level===1?0x895330:tin,'metal',5)
+   }
+   box(x+.269,2.573,.045,.067,.084,.03,0x5b5951,'metal')
+   k.cyl(x+.269,2.573,.068,.019,.019,tin,'metal',10,PI/2)
+   box(x+.269,2.573,.079,.003,.02,.004,0x201717,'plain',0,0,-.18)
+   for(const s of [-1,1]){
+     box(x-.327,2.19+s*.779,.071,.059,.043,.025,0xb0ab9f,'metal')
+     k.cyl(x-.313,2.19+s*.779,.085,.007,.006,iron,'metal',6,PI/2)
+     box(x+.185*s,1.224,.075,.008,.071,.012,0x948873,'metal')
+   }
    // Powder coat is brightest under the chiller light. Mineral
    // spotting accumulates on the bottom shelf and in the return.
    box(x,2.19,-.601,.669,1.815,.012,0x979d96,'metal')
@@ -608,6 +624,23 @@ export function checkout(k){
  card(k,'receipt',.737,2.294,-.332,.108,.126,0,0,-.323)
  card(k,'receipt',-.278,2.067,-.391,.086,.15,0,.27,-PI/2)
  shadow(.416,2.067,-.32,.78,.683,.78)
+ // The last clerk's pencil rests across the stock sheet. A denomination
+ // tray below the till still holds loose change. Origins use the laminate top.
+ const pencil=(a,b,r,c)=>rod([-.56+a,2.1065,-.25+a*.27],[-.56+b,2.1065,-.25+b*.27],r,c,'plain',6)
+ pencil(-.081,.063,.0051,0xd09b36)
+ pencil(.063,.075,.0057,tin)
+ pencil(.075,.085,.0051,0xa45349)
+ pencil(-.091,-.081,.0034,0xd5b880)
+ pencil(-.095,-.09,.0015,iron)
+ box(-.207,2.069,-.138,.244,.007,.163,0x373330,'metal')
+ box(-.207,2.073,-.138,.22,.003,.143,0x3d594c,'plain')
+ for(const dir of [-1,1]){
+   box(-.207+.118*dir,2.077,-.138,.008,.012,.162,tin,'metal')
+   box(-.207,2.077,-.138+.077*dir,.228,.012,.009,tin,'metal')
+ }
+ for(let [x,z,n,c] of [[-.276,-.131,3,tin],[-.177,-.109,1,tin],[-.217,-.144,2,0xb77552],[-.235,-.181,1,tin],[-.139,-.173,1,0xbe864c]]){
+   for(let i=0;i<n;i++)cyl(x+i*.002,2.0756+i*.0022,z,c===tin?.012:.0095,.0022,c,'metal',12)
+ }
  // The drawer lip, lock barrel and paper feed face the customer.
  box(.389,2.167,-.119,.408,.025,.021,0x211f1b,'metal')
  box(.389,2.169,-.105,.386,.006,.009,0xa28b6f,'metal')

@@ -129,9 +129,9 @@ function padded(k,x,y,z,w,h,d,tint,type,seed,rx=0,ry=0,rz=0){
 // Down pushes into the corners of a slip. Pin the two cut panels to
 // opposite sides of a narrow flanged seam, then pull the edge into
 // welts. Creases taper into the filling from the sides and corners.
-function slip(k,x,y,z,w,h,d,tint,seed,rx,ry,rz){
+export function slip(k,x,y,z,w,h,d,tint,seed,rx,ry,rz,nx=14,nz=10){
   const q=new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz,'ZXY'))
-  const c=cloth(k,x,y,z,q),nx=14,nz=10,ruby=z> -8
+  const c=cloth(k,x,y,z,q),ruby=z> -8
   const faces=[]
   for(const s of [1,-1]){
     const rows=[]

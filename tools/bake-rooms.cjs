@@ -4,11 +4,12 @@
 // a single view, even on the edges of a cube. See dist/room-light.js.
 const fs=require('node:fs')
 module.exports=function({gl,city,p,T,checkGL,w,createCanvas,out}){
-  const plate=createCanvas(w*6,w*7),ctx=plate.getContext('2d')
+  const plate=createCanvas(w*6,w*9),ctx=plate.getContext('2d')
   const bytes=new Uint8Array(w*w*4),frame=ctx.createImageData(w,w)
   const half=Math.PI/2, poses=[[0,0],[-half,0],[Math.PI,0],[half,0],[0,half],[0,-half]]
   const centers=[[-13.46,2.49,-5.25],[-1.38,3.16,22.54],[-4,11.28,25.15],[-3.85,15.11,27.08]]
   centers.push([-13.1,2.45,-19.6],[-17.6,2.4,-16.7],[-17.65,2.29,-21.65])
+  centers.push([13.35,2.51,-18.58],[13.14,2.55,-57.08])
   const sky=city.k.weather
   city.k.returnGain.value=0
   sky.mode=4;sky.timeMode=2
@@ -17,7 +18,7 @@ module.exports=function({gl,city,p,T,checkGL,w,createCanvas,out}){
   for(const [row,position] of centers.entries()){
     p.setView(row>0&&row<4?4:2)
     const eye=new T.Vector3(...position),feet=eye.clone()
-    feet.y=[1,1.65,9.55,13.5,1,1,1][row]
+    feet.y=[1,1.65,9.55,13.5,1,1,1,1,1][row]
     sky.advance(eye,10,15,.5)
     city.k.invalidateSky?.()
     for(const [face,[yaw,pitch]] of poses.entries()){

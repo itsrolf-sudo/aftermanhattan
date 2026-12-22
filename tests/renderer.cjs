@@ -189,7 +189,7 @@ function adapt(scene){
 // Stable ordering keeps the same weather history for both checkouts.
 function captureCity(city,p,ren,folder){
   fs.mkdirSync(folder,{recursive:true})
-  const poses=env.STRUCTURE_SHOTS?[
+  const poses=env.ENV_SHOTS?require('./environment.cjs'):env.STRUCTURE_SHOTS?[
     ["west-4-2",-8,2.67,-43,1.571,0.18],
     ["east-3-2",8,2.67,-43,-1.571,0.18],
     ["pier-4-2",-8.72,2.681,-37.35,1.26,0.206],
@@ -229,7 +229,7 @@ function captureCity(city,p,ren,folder){
   for(const [name,x,y,z,yaw,pitch] of poses){
     const [,mode,hour]=name.split('-')
     const eye=new T.Vector3(x,y,z),feet=eye.clone().setY(y-1.67)
-    const room=Math.abs(x)>10&&Math.abs(x)<20.8&&y<4.8?1:0
+    const room=env.ENV_SHOTS&&Math.abs(x)<8.35&&z>19&&z<31.7&&y<17.4?1:Math.abs(x)>10&&Math.abs(x)<20.8&&y<4.8?1:0
     time+=1.5
     s.mode=+mode;s.timeMode=+hour
     s.advance(eye,time,15,.52);s.shear=0
@@ -332,7 +332,7 @@ async function main(){
   }
   if(env.ROOM_ATLAS)return require('../tools/bake-rooms.cjs')({gl,city,p,T,checkGL,w,createCanvas,out:probe});
   if(probe)return captureBanks(city);
-  const shots=env.STRUCTURE_SHOTS||env.SKYLINE_SHOTS;
+  const shots=env.ENV_SHOTS||env.STRUCTURE_SHOTS||env.SKYLINE_SHOTS;
   if(shots)return captureCity(city,p,ren,shots);
   if(env.LIGHTING==='1')return require('./lighting.cjs')({ren,gl,city,p,T,checkGL,w,h,createCanvas});
   if(env.STABILITY==='1')return require('./stability.cjs')({ren,gl,city,p,checkGL,w,h});

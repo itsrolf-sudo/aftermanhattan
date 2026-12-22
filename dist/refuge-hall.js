@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {slip} from './flat-textiles.js'
 import {canteen,messKit} from './handling.js'
 
 const {sin,cos,abs,PI}=Math,H=PI/2,white=0xffffff
@@ -26,20 +27,59 @@ function textiles(k){
 function printing(k){
   const sheet=k.canvas(1024,512,c=>{
     c.fillStyle='#cdba87';c.fillRect(0,0,1024,512)
-    const swatches=['#903826','#506343','#203c43','#834924','#304347','#a27236','#753629','#60493f']
+    // Work in individual lithographic panels. Each can has an illustrated
+    // trade mark and its own imprint rather than a tinted copy of one label.
+    c.save();c.scale(800/1024,1)
+    const swatches=['#9f3725','#405c3e','#214554','#884f2a','#304347','#9b7338','#6f3022','#674636']
     const words=['TOMATOES','GARDEN PEAS','SEA SALT','PINTO BEANS','OLIVE OIL','OATS','SARDINES','DRY CIDER']
+    const names=['ESSEX','DEWITT','CAPE MAY','DELANCEY','FILIPPO','HARVEST','HUDSON','CATSKILL']
+    const cream='#f1dca8',dark='#352c20'
     for(let i=0;i<8;i++){
-      const x=i%4*256,y=(i>>2)*128
-      c.fillStyle=swatches[i];c.fillRect(x,y,256,128)
-      c.strokeStyle='#e8c387';c.lineWidth=3;c.strokeRect(x+6,y+8,244,112)
-      c.fillStyle='#fff0bc';c.textAlign='center';c.font='bold 15px serif';c.fillText('•    DELANCEY    •',x+128,y+34)
-      c.font='bold 39px serif';c.fillText(words[i],x+128,y+79,228)
-      c.font='bold 13px monospace';c.fillText(i===4||i===7?'NET VOL     17 fl oz   /   500 mL':'NET WT    14oz   /   397 g',x+128,y+107)
-      for(const a of [x+28,x+228]){
-        c.fillStyle='#bf915a'
-        c.beginPath();c.arc(a,y+28,11,0,2*PI);c.fill()
-        c.fillStyle='#391d12';c.font='bold 13px serif';c.fillText('D',a,y+32)
+      const tint=swatches[i],base=i%3===1?cream:tint,ink=base===tint?cream:tint
+      c.save();c.translate(i%4*256,(i>>2)*128)
+      const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
+      const oval=(x,y,w,h,turn,color)=>{
+        c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,turn,0,2*PI);c.fill()
       }
+      rect(0,0,256,128,base)
+      c.strokeStyle=ink;c.lineWidth=2;c.strokeRect(6,5,244,118)
+      c.textAlign='center'
+      if(i===2||i===6){
+        for(let j=0;j<3;j++)rect(7,94+j*4,242,1,ink)
+        oval(128,36,36,17,0,cream)
+        oval(127,36,19,7,-.07,'#45727a')
+        oval(140,35,2,2,0,dark)
+        for(const sign of both)oval(105,36+sign*3,8,3,.52*sign,tint)
+      }else{
+        oval(128,37,34,19,0,ink)
+        oval(128,37,31,17,0,base===tint?'#b79b4f':cream)
+        if(i===5){
+          for(let j=0;j<4;j++)for(let a of both)oval(113+9*j,39-j*2,4,9,.741*a,'#6d4420')
+        }else{
+          for(let j=0;j<3;j++){
+            const col=['#a72212','#668333','', '#88401d','#44582c','','','#be491d'][i]
+            const x=114+j*14,y=39+(j%2)*3
+            oval(x,y,8.6,i===1?7:10,j-.77,dark)
+            oval(x,y-2,8.2,i===1?7:10,j-.77,col)
+            oval(x-2,y-6,3,1.5,-.6,'#ead380')
+          }
+          oval(119,27,10,3,.32,'#384520')
+          oval(136,26,10,3,-.35,'#385931')
+        }
+      }
+      c.font='bold 19px serif';c.fillStyle=ink;c.fillText(names[i],128,21,140)
+      c.font=i%2?'bold 34px sans-serif':'bold 39px serif';c.fillText(words[i],128,88,219)
+      c.font='bold 12px monospace';c.fillText(i===4||i===7?'PRESSED  •  500 mL':i===6?'NET WT  120 g':'NET WT  14 oz  /  397 g',128,116)
+      for(const a of [17,180]){
+        c.fillStyle=ink;c.font='bold 10px serif';c.fillText(a<100?'EST. 1938':'N.Y.C.',a+27,43)
+        rect(a,30,54,1,ink);rect(a,49,54,1,ink)
+      }
+      // Edge wear and creases run by the rolled seam of the label.
+      for(let j=0;j<59;j++){
+        const x=13+232*(.5+.5*sin(j*93.41+i))
+        rect(x,j%2?126-j%7:2+j%9,.75+j%6,1+j%3,j%3?'#21120a70':'#faf0bb88')
+      }
+      c.restore()
     }
     c.save();c.translate(0,256);c.scale(1,.75);c.translate(0,-256)
     c.textAlign='left'
@@ -47,11 +87,48 @@ function printing(k){
     c.fillStyle='#d4c69f';c.font='bold 60px monospace';c.fillText('NYC  •  B-14',31,332)
     c.font='bold 39px monospace';c.fillText('SHELTER    UNIT',32,395,448)
     c.font='24px monospace';c.fillText('EAST RIVER   /   ORCHARD',33,458)
+    c.fillStyle='#e7d8ae';c.fillRect(512,256,512,256)
+    c.fillStyle='#9a7956'
+    for(let j=0;j<4;j++)c.fillRect(530,362+j*40,475,1)
     c.fillStyle='#5e2a1d';c.font='bold 49px serif';c.fillText('Kitchen  rota',536,319)
+    c.fillStyle='#334d46';c.font='bold 16px monospace';c.fillText('PIER 36',902,299)
+    c.fillText('OCT 14',902,320)
     c.font='italic 27px serif'
     ;['6am    Boil water, start bread','Noon   Roof crew eats first','5pm    Soup for twenty','             Save a bowl for Kit'].forEach((line,i)=>c.fillText(line,536,357+i*40))
     c.restore()
+    c.restore()
+    // One folded route card on the trunk and two transfers. Repack the
+    // old 1024×512 plate rather than requesting another texture or draw.
     c.textAlign='center'
+    c.fillStyle='#e8d9ae';c.fillRect(800,0,224,328)
+    c.fillStyle='#224442';c.fillRect(805,5,214,50)
+    c.fillStyle=cream;c.font='bold 25px serif';c.fillText('PIER 36',912,31)
+    c.font='bold 12px monospace';c.fillText('ORCHARD   /   FOOT ROUTE',912,46)
+    c.save();c.beginPath();c.rect(808,62,207,198);c.clip()
+    c.translate(911,158);c.rotate(-.44)
+    c.fillStyle='#ae936c'
+    for(let j=-4;j<5;j++)for(let i=-7;i<8;i++){
+      c.fillStyle=(i-j)%4?'#bea780':'#a99674';c.fillRect(j*39,i*21,34,16)
+    }
+    c.fillStyle='#538283';c.fillRect(-177,81,363,119)
+    for(let i=-4;i<=4;i++)c.fillRect(i*37,70,7,28)
+    c.fillStyle='#8a2e1b'
+    c.fillRect(-44,-89,5,111);c.fillRect(-44,16,84,5);c.fillRect(35,19,5,76)
+    for(const [x,y] of [[-42,-86],[-42,19],[37,19],[37,93]]){
+      c.beginPath();c.arc(x,y,6,0,PI*2);c.fill()
+      c.fillStyle=cream;c.beginPath();c.arc(x,y,3,0,PI*2);c.fill();c.fillStyle='#8a2e1b'
+    }
+    c.font='bold 12px sans-serif';c.fillText('CANAL',-8,11)
+    c.fillText('B-14',-12,-78);c.fillStyle='#2d3734';c.fillText('SOUTH ST',20,60)
+    c.restore()
+    c.fillStyle='#773926';c.font='italic 19px serif';c.fillText('Meet Luz by the tanks',912,285,194)
+    c.font='bold 12px monospace';c.fillText('OCT 14    •    SIX PM',912,312)
+    c.fillStyle='#7a3928';c.fillRect(800,328,224,120)
+    c.fillStyle=cream;c.fillRect(806,333,212,110)
+    c.fillStyle='#263b40';c.font='bold 22px serif';c.fillText('EAST RIVER',912,367)
+    c.font='bold 12px monospace';c.fillText('NORTHBOUND   •   01',912,387)
+    c.fillStyle='#8f412b';c.fillRect(814,396,194,37)
+    c.fillStyle=cream;c.font='bold 17px monospace';c.fillText('FERRY   /   0327',912,421)
     const titles=['THE EAST RIVER','THE BOROUGHS','WILD HERBS','SEED SAVING','ORCHARD STREET','FIELD NOTES','THE NIGHT FERRY','TIDE TABLES']
     for(let i=0;i<8;i++){
       const x=256*(i%4),y=448+32*(i>>2)
@@ -61,7 +138,9 @@ function printing(k){
     }
   },{roughness:.75})
   return (i,x,y,z,w,h,rz=0,radius=0)=>{
-    const g=new T.PlaneGeometry(w,h,radius?6:1),uv=g.attributes.uv,p=g.attributes.position
+    const paper=i>=18
+    const g=new T.PlaneGeometry(w,h,paper?4:radius?6:1,paper?6:1)
+    const uv=g.attributes.uv,p=g.attributes.position
     const X=i<8?(i%4)*.25:i<10?(i-8)*.5:(i-10)%4*.25
     const Y=i<8?(i>>2)*.25:i<10?.5:.875+((i-10)>>2)*.0625
     const W=i===8||i===9?.5:.25,D=i<8?.25:i<10?.375:.0625
@@ -70,10 +149,15 @@ function printing(k){
         const a=p.getX(j)/radius
         p.setXYZ(j,sin(a)*radius,p.getY(j),cos(a)*radius)
       }
-      uv.setXY(j,X+.003+uv.getX(j)*(W-.006),1-Y-.003-(1-uv.getY(j))*(D-.006))
+      const u=uv.getX(j),v=uv.getY(j)
+      if(paper){
+        const fold=i===18?.004*(1-abs(2*u-1))+.003*sin(PI*3*v)**2:.0005
+        p.setZ(j,fold+.007*u**9*v**3)
+        uv.setXY(j,(802+220*u)/1024,1-(i===18?326-324*v:446-116*v)/512)
+      }else uv.setXY(j,(X+.003+u*(W-.006))*(i<10?800/1024:1),1-Y-.003-(1-v)*(D-.006))
     }
-    if(radius)g.computeVertexNormals()
-    k.mesh(g,x,y,z,white,sheet,0,0,rz)
+    if(radius||paper)g.computeVertexNormals()
+    k.mesh(g,x,y,z,white,sheet,paper?-H:0,0,rz)
   }
 }
 
@@ -198,7 +282,8 @@ export function refugeHall(k,r){
   // the displaced surfaces. The apron of the blanket drops off the seat.
   function cushion(x,y,z,w,h,d,tint,material=hide,rx=0,ry=0,rz=0){
     const tufts=material===hide&&h>.69&&h<.72
-    const g=tufts?new T.BoxGeometry(w,h,d,8,8,4):new T.BoxGeometry(w,h,d,6,4,5)
+    const seat=material===hide&&h<.2
+    const g=tufts?new T.BoxGeometry(w,h,d,8,8,4):new T.BoxGeometry(w,h,d,6,4,4)
     const p=g.attributes.position,a=new Float32Array(p.count*3)
     const radius=.34*Math.min(w,h,d)
     const v=new T.Vector3(),core=new T.Vector3(),lim=new T.Vector3(w/2-radius,h/2-radius,d/2-radius),lo=lim.clone().negate()
@@ -211,9 +296,11 @@ export function refugeHall(k,r){
       // Pull the leather toward the brass buttons. The compressed ribs
       // are part of the same upholstered shell as the unworn sides.
       const pull=tufts&&t>0?Math.exp(-24*((abs(u)-.25)**2+s*s))*cos((abs(u)-.25)*22+s*23):0
-      const wear=.82+.22*s+.058*crease+.15*abs(u*2)**6-.44*dent-.12*pull
+      const pressed=seat&&s>0?Math.exp(-13*((u-.054*sin(9*x))**2+(t+.087)**2)):0
+      const weld=tufts?1-.34*Math.max(0,-s*2)**4:1
+      const wear=weld*(.82+.22*s+.058*crease+.15*abs(u*2)**6-.44*dent-.12*pull+.12*pressed)
       a.set([wear,wear*(1+.12*s),wear*(1+.17*s)],3*i)
-      v.y+=h*s*(.145*cos(u*PI)*cos(t*PI)+.042*crease)
+      v.y+=h*s*((tufts?.06:.145)*cos(u*PI)*cos(t*PI)+(tufts?.028:.042)*crease)-.018*pressed
       v.z+=d*t*(.166*cos(u*PI)*cos(s*PI)+.041*crease)-.032*dent-.011*pull
       p.setXYZ(i,v.x,v.y,v.z)
     }
@@ -271,8 +358,10 @@ export function refugeHall(k,r){
         }
       }
       if(pieces===3){
-        cushion(-.803,.691,-.022,.435,.433,.163,0xbba888,'cloth',-.32,.47,.13)
-        cushion(-.554,.633,.028,.439,.309,.171,0x86684a,'cloth',-.43,.03,-.07)
+        // The hand-me-down couch has two replacement linen slips.
+        // Keep the seams and wrinkles of each pillow independent.
+        slip(k,-.803,.7,-.038,.447,.205,.45,0xc0a981,3.81,H-.32,.47,.13,8,8)
+        slip(k,-.542,.646,.058,.437,.168,.332,0x983c29,4.27,H-.43,.03,-.078,8,8)
         cushion(.023,.711,-.021,.429,.448,.181,0xb49a7b,rug,-.25,-.21,.19)
         const wrap=new T.CatmullRomCurve3([[.823,-.47],[1.04,-.464],[1.085,-.347],[1.065,-.227],[.91,-.157],[.61,-.119],[.525,-.078],[.508,.11],[.5,.31],[.477,.435],[.363,.46],[.175,.472]].map(([y,z])=>new T.Vector3(0,y,z)))
         const blanket=new T.PlaneGeometry(1,1,20,26),b=blanket.attributes.position
@@ -345,6 +434,12 @@ export function refugeHall(k,r){
           if(i===2)box(.049,.021,.15,.024,.002,.059,0x964432,'cloth')
         })
       }
+      print(18,-.041,.491,-.037,.186,.273,-.135)
+      shadow(-.041,.49,-.037,.296,.362,.54)
+      print(19,.304,.491,.176,.142,.078,.194)
+      print(19,.228,.492,.214,.142,.078,-.012)
+      rod([.079,.495,-.106],[.038,.495,.112],.005,0xc19037,'wood',6)
+      rod([.038,.495,.112],[.035,.493,.124],.002,cast,'metal',5)
       mug(-.228,.49,.139,0x6a816c)
       steam(-.228,.586,.139,.148,.249)
       // Brass storm-light cage on the recovered footlocker.
@@ -516,7 +611,18 @@ export function refugeHall(k,r){
         cyl(.682,y,.083,.031,.045,brass,'metal',10,H)
         plane(.682,y+.016,.106,.003,.019,cast,'metal')
       }
-      rod([.687,1.079,0],[.434,1.533,.016],.004,steel,'metal')
+      // The handle is stitched to rotating brass pivots on both cheeks.
+      for(const s of both){
+        cyl(.552+.189*s,1.049,0,.022,.012,brass,'metal',9,0,0,H)
+        beam([.552+.195*s,1.049,0],[.552+.166*s,1.148,-.038],.012,.024,0x513722,'cloth')
+        box(.552+.142*s,1.148,-.038,.052,.013,.027,0x513722,'cloth')
+      }
+      box(.552,1.148,-.038,.246,.015,.03,0x825036,'cloth')
+      box(.552,1.156,-.038,.216,.003,.017,0xb89662,'cloth')
+      rod([.687,1.079,0],[.548,1.328,.009],.005,steel,'metal')
+      rod([.548,1.328,.009],[.434,1.533,.016],.003,steel,'metal')
+      ball(.434,1.533,.016,.006,.006,.006,brass,'metal',5)
+      shadow(.552,.83,0,.476,.259,.72)
     })
     // Fire irons on a stand by the stove.
     at(7.694,0,-3.288,-H,()=>{
@@ -687,16 +793,36 @@ export function refugeHall(k,r){
           cyl(x,1.832,.496,size-.011,.004,i%3?0xb27647:0x4a4744,'metal',12,H)
         }
       }
-      print(9,1.684,1.934,.078,.698,.385)
+      // The old rota hid behind the cans. Pin it to a clear bay between
+      // filter and range and keep it in the cook's pool of warm light.
+      print(9,.432,1.284,.036,.577,.341,-.027)
+      box(.432,1.452,.04,.172,.043,.006,0xc8ab73,'cloth',0,0,-.047)
+      for(const dx of [-.244,.244])cyl(.432+dx,1.423-.027*dx,.044,.009,.011,brass,'metal',6,H)
       hotplate()
       drinkingTap(.835,.927,.356)
       box(.1,.942,.503,.528,.03,.344,0xd2ae7a,'wood')
+      shadow(.1,.928,.507,.776,.524,.64)
+      // Darkening by the hob, parallel scoring in the chopping block
+      // and onion skin left beside the soup. Work within the old top.
+      for(let j=0;j<13;j++){
+        const x=.173+.096*sin(j*4.37)
+        plane(x,.9577,.479,.0015,.155+.047*cos(j),j%3?0x976939:0xb9885b,'wood',-H,0,.47*cos(j*.42))
+      }
+      ball(.294,.975,.448,.043,.018,.042,0xd39858,'plain',9)
+      cyl(.294,.976,.448,.037,.029,0xe6d79a,'plain',12)
+      for(let j=0;j<3;j++)mesh(new T.TorusGeometry(.014+j*.01,.0012,3,12),.294,.9908,.448,0x9a763e,'plain',-H)
+      for(let j=0;j<6;j++){
+        const x=.398+j*.017,z=.4+.047*cos(j*.95)
+        plane(x,.928,z,.019,.043,j%2?0x8e461d:0xab6138,'cloth',-H,0,.63*j)
+      }
       for(let j=0;j<5;j++){
         const x=j*.059-.061,z=.452+cos(j*2.1)*.033
         ball(x,.984,z,.031,.028,.031,j%2?0x862111:0xb33f28,'plain',7)
         if(j%2===0)ball(x,1.011,z,.009,.004,.008,0x587132,'plain',5)
       }
       box(.124,.963,.579,.237,.008,.048,steel,'metal',0,.082)
+      box(.124,.963,.601,.231,.004,.004,ivory,'metal',0,.082)
+      for(let x of [-.116,-.066,-.016])cyl(x,.981,.591-.082*x,.004,.002,brass,'metal',6)
       box(-.066,.969,.596,.156,.024,.037,0x654425,'wood',0,.082)
       cyl(-1.59,1.031,.305,.094,.208,0x8f5031,'metal',9)
       for(let i=0;i<7;i++){
@@ -762,11 +888,35 @@ export function refugeHall(k,r){
   }
 
 
+  // Curved, pressed-plywood school chairs. The front of the back slat
+  // is scalloped to the stiles. Edge wear follows the bent grain.
+  function plywood(back){
+    const w=back?.431:.442,h=back?.117:.047,d=back?.044:.436
+    const g=new T.BoxGeometry(w,h,d,4,1,back?1:3)
+    const {position:p,uv,normal:n}=g.attributes,colors=new Float32Array(3*p.count)
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+      const u=2*x/w,v=back?2*y/h:2*z/d
+      const lip=u*u*v*v,sag=(1-u*u)*(1-v*v)
+      const grainX=n.getX(i)?z:x,grainY=n.getY(i)?z:y
+      uv.setXY(i,.33+grainY/1.68,.51+grainX/1.68)
+      const edge=lip*.14+.076*sin(17*u-11*v)
+      const gain=.77+edge+.16*u*u-.16*sag
+      colors.set([gain,gain+.27*edge,gain+.19*edge],i*3)
+      if(back)p.setXYZ(i,x*(1-.035*lip),y,z+.035*u*u)
+      else p.setXYZ(i,x*(1-.062*lip),y-.01*sag,z*(1-.051*lip))
+    }
+    g.setAttribute('color',new T.BufferAttribute(colors,3))
+    g.computeVertexNormals()
+    return g
+  }
+  const slat=plywood(true),chairSeat=plywood(false)
   function seat(x,z,yaw,color,sit){
     at(x,0,z,yaw,()=>{
       shadow(0,.012,0,.79,.79,.73)
       wall(0,.407,0,.457,.81,.488)
-      box(0,.437,0,.442,.047,.436,color,'wood')
+      mesh(chairSeat,0,.437,0,color,'wood')
+      box(0,.412,.146,.361,.021,.026,cast,'metal')
       for(const s of both){
         for(const t of both){
           rod([s*.203,.002,t*.205],[s*.159,.44,t*.162],.016,0x686257,'metal')
@@ -774,9 +924,9 @@ export function refugeHall(k,r){
         }
         rod([s*.16,.42,-.164],[s*.187,.895,-.258],.016,0x686257,'metal')
         rod([s*.183,.182,-.186],[s*.183,.182,.186],.012,cast,'metal')
-        for(let j=0;j<2;j++)cyl(s*.167,.68+.158*j,-.263-.029*j,.012,.009,brass,'metal',6,H-.193)
+        for(let j=0;j<2;j++)cyl(s*.167,.68+.158*j,-.261-.029*j,.012,.009,brass,'metal',6,H-.193)
       }
-      for(let j=0;j<2;j++)box(0,.68+.158*j,-.234-.029*j,.431,.117,.044,color,'wood',-.193)
+      for(let j=0;j<2;j++)mesh(slat,0,.68+.158*j,-.256-.029*j,color,'wood',-.193)
       if(sit)r.seat(0,.462,.035)
     })
   }
@@ -800,6 +950,12 @@ export function refugeHall(k,r){
         box(0,.754,z,2.76,.076,.23,[oak,0xb48b71,0xac805e,oak,0xc28c59][j],'wood')
         for(const s of both)cyl(1.117*s,.792,z,.009,.003,cast,'iron',6)
       }
+      // Brass butterfly stitches bridge a split end of the elm plank.
+      for(const end of both){
+        box(1.234,.7925,-.108+end*.023,.047,.002,.046,brass,'metal',0,.12)
+        plane(1.234,.794,-.108+end*.027,.014,.009,cast,'metal',-H)
+      }
+      for(let i=0;i<4;i++)plane(1.112+.072*i,.7934,-.108+sin(i)*.005,.083,.005,0x422e20,'wood',-H,0,cos(i)*.058)
       seat(-.92,-.869,.127,0x56716b)
       seat(.024,-.986,.037,oak)
       seat(.95,-1.04,-.115,0x815c42,true)
@@ -813,7 +969,9 @@ export function refugeHall(k,r){
           cyl(0,.011,0,.122,.022,ivory,'metal',16,0,0,0,.155)
           cyl(0,.029,0,.054,.018,ink,'metal',14)
           cyl(0,.064,0,.055,.073,ivory,'metal',14,0,0,0,.1)
-          cyl(0,.099,0,.09,.004,0x954f29,'plain',14)
+          cyl(0,.099,0,.09,.004,0x954f29,'plain',16)
+          cyl(0,.091,0,.097,.006,i===2?0x803c28:ink,'metal',16,0,0,0,.1)
+          mesh(new T.TorusGeometry(.096,.005,3,16),0,.1,0,ivory,'metal',H)
           for(let j=0;j<7;j++)ball(.069*sin(j*2.86),.101,.051*cos(j*4.22),.013,.007,.015,[0xc68944,0xee9a39,0x677335][j%3],'plain',5)
           box(.22,.006,0,.102,.011,.216,0xae9e81,'cloth',0,.071)
           rod([.204,.016,-.094],[.228,.016,.059],.007,steel,'metal')

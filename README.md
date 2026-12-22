@@ -38,6 +38,17 @@ The cyan marker indicates the object in reach. The prompt below it identifies th
 
 The interface is drawn with scaled SVG paths and CSS. The Performance preset reduces the panel effects, and the system reduced-motion preference disables transitions and freezes the opening view. The pause screen holds the last frame. There is no background blur or extra game render pass for the UI.
 
+## Interior and rooftop changes in v39
+
+Select **2** for the roof, **3** for East Broadway, **4** for Mercer Coffee or **5** for Orchard House. Walk along the east dock to see the deli. Orchard Pizza, Second Hand and Spin Cycle are shop windows. Their signs, counter displays and equipment are visible from the boardwalk. Their doors remain closed.
+
+- In Orchard House, compare the transfer on the chest to the notes by the bunks. Check the kitchen rota and the spare supplies on the workshop shelves. Try the power controls and look for daylight on the worn sofa and floor.
+- On the roofs, look under the canopies at the patched fabric, ties, quilted rolls, kitchen equipment and water collection. Gusts move slack cables while the end mounts stay attached. The seating area by the greenhouse holds the growers’ ledger.
+- At the two markets, compare the sealed, chilled shelves to the dry stock, then look down beside the till. At Mercer, look across the coffee grinder at the cups and the pastry cabinet. Reflections follow each shop's own walls.
+- At 127 Orchard, follow the satin wear on the boards from the entrance to the kitchen. A weak moving return from the canal reaches the window recess.
+
+The [v39 report](tests/interiors-v39.md) includes the measured costs and limits. To reproduce the 22 matched game views, run `GAME_QUEUE=1 ENV_SHOTS=/tmp/after W=960 Q=1 node tests/renderer.cjs`. Repeat with `DIST=/path/to/v38/dist` and another output folder for the previous release. The gallery uses the resulting JPEGs directly.
+
 ## Lighting and materials on the Lower East Side
 
 At the dock, look up at the sash windows and awnings, then follow the left walkway to the bodega. The lettering, folds in the chip bags, drink labels and carton seams share a single print sheet. In Orchard House, compare the leather beside the stove with the canvas and paper at the workshop bench. Switch the main lights off to separate the window light from the pools of light under the fixtures.
@@ -361,6 +372,8 @@ Run `node tools/frontages.cjs` to regenerate the shopfront plates. After editing
 
 ```sh
 work=$(mktemp -d)
+node tools/bake-insets.mjs
+node tools/bake-insets.mjs --check
 g++ -O3 -std=c++17 -pthread tools/courtyard.cpp -o "$work/trace"
 node tools/bake-courtyard.mjs "$work"
 g++ -O3 -std=c++17 -pthread tools/lamp-depth.cpp -o "$work/lamps"
@@ -371,9 +384,11 @@ node tests/fixtures.mjs
 node tests/courtyard.mjs
 ```
 
-To recreate the new interior textures, run `node tools/bake-tile.cjs`, `node tools/hall-textiles.cjs`, `node tools/provisions.cjs` and `node tools/loft-art.cjs` from the repository root. After baking the lighting below, run `ROOM_ATLAS=dist/assets/room-returns.webp W=192 Q=2 node tests/renderer.cjs`. This renders seven six-face room captures with border padding for the roughness mip levels, with the previous reflection gain set to zero. Rebuild the atlas when the furniture layout changes.
+The inset bake finds hidden triangles inside opaque supports in the same scene section. It excludes moving cables, alpha materials, alternate topology and the independently charted apartment. A box crossing the waterline cannot hide a triangle in this calculation because the reflection clips the bottom of the box. The check reconstructs the original primitive ranges and compares retained indices and positions. Run it before the contact and lamp bakes. Use `node tests/structure.mjs` to compare culled and complete structural depth for both cameras.
 
-For testing, `node tests/indoor-audio.mjs` checks the compressor and shelter ambience. `STABILITY=1 ROOMS=1 W=264 node tests/renderer.cjs` includes the 16 additional room cameras at each quality setting, with daylight, night storms and a foggy dawn on emergency power. `INTERIORS=1` in the paired timing test fixes both cameras to the same two clear walking routes and rejects blocked runs.
+To recreate the new interior textures, run `node tools/bake-tile.cjs`, `node tools/hall-textiles.cjs`, `node tools/provisions.cjs` and `node tools/loft-art.cjs` from the repository root. After baking the lighting and any changed apartment receivers, run `ROOM_ATLAS=dist/assets/room-returns.webp W=192 Q=2 node tests/renderer.cjs`. This renders nine six-face room captures with border padding for the roughness mip levels, with the previous reflection gain set to zero. Rebuild the atlas when the furniture layout changes.
+
+For testing, `node tests/indoor-audio.mjs` checks the compressor and shelter ambience. `STABILITY=1 ROOMS=1 W=264 node tests/renderer.cjs` includes 27 additional cameras at each quality setting, with daylight, night storms and a foggy dawn on emergency power. `INTERIORS=1` in the paired timing test fixes both cameras to the same two clear walking routes and rejects blocked runs.
 
 1. Run `node tools/surfaces.cjs` to regenerate cotton duck and worn enamel.
 2. After changing solid geometry or changing the order, placement or reach of a lamp, rebuild both lamp depth and indirect light with the commands above. The reach mask keeps every direction that can transmit light through the filtered shadow map. The indirect bake records sky visibility, local enclosure and light from fixtures. It uses the game geometry and a stubbed painting context.

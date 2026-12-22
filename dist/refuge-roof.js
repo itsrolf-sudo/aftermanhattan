@@ -10,14 +10,14 @@ export function refugeRoof(k,r){
   const structure=()=>k.stage('Refuge roof'), detail=()=>k.stage('Refuge roof detail',38)
   let seed=7816
   const roll=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
-  const tagNames=['WEST   /   ORCHARD','EAST   /   ESSEX','GROW HOUSE   /   04','RAINWATER    1,500 L','ULTRAFILTER    02','DC   •   48 V','RELAY   14.85','BASIL   /   09','ROMA   /   02','SEED STORE','RETURN   ↑']
+  const tagNames=['WEST   /   ORCHARD','EAST   /   ESSEX','GROW HOUSE   /   04','RAINWATER    1,500 L','ULTRAFILTER    02','DC   •   48 V','RELAY   14.85','BASIL   /   09','ROMA   /   02','SEED STORE',null]
   const labels=k.canvas(512,tagNames.length*88,(ctx,w)=>{
     tagNames.forEach((name,i)=>{
       ctx.save();ctx.translate(0,i*88)
       ctx.fillStyle=i===5?'#e0aa46':i===2?'#38544b':'#2f3232';ctx.fillRect(0,0,w,88)
       ctx.fillStyle=ctx.strokeStyle=i===5?'#252324':'#eddcb4'
       ctx.strokeRect(7,7,498,74);ctx.fillRect(18,42,6,6);ctx.fillRect(488,42,6,6)
-      ctx.font='bold 42px sans-serif';ctx.textAlign='center';ctx.fillText(name,256,60,435)
+      ctx.font='bold 42px sans-serif';ctx.textAlign='center';if(name)ctx.fillText(name,256,60,435)
       // Chipped rolled edges and a runoff line below each screw.
       for(const x of [21,491]){
         ctx.fillStyle='#613216a0';ctx.fillRect(x-2,44,4,36)
@@ -30,13 +30,85 @@ export function refugeRoof(k,r){
         ctx.fillStyle=j%3?'#a45b2ba6':'#cec4a094'
         ctx.fillRect(x,j%2?y:87-y,1+j%8,1+j%4)
       }
+      if(i===10){
+        // Field journal, hand-drawn grow schedule and packets share the
+        // unused last strip of the same label sheet. All roofs reuse it.
+        ctx.fillStyle='#30413c';ctx.fillRect(0,0,128,88)
+        ctx.strokeStyle='#b99961';ctx.strokeRect(11,6,111,76)
+        ctx.fillStyle='#dfcd91';ctx.font='bold 16px serif';ctx.fillText('ORCHARD',66,26,96)
+        ctx.font='bold 10px sans-serif';ctx.fillText('GROWERS   /   VOL. IV',66,72,95)
+        ctx.fillRect(65,31,2,29)
+        for(let j=-1;j<=1;j+=2)for(let y=0;y<3;y++){
+          ctx.beginPath();ctx.ellipse(66+j*6,36+y*9,7,2.1,j*.58,0,2*pi);ctx.fill()
+        }
+        ctx.fillStyle='#d5c7aa';ctx.fillRect(128,0,128,88)
+        ctx.fillStyle='#393532';ctx.font='bold 9px monospace';ctx.fillText('GROW HOUSE 04',192,15)
+        for(let j=0;j<6;j++){
+          ctx.fillStyle='#645346';ctx.fillRect(135,21+j*10,114,1)
+          ctx.fillRect(156+j*14,19,1,63)
+          ctx.fillStyle=j%2?'#844b34':'#577365';ctx.fillRect(158+j*7,23+j*10,51-j*4,5)
+        }
+        for(let j=0;j<4;j++){
+          const x=256+j*64
+          ctx.fillStyle='#d4ba8c';ctx.fillRect(x,0,64,88)
+          ctx.fillStyle=j%2?'#702d1d':'#324935';ctx.fillRect(x+4,6,56,20);ctx.fillRect(x+4,67,56,6)
+          ctx.fillStyle='#f7e2ae';ctx.font='bold 13px serif'
+          ctx.fillText(['BASIL','ROMA','DILL','CHILI'][j],x+32,21,52)
+          ctx.fillStyle='#537140';ctx.fillRect(x+31,29,2,31)
+          for(const t of [-1,1]){
+            ctx.fillStyle=j%2?'#b82f1e':'#36553b'
+            ctx.beginPath();ctx.ellipse(x+32+t*9,45+t*5,13,j%2?10:6,t*.79,0,2*pi);ctx.fill()
+          }
+        }
+      }
       ctx.restore()
     })
   })
+  // Keep a single folded net. The static batcher copies the transformed
+  // vertices immediately, so no per-leaf meshes or buffers are retained.
+  const blade=new T.PlaneGeometry(1,1,2,1)
+  const tint=new Float32Array(18)
+  for(let j=0;j<6;j++){
+    const shade=(j<3?1.12:.58)*(j%3===1?.88:.96)
+    tint.set([shade,shade,shade*(j<3?1.07:.81)],3*j)
+  }
+  blade.setAttribute('color',new T.BufferAttribute(tint,3))
+  blade.userData.farIndex=new Uint16Array([0,3,2,3,5,2])
   function tag(i,x,y,z,w,turn=0){
     const g=new T.PlaneGeometry(w,w*.172),u=g.attributes.uv
     for(let j=0;j<4;j++)u.setY(j,1-(i+1-u.getY(j))/tagNames.length)
     mesh(g,x,y,z,0xffffff,labels,0,turn)
+  }
+  function paper(x,y,z,w,d,angle,u,width){
+    const g=new T.PlaneGeometry(w,d),uv=g.attributes.uv
+    for(let j=0;j<4;j++)uv.setXY(j,(u+2+(width-4)*uv.getX(j))/512,(2+84*uv.getY(j))/(88*tagNames.length))
+    mesh(g,x,y,z,0xffffff,labels,-pi/2,0,angle)
+  }
+  // One fabric batch handles the tensioned roof sheet and the flexible
+  // grow-light supply loops. Leave every bulb and its socket attached.
+  const cloth=k.mats.cloth.clone(),gust={value:0},clock={value:0}
+  cloth.side=T.DoubleSide
+  cloth.customProgramCacheKey=()=> 'refuge-sail-v2'
+  cloth.onBeforeCompile=shader=>{
+    shader.uniforms.roofClock=clock;shader.uniforms.roofWind=gust
+    shader.vertexShader='uniform float roofClock,roofWind;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+      float pivot=sin(uv.x*3.14159);
+      if(uv.x>1.5){
+        float bend=roofWind*pivot*pivot*sin(roofClock+position.z*.68+position.x*.52);
+        transformed+=bend*vec3(.45,.08,-.51);
+      }else{
+        float pressure=sin(uv.y*12.+uv.x*7.+roofClock);
+        transformed.y+=roofWind*pivot*(pressure*.68+.27*sin(roofClock*1.91+uv.x*13.));
+      }`)
+  }
+  k.tick((time,dt,wind)=>{clock.value+=dt*(1.73+wind*1.16);gust.value=.018+wind*.062})
+  function leadWire(a,b,sag){
+    const A=new T.Vector3(...a),B=new T.Vector3(...b),mid=A.clone().lerp(B,.5)
+    mid.y-=2*sag
+    const cable=new T.TubeGeometry(new T.QuadraticBezierCurve3(A,mid,B),10,.012,4)
+    const uv=cable.attributes.uv
+    for(let j=0;j<uv.count;j++)uv.setX(j,uv.getX(j)+2)
+    mesh(cable,0,0,0,lead,cloth)
   }
   function wire(a,b,sag,bulbs=false){
     let old=a
@@ -168,8 +240,18 @@ export function refugeRoof(k,r){
   function salad(x,y,z,scale,n=10){
     for(let i=0;i<n;i++){
       const a=i*2.4,u=(.035+.055*roll())*scale
-      plane(x+Math.sin(a)*u,y+.097*scale,z+Math.cos(a)*u,(.14+.1*roll())*scale,(.19+.12*roll())*scale,
-        i%3?0xaac054:0x688344,'leaf',-.1-roll()*1.27,a,.1+roll()*.8)
+      const w=(.14+.1*roll())*scale,h=(.19+.12*roll())*scale
+      const pitch=.23+roll()*.86,turn=a+.17*roll()
+      // Fold each leaf around its midrib. Anchor the stem at its
+      // net cup or vine, with larger outside leaves curling down.
+      const p=blade.attributes.position
+      for(let j=0;j<6;j++){
+        const tip=j<3,col=j%3-1
+        p.setXYZ(j,.5*w*col*(tip?1:.69),tip?h:0,tip?(col?.044:-.008)*scale:0)
+      }
+      blade.computeVertexNormals()
+      blade.rotateX(pitch);blade.rotateY(turn)
+      mesh(blade,x+Math.sin(a)*u*.28,y,z+Math.cos(a)*u*.28,i%3?0xb4c973:0x79985c,'leaf')
     }
   }
   function tomato(x,y,z,h){
@@ -215,6 +297,7 @@ export function refugeRoof(k,r){
         g.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,.5,1],2))
         mesh(g,0,0,z,0xffffff,glass)
         tag(2,0,2.226,z+s*.045,1.32,s<0?pi:0)
+        tag(s===1?8:7,0,2.226,z-s*.045,1.17,s<0?0:pi)
         for(const t of sides){
           const u=1.704*t
           wall(u,1.235,z,2,2.47,.1)
@@ -258,13 +341,15 @@ export function refugeRoof(k,r){
         box(m,2.57,0,.17,.078,4.39,iron,'metal')
         box(m,2.524,0,.122,.028,4.18,0xffffff,r.bulb)
         for(const j of [-1.8,1.8])cyl(m,2.662,j,.012,.175,lead,'iron')
-        wire([0,3.3,z],[m,2.57,2.18*s],.17)
+        leadWire([0,3.3,z],[m,2.57,2.18*s],.17)
       }
       k.light(0,2.16,.1,0xffdaa3,3.2,4.9)
       k.lights.at(-1).control='lights'
       for(const x of [-1.04,1.04])for(let j=-2;j<3;j++){
         const z=j*.865
-        box(x,.11,z,.44,.22,.59,0x896649,'cloth')
+        box(x,.11,z,.44,.22,.59,j%2?0x896649:0xa59070,'cloth')
+        for(const s of sides)box(x,.11,z+s*.18,.448,.226,.032,0x5a4a3a,'cloth')
+        paper(x,.222,z,.13,.175,Math.sign(x)*pi/2,256+64*(j+2)%256,64)
       }
     })
     // Herb boxes tied to the front railing, above the lower roof garden.
@@ -418,7 +503,7 @@ export function refugeRoof(k,r){
       tag(6,0,1.451,.51,.754)
       for(let i=0;i<7;i++)box(0,.723+i*.071,.523,.659,.031,.067,lead,'metal',-.38)
       box(0,1.321,.513,.55,.028,.019,0xffffff,aqua)
-      wire([0,4.9,.316],[.28,1.569,.445],.123)
+      leadWire([0,4.9,.316],[.28,1.569,.445],.123)
     })
   }
   function common(){
@@ -449,15 +534,6 @@ export function refugeRoof(k,r){
       }
       sail.setAttribute('color',new T.BufferAttribute(dye,3))
       sail.computeVertexNormals()
-      const cloth=k.mats.cloth.clone(),gust={value:0},clock={value:0}
-      cloth.side=T.DoubleSide
-      cloth.customProgramCacheKey=()=> 'refuge-sail'
-      cloth.onBeforeCompile=shader=>{
-        shader.uniforms.roofClock=clock;shader.uniforms.roofWind=gust
-        shader.vertexShader='uniform float roofClock,roofWind;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-          transformed.y+=roofWind*sin(uv.x*3.14159)*sin(uv.y*12.0+uv.x*7.0+roofClock);`)
-      }
-      k.tick((time,dt,wind)=>{clock.value=time*2.53;gust.value=.018+wind*.062})
       mesh(sail,0,0,0,0xd4b98e,cloth)
       detail()
       k.light(0,2.03,0,0xffbd79,5.9,5.85)
@@ -511,7 +587,20 @@ export function refugeRoof(k,r){
         cyl(s*.297,.913,s*.412,.044,.004,0x392618,'plain')
         mesh(new T.TorusGeometry(.036,.009,5,9),s*.351,.834,s*.412,zinc,'metal')
       }
-      for(let j=0;j<3;j++)box(-.061,.783+j*.042,.56,.332,.04,.237,j%2?canvas:teal,'cloth',0,.126*j)
+      // Seed exchange ledger, next week's planting schedule, and two
+      // salvaged packets. Keep the lantern clear of the paper.
+      for(let j=0;j<3;j++)at(-.061,.782+j*.04,.56,.126*j,()=>{
+        const color=[0x7b4032,0xa18d59,0x384c40][j]
+        box(0,0,0,.32,.032,.224,canvas,'cloth')
+        for(let s of sides)box(0,.018*s,0,.332,.004,.237,color,'cloth')
+        box(-.159,0,0,.014,.035,.234,color,'cloth')
+        if(j===2)paper(.005,.021,0,.317,.228,0,0,128)
+      })
+      paper(.069,.763,-.393,.319,.222,.106,128,128)
+      paper(-.249,.764,.168,.107,.146,.309,256,64)
+      paper(-.193,.765,.194,.1,.14,-.191,320,64)
+      rod([.175,.769,.664],[.214,.769,.504],.006,ochre,'wood',6)
+      rod([.214,.769,.504],[.217,.769,.491],.004,lead,'metal',5)
       cyl(0,.936,0,.104,.314,0xffffff,r.bulb,10)
       for(const h of [.813,1.093])cyl(0,h,0,.131,.082,iron,'iron',10)
       for(const s of sides)cyl(s*.111,.949,0,.014,.318,iron,'metal')
@@ -524,9 +613,13 @@ export function refugeRoof(k,r){
       shadow(x,0,z,1.74,1.37)
       for(const s of sides){
         box(x+.375*s,h/2,z,.091,h+.012,.78,iron,'metal')
+        box(x+.375*s,h-.152,z+.397,.064,.11,.019,zinc,'metal')
+        box(x+.375*s,h-.14,z+.414,.042,.034,.018,lead,'metal')
+        box(x+.375*s,h+.032,z,.082,.017,.775,iron,'metal')
         box(x,h-.081,z+.376*s,1.047,.061,.032,pine,'timber')
         box(x,.057,z+.376*s,1.047,.062,.032,pine,'timber')
       }
+      for(let j=-2;j<=2;j++)box(x,h+.012,z+.149*j,1.05,.024,.145,j%2?c:pine,'wood')
       tag(9,x,h*.51,z+.377,.642)
     }
     for(let i=0;i<3;i++)crate(2.884+i*1.117,-11.978,i===1?.54:.78,i===0?teal:pine)

@@ -120,6 +120,9 @@ module.exports=function stability({ren,gl,city,p,checkGL,w,h}){
       // the stair landing and the active monitor, hearth and cooler.
       const house=city.k.refuge
       const route=[
+        [-8.65,1,2.55,1.571,-.13],[8.2,1,8.2,-1.571,-.13],[8.5,1,-30,-1.571,-.23],
+        [12.72,1,-18,-1.63,-.14],[13.8,1,-57.44,-1.7,-.24],
+        [-12.86,14.54,-3.26,1.57,-.25],[1.26,17.494,27.79,3.14,-.36],
         [-9.35,1,-27.4,-2.299,-.56],[-8.69,1,-20.03,-2.291,-.58],
         [-8.71,1,-7.31,-2.638,-.7],[-3.94,1,5.7,-1.0,-.88],
         [-10.92,1,-18.9,1.45,-.14],[-14.05,1,-16.06,.2,-.14],
@@ -139,7 +142,7 @@ module.exports=function stability({ren,gl,city,p,checkGL,w,h}){
         house.fire=state!==2
         house.cooker=state===1
         for(const [x,y,z,a,b] of route){
-          p.setView(Math.abs(x)<10&&z<18?0:z<0?2:4)
+          p.setView(y>14?1:Math.abs(x)<10&&z<18?0:z<0?2:4)
           p.feet.set(x,y,z)
           p.eye.set(x,y+1.665,z)
           frame(a,b)

@@ -1,6 +1,7 @@
 // Salvage, sleeping platforms and the cooperative's upstairs rooms.
 // All heights are relative to the relevant finished floor.
 import * as T from 'three'
+import {slip} from './flat-textiles.js'
 import {lockerDoor,toolDrawer} from './handling.js'
 const {PI,sin,cos}=Math,H=PI/2,white=0xffffff,black=0x2a2620,
   bronze=0xc59254,ivory=0xf2e0bb,mid=0x847764,steel=0x554f49,
@@ -47,7 +48,7 @@ export function refugeLoft(k,r){
   // towards the ground and the top edge remains pinned to a steel rail.
   function drape(x,z,w,h,y,tint){
     const folds=3+Math.floor(w*4),nx=6*folds
-    const g=new T.PlaneGeometry(1,1,nx,7),p=g.attributes.position,uv=g.attributes.uv
+    const g=new T.PlaneGeometry(1,1,nx,6),p=g.attributes.position,uv=g.attributes.uv
     const colors=new Float32Array(3*p.count)
     for(let i=0;i<p.count;i++){
       const u=uv.getX(i),v=1-uv.getY(i),a=u*folds*2*PI
@@ -71,7 +72,7 @@ export function refugeLoft(k,r){
   // A curved open sheet creates the rumpled wool, with a folded return
   // over the front of the mattress. Stripe spacing follows cloth distance.
   function cover(y,tint,phase,throwRug=false){
-    const nx=throwRug?8:15
+    const nx=throwRug?7:13
     const g=new T.PlaneGeometry(1,1,nx,10)
     const p=g.attributes.position,uv=g.attributes.uv
     const rgb=new Float32Array(p.count*3)
@@ -80,7 +81,8 @@ export function refugeLoft(k,r){
       const edge=throwRug ? .35+.063*sin(phase+j*.36) : -.569+.028*sin(j*.76+phase)
       const x=edge+((throwRug ? .904 : .995)-edge)*u
       const t=sin(x*9.8+phase)
-      const fold=.012*t+.011*sin(x*24+j*.48)+.007*sin(j*2.5+x*9)
+      const gather=Math.exp(-110*(x+.459-.072*sin(.34*j+phase))**2)
+      const fold=.012*t+.011*sin(x*24+j*.48)+.007*sin(j*2.5+x*9)+gather*.033
       const z=j<=7?-.421+j*.118:j===8?.455:.465+fold
       const h=j<=7?.039+fold:j===8?.024:j===9?-.053+fold:-.122-.045*t
       if(throwRug){
@@ -97,17 +99,73 @@ export function refugeLoft(k,r){
         continue
       }
       p.setXYZ(i,x,h,z)
-      uv.setXY(i,x/.58,z/.58-h)
-      const s=(j===9||i%(nx+1)===2?.44:1)*(.88+3*fold)
-      rgb.set([s,s,s],i*3)
+      const warp=j<=7?j*.118:j===8?.884:j===9?.965:1.044
+      uv.setXY(i,x/.47,warp/.47+phase)
+      const stripe=i%(nx+1)===2
+      const s=(j===9?.52:j===10?.69:1)*(.9+3*fold-.26*gather)
+      rgb.set(stripe?[s*.36,s*.39,s*.38]:[s,s,s],i*3)
     }
     g.setAttribute('color',new T.BufferAttribute(rgb,3))
     g.computeVertexNormals()
     if(throwRug)print(53,0,y,0,1,1,0,0,0,tint,g)
     else k.mesh(g,0,y,0,tint,'cloth')
   }
+  // A corded edge, recessed seam and bulging side boxing. All bunks share
+  // the same cut. Give the open ends their own UVs to keep the weave at
+  // real scale instead of stretching one loop of ticking across the bed.
+  function tick(w,d,h){
+    const points=[],colors=[],uv=[],indices=[],coarse=[]
+    const cuts=[[.021,h,.83],[.002,h-.011,.96],[.005,h-.021,.49],[0,.016,.76],[.018,0,.43]]
+    const steps=4*3,stride=steps+1
+    function add(x,y,z,u,v,tone){
+      points.push(x,y,z);uv.push(u/.47,v/.47)
+      colors.push(tone,tone*.97,tone*.92)
+    }
+    function rim(j,inset){
+      const q=Math.floor(j%steps/3),angle=(q+(j%3)/2)*H
+      const r=.043
+      return [(q===0||q===3?1:-1)*(w/2-r)+(r-inset)*cos(angle),
+        (q<2?1:-1)*(d/2-r)+(r-inset)*sin(angle)]
+    }
+    function band(out,j,a,b){
+      const t=a*stride+j,n=b*stride+j
+      out.push(t,t+1,n,n,t+1,n+1)
+    }
+    for(let row=0;row<cuts.length;row++){
+      const [inset,y,tone]=cuts[row]
+      let u=0
+      for(let j=0;j<=steps;j++){
+        const [x,z]=rim(j,inset)
+        if(j)u+=Math.hypot(x-points.at(-3),z-points.at(-1))
+        add(x,y,z,u,y,tone)
+        if(j<steps&&row)band(indices,j,row-1,row)
+      }
+    }
+    for(let j=0;j<steps;j++){
+      band(coarse,j,0,1);band(coarse,j,1,3);band(coarse,j,3,4)
+    }
+    for(const end of [0,1]){
+      const [inset,y,tone]=cuts[end?0:4],base=points.length/3
+      add(0,y,0,0,0,tone)
+      for(let j=0;j<steps;j++){
+        const [x,z]=rim(j,inset)
+        add(x,y,z,x,z,tone)
+        const a=base+j+1,b=base+1+(j+1)%steps
+        for(const dst of [coarse,indices])dst.push(base,end?b:a,end?a:b)
+      }
+    }
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.Float32BufferAttribute(points,3))
+    g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+    g.setIndex(indices)
+    g.userData.farIndex=new Uint16Array(coarse)
+    g.computeVertexNormals()
+    return g
+  }
+  const cot=tick(2.01,.902,.172)
   function cushion(x,y,z,w,h,d,tint){
-    const g=new T.SphereGeometry(1,10,7)
+    const g=new T.SphereGeometry(1,10,h<.35?4:7)
     const p=g.attributes.position,uv=g.attributes.uv
     function soft(q){return Math.sign(q)*Math.abs(q)**.58}
     for(let i=0;i<p.count;i++){
@@ -126,18 +184,29 @@ export function refugeLoft(k,r){
       box(x+s*w*.34,y+h-.111,z+d/2+.007,.042,.107,.024,bronze,'metal')
       box(x+s*w*.46,y+h*.5+.004,z,.035,h+.008,d+.022,steel,'metal')
     }
+    // Top lip sits proud of a dark elastomer gasket.
+    box(x,y+h-.094,z+d/2,.987*w,.008,.009,black,'metal')
     if(sign>=0)print(sign,x,y+h*.35,z+d/2+.001,w*.55,h*.26)
   }
   function backpack(x,z,tint,yaw){
     at(x,0,z,yaw,()=>{
       shadow(0,0,0,.56,.44)
       cushion(0,.313,0,.424,.68,.307,tint)
-      box(0,.144,.124,.302,.248,.14,tint,'cloth')
-      box(0,.265,.132,.326,.05,.138,0x60503a,'cloth')
+      // Side-release harness and a pleated front pocket. The strap on
+      // the flap feeds the small webbing loops stitched below the zip.
+      cushion(0,.153,.13,.346,.271,.17,tint)
+      box(0,.253,.147,.301,.042,.142,0x60503a,'cloth',-.17)
+      box(.036,.241,.224,.106,.028,.006,0xc29f70,'cloth',-.17)
+      for(let i=0;i<3;i++)plane(0,.084+i*.048,.218,.188,.026,0x514534,'cloth')
+      for(const s of [-1,1]){
+        box(.111*s,.139,.204,.024,.205,.021,black,'cloth',.061)
+        box(.111*s,.194,.218,.04,.045,.016,steel,'metal')
+        plane(.111*s,.194,.229,.028,.019,0x242324,'metal')
+      }
       for(let s of [-1,1]){
         box(s*.108,.375,.129,.047,.48,.024,black,'cloth',-.071)
         box(s*.108,.394,.148,.06,.067,.02,steel,'metal')
-        box(s*.108,.405,.16,.04,.019,.006,bronze,'metal')
+        plane(s*.108,.405,.161,.04,.019,bronze,'metal')
         rod([0,.69,0],[s*.094,.587,0],.015,black,'cloth')
       }
       cyl(0,.487,.17,.074,.438,0x958367,'cloth',9,0,0,H)
@@ -162,12 +231,20 @@ export function refugeLoft(k,r){
       for(const s of [-1,1])for(let y of [.66,.88])rod([s*1.028,y,-.456],[s*1.028,y,.456],.015,steel,'metal')
       for(const y of (both?[.31,1.445]:[.31])){
         box(0,y-.052,0,2.08,.095,.92,0x69736b,'metal')
-        box(0,y+.086,0,2.01,.172,.902,0xd0c1a1,'cloth')
-        cushion(-.775,y+.244,-.01,.428,.165,.733,0xf4e6cf)
+        k.mesh(cot,0,y,0,0xd0c1a1,'cloth')
+        // Compressed below the crown, with the loose corners sitting
+        // above the ticking. Reuse the sewn pillow cut from 127 Orchard.
+        slip(k,-.773,y+.238,-.01,.442,.154,.725,y<1?0xe6d3ad:0xb5c0b6,x+z+y,0,.038*sin(x+z+y),0,6,6)
+        shadow(-.761,y+.172,-.01,.55,.879,.66)
         const color=y<1?shade:choose([0xd7b288,0x818e93,0xb48d78]),phase=n()*9
         cover(y+.172,color,phase)
         if(y<1||x<0)cover(y+.172,y<1?0xffe7cf:0xc7deef,phase,true)
-        box(0,y+.143,.452,2.009,.008,.007,mid,'cloth')
+        // Folded steel bed channel, inset fasteners and repair tabs.
+        box(0,y-.016,.461,2.021,.011,.013,mid,'metal')
+        for(const side of [-1,1]){
+          box(side*.952,y-.051,.465,.11,.083,.012,0x4a4c48,'metal')
+          plane(side*.958,y-.049,.472,.024,.023,bronze,'metal')
+        }
         box(.661,y-.053,.462,.209,.058,.009,bronze,'metal')
         print(45+Math.floor(phase*.87),.661,y-.053,.468,.193,.052)
         if(y>1)for(let v of [1.8,2.047]){
@@ -238,17 +315,23 @@ export function refugeLoft(k,r){
         const a=i*PI*2/3
         rod([.186*cos(a),.004,.186*sin(a)],[.125*cos(a),.408,.125*sin(a)],.022,steel,'metal')
       }
-      cyl(0,.439,0,.192,.069,ash,'wood',11)
+      // Bent-steel foot ring welded to the three splayed legs.
+      k.mesh(new T.TorusGeometry(.165,.009,3,12),0,.148,0,0x54473a,'metal',H)
+      cyl(0,.431,0,.193,.055,0x886f52,'wood',16)
+      cyl(0,.466,0,.193,.016,ash,'wood',16,0,0,0,.185)
       shadow(0,0,0,.57,.57)
       wall(0,.227,0,.337,.458,.337)
       r.seat(0,.473,0,0)
     })
   }
+  // No caps inside the bedroll or hidden behind its end patches.
+  const rollBand=new T.CylinderGeometry(.112,.112,.028,9,1,true)
+  const rollEnd=new T.CircleGeometry(.061,9)
   function roll(x,y,z,w,color){
     cyl(x,y+.109,z,.109,w,color,'cloth',9,0,0,H)
     for(let a of [-1,1]){
-      cyl(x+a*w*.285,y+.109,z,.112,.028,0x59462d,'cloth',9,0,0,H)
-      cyl(x+a*w*.50,y+.109,z,.061,.003,0xae8d64,'cloth',9,0,0,H)
+      k.mesh(rollBand,x+a*w*.285,y+.109,z,0x59462d,'cloth',0,0,H)
+      k.mesh(rollEnd,x+a*(w*.5+.0015),y+.109,z,0xae8d64,'cloth',0,H*a)
     }
   }
   function paper(x,y,z,id=8,yaw=0){
@@ -427,8 +510,9 @@ export function refugeLoft(k,r){
         cyl(s*.852,.336,t*.307,.019,.518,mid,'metal',6)
       }
       box(0,.587,0,2.08,.063,.83,0xafd0c7,'metal')
-      box(0,.699,0,2.033,.16,.813,0xbcc6b9,'cloth')
-      cushion(-.726,.829,-.015,.547,.146,.641,ivory)
+      k.mesh(tick(2.033,.813,.16),0,.619,0,0xbcc6b9,'cloth')
+      slip(k,-.726,.846,-.015,.547,.149,.641,ivory,.28,0,.067,0,6,6)
+      shadow(-.728,.779,-.015,.672,.782,.51)
       for(let s of [-1,1]){
         rod([s*1.04,.585,-.382],[s*1.04,.915,-.382],.017,steel,'metal')
         rod([s*1.04,.585,.382],[s*1.04,.915,.382],.017,steel,'metal')
@@ -449,6 +533,30 @@ export function refugeLoft(k,r){
     wall(3.17,.224,-9.901,.819,.45,.485)
   }
 
+  // The watch takes these sets to the quay after dark. A rubber-coated
+  // barrel, stepped bezel and recessed reflector share the enamel draw.
+  function flashlight(x,y,z,yaw){
+    at(x,y,z,yaw,()=>{
+      shadow(0,0,.019,.129,.361,.47)
+      cyl(0,.032,-.027,.032,.184,0x353332,'metal',10,H)
+      cyl(0,.032,-.038,.0327,.135,0xc59442,'metal',10,H)
+      for(const a of [-.106,-.083,.036,.048])
+        cyl(0,.032,a,.034,.009,0x282520,'metal',10,H)
+      cyl(0,.036,.081,.032,.054,black,'metal',10,H-.116,0,0,.042)
+      cyl(0,.039,.114,.042,.024,steel,'metal',12,H)
+      cyl(0,.039,.126,.036,.003,0xd8c9b2,'metal',12,H)
+      cyl(0,.039,.129,.013,.004,0x8a7458,'metal',8,H)
+      cyl(0,.039,.132,.008,.003,ivory,'metal',8,H)
+      box(0,.065,-.007,.023,.012,.034,red,'metal')
+      for(let j=0;j<2;j++){
+        const q=.07+j*.043
+        cyl(q,.018,-.035,.018,.063,j?0x354d49:0x463529,'metal',8,H)
+        cyl(q,.018,-.013,.0184,.02,bronze,'metal',8,H)
+        cyl(q,.018,-.002,.007,.006,ivory,'metal',7,H)
+      }
+    })
+  }
+
   // A curtain and warm reading light make each sleeping nook distinct.
   at(0,1.65,0,0,()=>{
     k.stage('Refuge bunks',30)
@@ -463,6 +571,7 @@ export function refugeLoft(k,r){
     trunk(2.742,-8.763,0,.813,.581,.54,0x677151,4)
     wall(2.742,.295,-8.763,.851,.589,.618)
     lamp(2.653,.541,-8.727)
+    flashlight(2.921,.54,-8.738,.322)
     backpack(2.415,-8.164,0x6b613c,.31)
     backpack(2.989,-8.153,0x4e5741,-.283)
     bunk(-2.885,-11.775,0,0x975441,true,false)
@@ -656,7 +765,29 @@ export function refugeLoft(k,r){
       rod([-.127,.288,.026],[-.254,.008,-.192],.012,black,'metal')
     })
   }
-  function storeRack(x,z,yaw,rows){
+  // Pier 36 refill cans. The handle is open so both reinforcing ribs and
+  // the irregular gap under the grip survive at standing eye height.
+  function waterTote(x,y,z,yaw,tint){
+    at(x,y,z,yaw,()=>{
+      shadow(0,0,0,.447,.361,.68)
+      box(0,.168,0,.319,.336,.217,tint,'metal')
+      box(0,.333,0,.31,.018,.202,tint,'metal')
+      for(const a of [.023,.299])box(0,a,0,.326,.017,.229,tint,'metal')
+      for(const sign of [-1,1]){
+        k.beam([-.132,.163-.111*sign,.109],[.132,.163+.111*sign,.109],.017,.009,tint,'metal')
+        box(.146*sign,.171,.109,.009,.263,.008,mid,'metal')
+      }
+      rod([-.051,.344,0],[-.03,.407,0],.016,tint,'metal')
+      rod([-.03,.407,0],[.112,.407,0],.016,tint,'metal')
+      rod([.112,.407,0],[.135,.344,0],.016,tint,'metal')
+      cyl(-.106,.353,0,.04,.038,0x383431,'metal',10)
+      cyl(-.106,.374,0,.045,.023,0x964730,'metal',10)
+      box(0,.162,.119,.174,.067,.008,0x33565f,'metal')
+      // Hand-painted white bars on the clean-water tags.
+      for(let i=-1;i<=1;i++)plane(i*.057,.162,.124,.036,.01,ivory,'metal')
+    })
+  }
+  function storeRack(x,z,yaw,rows,waterRow=-1){
     at(x,0,z,yaw,()=>{
       const h=.142+(rows-1)*.53
       shadow(0,0,0,2.656,.935,.61)
@@ -666,8 +797,17 @@ export function refugeLoft(k,r){
         const y=.142+j*.53
         box(0,y-.026,0,2.17,.052,.601,ash,'wood')
         for(let i of [-1,1]){
-          if(n()<.27)for(let t=0;t<3;t++)roll(i*.518,y+(t===2?.196:0),t===2?0:t===0?-.119:.119,.81,t===2?ivory:teal)
-          else trunk(i*.518,0,y,.894,.498,.283+n()*.136,choose([teal,0x84603e,0x6c7153,mid]),choose([4,5,6,-1]))
+          // Preserve the layout seed for the remaining bays.
+          const rolls=n()<.27
+          const cargo=rolls?null:[.283+n()*.136,choose([teal,0x84603e,0x6c7153,mid]),choose([4,5,6,-1])]
+          if(j===waterRow&&i===-1){
+            waterTote(-.793,y,.048,.102,0x527b83)
+            waterTote(-.396,y,-.016,-.164,0xd5c597)
+            box(-.545,y+.073,.284,1.077,.088,.02,0x9f7553,'wood')
+            print(5,-.526,y+.074,.296,.286,.087)
+          }else if(rolls){
+            for(let t=0;t<3;t++)roll(i*.518,y+(t===2?.196:0),t===2?0:t===0?-.119:.119,.81,t===2?ivory:teal)
+          }else trunk(i*.518,0,y,.894,.498,...cargo)
         }
       }
     })
@@ -716,7 +856,7 @@ export function refugeLoft(k,r){
     benchTools()
     trunk(4.572,-7.625,0,1.085,.317,.499,teal,6)
     cabinet(7.92,-8.77,-H,5,mid,1)
-    storeRack(-3.591,-12.106,0,4)
+    storeRack(-3.591,-12.106,0,4,2)
     cabinet(-1.234,-12.106,0,4)
     storeRack(-4.142,-9.972,H,3)
     cylinder(-3.513,-8.236,red)
@@ -732,10 +872,11 @@ export function refugeLoft(k,r){
     trunk(-6.67,-1.218,.832,.817,.55,.289,red,6)
     paper(-5.73,.832,-1.295,9,-.176)
     lamp(-4.297,.832,-1.298)
+    flashlight(-4.979,.832,-1.264,PI-.32)
     stool(-5.242,-2.204,-.13)
     backpack(-3.322,-1.153,0x616e55,-.526)
     for(let i=0;i<2;i++){
-      storeRack(3.186+i*2.482,-4.507,0,3+i)
+      storeRack(3.186+i*2.482,-4.507,0,3+i,i?-1:1)
       at(3.186+i*2.482,0,-1.294,PI,()=>{
         trunk(0,0,0,1.724,.81,.606,i?teal:mid,5)
         wall(0,.303,0,1.74,.606,.82)
@@ -842,6 +983,7 @@ export function refugeLoft(k,r){
     mat(5.648,-10.216,1.816,2.641,red)
     table(7.491,-9.038,.749,.816,.673)
     lamp(7.481,.673,-9.152)
+    flashlight(7.731,.673,-8.939,-.424)
     books(7.347,.673,-8.816,4)
     backpack(7.561,-8.148,0x957656,-.485)
     // Community library and riverside reading room.

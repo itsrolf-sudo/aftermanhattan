@@ -128,10 +128,30 @@ export const flatRadiance=`
   toLight*=inversesqrt(.00001+radius2);
   float relief=dot(nWorld-smoothN,toLight);
   float microRelief=clamp(1.+.77*relief,.51,1.48);
-  // Tables and floors follow different polishing and abrasion patterns.
-  bool boards=abs(worldPt.y-1.001)<.002&&smoothN.y>.98;
+  // A satin footpath turns at the dividing wall into the kitchen. The
+  // sill patches absorb rain, but not beyond the first few planks.
+  float polish=0.;
+  #ifdef TT_GRAIN
+    if(abs(worldPt.y-1.001)<.002&&smoothN.y>.98){
+      float walk=min(abs(worldPt.x+15.17),abs(worldPt.z+16.16)+max(0.,worldPt.x+14.66));
+      float damp=smoothstep(-11.85,-10.31,worldPt.x)*(.39+.61*ttFilm);
+      polish=(1.-smoothstep(.12,1.28,walk))*(.32+.47*stain)+damp;
+      diffuseColor.rgb*=vec3(.91,.875,.85)*(.91+.17*grainNoise-.17*damp);
+      roughnessFactor=clamp(roughnessFactor-.16*polish+.13*(stain-.5),.20,.94);
+    }
+  #endif
   irradiance=(warm*energy.x*microRelief+outside*energy.y+vec3(.018,.013,.012))*cavities;
-  irradiance*=mix(.65,1.,access);
+  irradiance*=mix(.62,1.05,access);
+  // Water bounces onto the underside of the window recess. Respect
+  // daylight visibility from the room bake, including closed partitions.
+  if(worldPt.x> -13.2&&worldPt.y<3.65){
+    vec2 waveUV=worldPt.zy*vec2(6.4,9.2);
+    float ripple=sin(waveUV.x+clockTime*.91+1.7*sin(waveUV.y*.6-clockTime))+
+                 sin(waveUV.y+clockTime*1.09);
+    float curl=1.-smoothstep(.04,.48,abs(ripple+.37*stain));
+    float focus=smoothstep(-13.2,-10.,worldPt.x)*(1.-smoothstep(1.63,3.65,worldPt.y));
+    irradiance+=vec3(.10,.26,.244)*outside*focus*curl*curl*min(1.,energy.y)*access*cavities;
+  }
   vec3 sheen=vec3(0.);
   #if !defined(TT_PLASTER) && !defined(TT_FABRIC)
   float gloss=1.-.89*roughnessFactor;
@@ -139,15 +159,17 @@ export const flatRadiance=`
     vec3 room=roomReturn(worldPt,reflectedDir,roughnessFactor,1.);
     float highlight=pow(clamp(dot(toLight,reflectedDir),0.,1.),12.+145.*gloss*gloss);
     float strength=min(1.,energy.x*1.6)/(1.+radius2*.21);
-    if(boards){
-      gloss*=.88+.27*stain;
-      highlight*=2.2;
-    }
+    #ifdef TT_GRAIN
+      if(abs(worldPt.y-1.001)<.002&&smoothN.y>.98){
+        gloss*=.93+.26*stain+.17*polish;
+        highlight*=2.34;
+      }
+    #endif
     sheen=(room*(.16+.91*edge+.82*metalnessFactor)+warm*strength*highlight*(.82+.85*metalnessFactor))*
       (gloss*gloss*cavities*access);
   }
   #elif defined(TT_FABRIC)
-    irradiance*=1.18;
+    irradiance*=1.20+.15*(grainNoise-.5);
     sheen+=sqrt(diffuseColor.rgb)*(.004+.103*edge)*access*min(1.,energy.x+.65*energy.y);
   #endif
 `

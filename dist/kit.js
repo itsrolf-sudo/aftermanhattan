@@ -4,6 +4,7 @@ import {glazingBank} from './glazing.js'
 import {partition} from './visibility.js'
 import {roomSheets} from './flat-light.js'
 import {crevices} from './crevices.js'
+import {trimInsets} from './insets.js'
 import {reliefKey} from './relief.js'
 import {doorHardware} from './handle.js'
 const Y=new T.Vector3(0,1,0),white=0xffffff
@@ -200,7 +201,7 @@ function cylinder(ratio,sides){
   body.setIndex(index)
   return body
 }
-export function createKit(scene,loader=new T.TextureLoader(),prints){
+export function createKit(scene,loader=new T.TextureLoader(),prints,survey){
   function paint(w,h,draw,opts){
     const material=canvas(w,h,draw,opts)
     if(prints&&material.map.isDataTexture){
@@ -380,6 +381,7 @@ export function createKit(scene,loader=new T.TextureLoader(),prints){
       b.simple??=new Map()
       b.simple.set(b.ends.length,{base,tri:g.userData.farIndex})
     }
+    if(survey)survey.part(b,mode,mt,g)
     b.ends.push(b.count,b.vertices*3)
     if(section?.flat&&(mode===1||mode===2||N===4)){
       const quads=b.quads??=[]
@@ -454,6 +456,10 @@ export function createKit(scene,loader=new T.TextureLoader(),prints){
   function flush(m){
     const b=batches.get(m);batches.delete(m)
     const g=new T.BufferGeometry()
+    if(!section?.flat&&section&&m.isMeshStandardMaterial&&!m.transparent&&!m.alphaTest){
+      if(survey)survey.batch(section,b,m)
+      else trimInsets(b)
+    }
     const len=3*b.vertices
     // Static contact shading follows the mesh, independent of render
     // resolution and view direction. Fold it into the linear pigments
