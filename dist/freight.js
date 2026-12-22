@@ -186,7 +186,7 @@ export function freight(k,{decal,stamp,map,rand,atlas:legacy}){
     const can=c==='can',j=count++,rest=horizontal?-half:0
     // A fallen container rests on the nearest chord of its decagon.
     const X=horizontal?(can?-.06:-.09):0,Y=horizontal?(can?.0337:.036)*Math.cos(Math.PI*.1):0
-    at(x,y,z,yaw,()=>{
+    const draw=()=>at(x,y,z,yaw,()=>{
       if(can){
         mesh(tin,X,Y,0,lead,'brassware',0,0,rest)
         cyl(X+(horizontal?.057:0),Y+(horizontal?0:.057),0,.0337,.094,0xc23c21,'metal',10,0,0,rest)
@@ -201,18 +201,21 @@ export function freight(k,{decal,stamp,map,rand,atlas:legacy}){
         mesh(badge,X+(horizontal?.096:0),Y+(horizontal?0:.096),0,j%3?white:0xe7d2b4,atlas,turn)
       }
     })
+    // Keep the open cans and empty glass in the skips as litter.
+    if(can||horizontal)draw()
+    else k.serving('water',draw,'Sealed water')
   }
 
   const cup=spun([[.031,0,.47],[.034,.004],[.034,.01],[.048,.127],[.05,.132],[.049,.136,.38]],12)
   const cap=spun([[.051,.13,.63],[.052,.136],[.052,.14],[.046,.141],[.045,.15],[.041,.15],[.038,.146,.6]],12)
   function takeaway(x,y,z,a){
-    at(x,y,z,a,()=>{
+    k.serving('coffee',()=>at(x,y,z,a,()=>{
       mesh(cup,0,0,0,0xe7d5ab,'pulp')
       mesh(cap,0,0,0,0x47372e,'metal')
       cyl(0,.069,0,.0386,.059,0xb37445,'pulp',12,0,0,0,.0458)
       decal(15,0,.069,.043,.035,.035,-.12)
       box(0,.1504,.043,.012,.001,.004,0x15120f,'plain')
-    })
+    }),'Takeaway coffee')
   }
   function pie(){
     for(let j=0;j<3;j++)at(0,.046*j,0,(j-1)*.044,()=>{

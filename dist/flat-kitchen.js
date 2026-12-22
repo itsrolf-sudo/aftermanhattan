@@ -233,8 +233,7 @@ function refrigerator(k,label){
   box(.351,2.787,-9.612,.243,.059,.013,0x63594b,enamel)
   for(const s of [-1,1])plane(.351,2.787+s*.013,-9.604,.182,.004,silver,steel)
   for(const [i,a,z] of [[0,.294,-9.887],[1,.414,-9.893],[3,.33,-9.992]]){
-    item(k,'tin',a,2.886,z,i,i*.26)
-    k.shadow(a,2.887,z,.175,.183,.5)
+    item(k,'tin',a,2.886,z,i,i*.26,1,false,()=>k.shadow(a,2.887,z,.175,.183,.5))
   }
   k.shadow(x,1.011,-9.81,1.39,.72,.667)
 }
@@ -290,8 +289,8 @@ function pantry(k){
     // Empty bays in the row are left between opened jars and reserve tins.
     for(const [i,x] of [-.692,-.574,-.417,-.294,.179,.322,.484,.616].entries()){
       const z=.097+.022*Math.sin(i*5)
-      item(k,['jar','jar','tin','tin','carton','jar','tin','sauce'][i],x,2.7145,z,i,.41*Math.cos(i*7))
-      shadow(x,2.7145,z,.146,.138,.5)
+      item(k,['jar','jar','tin','tin','carton','jar','tin','sauce'][i],x,2.7145,z,i,.41*Math.cos(i*7),1,false,
+        ()=>shadow(x,2.7145,z,.146,.138,.5))
     }
   })
 }

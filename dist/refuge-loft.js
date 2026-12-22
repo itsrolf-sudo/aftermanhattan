@@ -249,7 +249,9 @@ export function refugeLoft(k,r){
     at(x,0,z,yaw,()=>{
       const h=both?2.17:1.03
       wall(0,h/2,0,2.142,h,1.025)
-      r.seat(.12,.526,.239,0,true)
+      const bed=r.seat(.12,.526,.239,0,true)
+      const upper=both&&r.seat(.12,1.661,.239,0,true)
+      if(upper)upper.upper=true
       shadow(0,0,.01,2.65,1.37,.66)
       for(let s of [-1,1])for(let f of [-1,1]){
         cyl(s*1.028,h/2,.456*f,.025,h,steel,'metal',7)
@@ -258,14 +260,19 @@ export function refugeLoft(k,r){
       for(const s of [-1,1])for(let y of [.66,.88])rod([s*1.028,y,-.456],[s*1.028,y,.456],.015,steel,'metal')
       for(const y of (both?[.31,1.445]:[.31])){
         box(0,y-.052,0,2.08,.095,.92,0x69736b,'metal')
-        k.mesh(cot,0,y,0,0xd0c1a1,'cloth')
-        // Compressed below the crown, with the loose corners sitting
-        // above the ticking. Reuse the sewn pillow cut from 127 Orchard.
-        slip(k,-.773,y+.238,-.01,.442,.154,.725,y<1?0xe6d3ad:0xb5c0b6,x+z+y,0,.038*sin(x+z+y),0,6,6)
-        shadow(-.761,y+.172,-.01,.55,.879,.66)
-        const color=y<1?shade:choose([0xd7b288,0x818e93,0xb48d78]),phase=n()*9
-        cover(y+.172,color,phase)
-        if(y<1||x<0)cover(y+.172,y<1?0xffe7cf:0xc7deef,phase,true)
+        let phase
+        const makeBed=()=>{
+          k.mesh(cot,0,y,0,0xd0c1a1,'cloth')
+          // Compressed below the crown, with the loose corners sitting
+          // above the ticking. Reuse the sewn pillow cut from 127 Orchard.
+          slip(k,-.773,y+.238,-.01,.442,.154,.725,y<1?0xe6d3ad:0xb5c0b6,x+z+y,0,.038*sin(x+z+y),0,6,6)
+          shadow(-.761,y+.172,-.01,.55,.879,.66)
+          const color=y<1?shade:choose([0xd7b288,0x818e93,0xb48d78])
+          phase=n()*9
+          cover(y+.172,color,phase)
+          if(y<1||x<0)cover(y+.172,y<1?0xffe7cf:0xc7deef,phase,true)
+        }
+        k.bedding(y<1?bed:upper,makeBed)
         // Folded steel bed channel, inset fasteners and repair tabs.
         box(0,y-.016,.461,2.021,.011,.013,mid,'metal')
         for(const side of [-1,1]){
@@ -389,16 +396,20 @@ export function refugeLoft(k,r){
   // polished. Its handle and the decanted coffee are separate surfaces.
   function watch(x,y,z,yaw,flask=false){
     at(x,y,z,yaw,()=>{
-      shadow(0,0,0,.21,.175,.65)
-      k.mesh(turned([[43,0,steel],[47,5,ivory],[47,92,ivory],[50,96,teal],[44,99,teal],
-        [43,94,ivory],[43,76,0xb99b70],[40,74,0x76462e],[0,74,0x27190f]],12),0,0,0,white,'metal')
-      k.mesh(new T.TorusGeometry(.028,.006,4,9,PI),.045,.051,0,ivory,'metal',0,0,-H)
+      k.serving('coffee',()=>{
+        shadow(0,0,0,.21,.175,.65)
+        k.mesh(turned([[43,0,steel],[47,5,ivory],[47,92,ivory],[50,96,teal],[44,99,teal],
+          [43,94,ivory],[43,76,0xb99b70],[40,74,0x76462e],[0,74,0x27190f]],12),0,0,0,white,'metal')
+        k.mesh(new T.TorusGeometry(.028,.006,4,9,PI),.045,.051,0,ivory,'metal',0,0,-H)
+      })
       if(!flask)return
-      shadow(-.144,0,-.056,.183,.17)
-      k.mesh(turned([[44,0,steel],[50,4,mid],[50,33,ash],[51,35,teal],[51,198,teal],
-        [50,200,mid],[49,224,ash],[42,232,steel],[42,249,black],[46,251,mid],
-        [45,293,ash],[42,297,ivory],[0,297,mid]],10),-.144,0,-.056,white,'metal')
-      print(48,-.144,.121,-.004,.054,.026)
+      k.serving('coffee',()=>{
+        shadow(-.144,0,-.056,.183,.17)
+        k.mesh(turned([[44,0,steel],[50,4,mid],[50,33,ash],[51,35,teal],[51,198,teal],
+          [50,200,mid],[49,224,ash],[42,232,steel],[42,249,black],[46,251,mid],
+          [45,293,ash],[42,297,ivory],[0,297,mid]],10),-.144,0,-.056,white,'metal')
+        print(48,-.144,.121,-.004,.054,.026)
+      },'Flask of coffee')
     })
   }
   function log(x,y,z,yaw){
@@ -557,9 +568,11 @@ export function refugeLoft(k,r){
         cyl(s*.852,.336,t*.307,.019,.518,mid,'metal',6)
       }
       box(0,.587,0,2.08,.063,.83,0xafd0c7,'metal')
-      k.mesh(tick(2.033,.813,.16),0,.619,0,0xbcc6b9,'cloth')
-      slip(k,-.726,.846,-.015,.547,.149,.641,ivory,.28,0,.067,0,6,6)
-      shadow(-.728,.779,-.015,.672,.782,.51)
+      k.bedding(r.seat(-.21,.781,.081,0,true),()=>{
+        k.mesh(tick(2.033,.813,.16),0,.619,0,0xbcc6b9,'cloth')
+        slip(k,-.726,.846,-.015,.547,.149,.641,ivory,.28,0,.067,0,6,6)
+        shadow(-.728,.779,-.015,.672,.782,.51)
+      })
       for(let s of [-1,1]){
         rod([s*1.04,.585,-.382],[s*1.04,.915,-.382],.017,steel,'metal')
         rod([s*1.04,.585,.382],[s*1.04,.915,.382],.017,steel,'metal')
@@ -573,7 +586,6 @@ export function refugeLoft(k,r){
       box(-.84,1.738,-.321,.1,.066,.008,ivory)
       rod([-.84,1.635,-.354],[-.957,1.24,-.344],.005,0xb9ae92,'plain',4)
       rod([-.957,1.24,-.344],[-1.04,.936,-.382],.005,0xb9ae92,'plain',4)
-      r.seat(-.21,.781,.081,0,true)
     })
     stool(4.166,-9.951,-H)
     trunk(3.17,-9.901,0,.78,.451,.437,teal,7)
@@ -815,7 +827,7 @@ export function refugeLoft(k,r){
   // Pier 36 refill cans. The handle is open so both reinforcing ribs and
   // the irregular gap under the grip survive at standing eye height.
   function waterTote(x,y,z,yaw,tint){
-    at(x,y,z,yaw,()=>{
+    k.serving('water',()=>at(x,y,z,yaw,()=>{
       shadow(0,0,0,.447,.361,.68)
       box(0,.168,0,.319,.336,.217,tint,'metal')
       box(0,.333,0,.31,.018,.202,tint,'metal')
@@ -832,7 +844,7 @@ export function refugeLoft(k,r){
       box(0,.162,.119,.174,.067,.008,0x33565f,'metal')
       print(5,0,.162,.124,.167,.056)
       for(const s of [-1,1])plane(s*.095,.236,.11,.045,.009,ivory,'metal',0,0,-s*.61)
-    })
+    }),'Water reserve')
   }
   function storeRack(x,z,yaw,rows,waterRow=-1){
     at(x,0,z,yaw,()=>{

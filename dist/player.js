@@ -3,6 +3,8 @@ import {bodyCamera,Spring} from './body-camera.js'
 import {diver,SURFACE} from './dive.js'
 import {views} from './world.js'
 import {mount,advance} from './motion.js'
+import {survival} from './survival.js'
+import {sleepSequence} from './sleep.js'
 import {manipulation} from './manipulation.js'
 const {clamp,smoothstep}=T.MathUtils
 const rad=.267, STEP=.255, GRAVITY=13.65, GRACE=.085, NEAR=.132
@@ -46,7 +48,12 @@ export function player(k,snd,pad={x:0,y:0}){
   const launch=k.ramps.find(r=>r.launch)
   let flight=null,physicsTime=0
   const house=k.refuge
+  const needs=survival(k,feet,eye,walls)
   const hands=manipulation(k,feet,eye,walls,floors,doorCue,dive.channel)
+  function busy(){
+    const a=hands.reach
+    return !!(needs.sleeping||a&&(a.kind==='consume'||a.kind==='water'))
+  }
   function phone(){
     if(!seated&&!swimming&&!climb&&!mantle)hands.phoneToggle()
   }
@@ -70,6 +77,7 @@ export function player(k,snd,pad={x:0,y:0}){
   }
   function setView(i){
     const v=views[i]
+    seated?.sequence?.cancel()
     hands.reset()
     seated=null
     if(house){house.reach=null;house.fade=0}
@@ -90,6 +98,7 @@ export function player(k,snd,pad={x:0,y:0}){
   // Raw steering belongs to the player. Cosmetic roll, head movement and
   // collision offsets never feed back into movement or accumulate aim drift.
   function look(dx,dy){
+    if(needs.sleeping||hands.reach?.kind==='consume'&&hands.reach.age<.48)return
     if(Number.isFinite(dx))yaw-=dx
     if(Number.isFinite(dy))pitch=clamp(pitch-dy,-1.49,1.49)
   }
@@ -157,6 +166,7 @@ export function player(k,snd,pad={x:0,y:0}){
     return .136*smoothstep(forward/Math.max(.001,Math.hypot(dx,dy,dz)),.42,.97)
   }
   function nearby(){
+    if(busy())return null
     if(seated)return seated.returning||seated.bed||seated.time<.5?null:{stand:true,text:'Stand up'}
     if(climb||mantle||(!swimming&&!onFloor)||(swimming&&feet.y<SURFACE-.09))return null
     let action=null,score=Infinity
@@ -183,6 +193,7 @@ export function player(k,snd,pad={x:0,y:0}){
     }
     if(house&&!swimming&&feet.z>16){
       for(const item of house.targets){
+        if(item.serving?.taken)continue
         const p=item.pos,dy=p.y-feet.y
         if(dy<.05||dy>2.14)continue
         const dist=Math.hypot(p.x-feet.x,p.z-feet.z)
@@ -228,7 +239,10 @@ export function player(k,snd,pad={x:0,y:0}){
         action={l:{a:new T.Vector3(bx,feet.y,bz),b:new T.Vector3(x,f.y,z)},down:false,text:'Climb onto dock'}
       }
     }
-    return swimming?action:hands.choose(action,score,aimBonus)
+    if(swimming)return action
+    const candidate=hands.choose(action,score,aimBonus)
+    if(hands.open||hands.phone||k.heldItem||hands.reach)return candidate
+    return needs.choose(candidate,yaw+aimYaw,pitch+aimPitch)
   }
   function use(){
     let a=nearby()
@@ -237,6 +251,10 @@ export function player(k,snd,pad={x:0,y:0}){
     if(hands.gear(a))return
     if(a.item){
       const {item}=a,p=item.pos
+      if(item.socket?.tap&&house.pump&&needs.cistern<1){
+        house.report?.('Cistern low · Rain refills the tank')
+        return
+      }
       if(item.yaw!==undefined){
         house.sound={kind:item.kind,serial:house.sound.serial+1,x:p.x,y:p.y,z:p.z}
         hands.begin(item)
@@ -244,8 +262,12 @@ export function player(k,snd,pad={x:0,y:0}){
         const bed=item.kind==='sleep',turn=item.yaw-yaw
         seated={bed,time:0,weight:0,returning:false,eye:p.clone().setY(p.y+(bed?.41:.774)),
           turn:Math.atan2(Math.sin(turn),Math.cos(turn)),tilt:(bed?.06:-.07)-pitch}
+        if(bed)seated.sequence=sleepSequence(k,item,eye,lens)
         velocity.setScalar(0);buffer=grace=0
       }else{
+        if(item.kind==='consume'||item.kind==='water'){
+          velocity.setScalar(0);buffer=grace=0
+        }
         hands.begin(item)
       }
     }else if(a.d){
@@ -291,6 +313,7 @@ export function player(k,snd,pad={x:0,y:0}){
     return target
   }
   function takeoff(){
+    needs.leap()
     const top=onFloor&&mantleTarget()
     if(top){pull(top,false);return}
     support(feet.x,feet.z,feet.y)
@@ -300,6 +323,7 @@ export function player(k,snd,pad={x:0,y:0}){
     lens.launch()
   }
   function jump(){
+    if(busy())return
     if(seated){if(!seated.bed)seated.returning=true;return}
     if(climb||mantle)return
     if(swimming){use();return}
@@ -353,7 +377,8 @@ export function player(k,snd,pad={x:0,y:0}){
       snd.effect('stance',feet.clone(),contact())
     }
     eyeHeight=stance.tick(lowStance?1.07:1.68,lowStance?18:16,dt)
-    if(climb||mantle){traverse(dt);return}
+    if(climb||mantle){traverse(dt*(1-.39*needs.fatigue));return}
+    if(busy())return
     if(buffer>0&&onFloor){
       takeoff()
       if(mantle)return
@@ -369,12 +394,14 @@ export function player(k,snd,pad={x:0,y:0}){
         keys.Dive||keys.KeyC||keys.ControlLeft||keys.ControlRight||pad.crouch,
         keys.Rise||keys.Space||pad.rise)
     }else{
-      const pace=lowStance?.91:stairs&&onFloor?(sprint?2.18:1.01):sprint?4.11:1.68
+      const step=stairs&&onFloor?1.01:1.68
+      const boost=(stairs&&onFloor?1.17:2.43)*(1-.72*needs.fatigue)*needs.stamina
+      const pace=(lowStance?.91:step+(sprint?boost:0))*(1-.19*needs.fatigue)
       const speed=(pace+(1.02-pace)*drag)/Math.max(1,mag)
       const sx=Math.sin(yaw),cx=Math.cos(yaw)
       const vx=speed*(side*cx-walk*sx),vz=speed*(-side*sx-walk*cx)
       const reverse=velocity.x*vx+velocity.z*vz<0
-      const response=onFloor?(mag<.01?21:reverse?18:sprint?10:14)*(1-.54*drag):mag<.01?.92:3.35
+      const response=onFloor?(mag<.01?21:reverse?18:sprint?10:14)*(1-.54*drag)*(1-.18*needs.fatigue):mag<.01?.92:3.35
       const factor=damp(dt,response)
       velocity.x+=(vx-velocity.x)*factor
       velocity.z+=(vz-velocity.z)*factor
@@ -566,23 +593,22 @@ export function player(k,snd,pad={x:0,y:0}){
       const s=seated
       s.time+=dt
       if(s.bed){
-        house.fade=smoothstep(s.time,.04,.62)*(1-smoothstep(s.time,1.58,2.35))
-        if(s.time>.74&&!s.woke){
-          s.woke=true
-          k.weather?.dawn?.()
-          house.wake?.()
+        if(s.sequence.step(s.time)){
+          hands.finish();seated=null
+          lens.reset(yaw,pitch)
         }
-        if(s.time>1.03)s.returning=true
-      }else if(s.time>.45&&(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||motion.lengthSq()>.02||Math.hypot(pad.x,pad.y)>.14))s.returning=true
+        return
+      }
+      needs.tick(dt,0,false,0,false,true,indoor)
+      if(s.time>.45&&(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||motion.lengthSq()>.02||Math.hypot(pad.x,pad.y)>.14))s.returning=true
       const turn=smoothstep(s.time,0,.57)-smoothstep(s.time-dt,0,.57)
       yaw+=s.turn*turn;pitch=clamp(pitch+s.tilt*turn,-1.49,1.49)
       s.weight=clamp(s.weight+dt*(s.returning?-2.33:1.91),0,1)
       eye.copy(feet);eye.y+=eyeHeight
       eye.lerp(s.eye,smoothstep(s.weight,0,1))
       lens.yaw=yaw;lens.pitch=pitch;lens.roll=lens.blur=lens.fov=0
-      if(s.returning&&s.weight===0&&(!s.bed||s.time>=2.35)){
+      if(s.returning&&s.weight===0){
         seated=null;lens.reset(yaw,pitch)
-        if(s.bed)house.report?.('Dawn at Orchard House')
       }
       return
     }
@@ -601,6 +627,12 @@ export function player(k,snd,pad={x:0,y:0}){
       protectLens(h)
     }
     dive.sync(swimming&&!climb&&!mantle,lens.immersion)
+    needs.tick(dt,Math.hypot(velocity.x,velocity.y,velocity.z),swimming,k.dive.depth,!!(climb||mantle),false,indoor)
+    if(needs.fatigue>0){
+      const sway=needs.fatigue*Math.min(1,lens.strength)
+      lens.roll+=sway*.008*Math.sin(t*1.73+.3*Math.sin(t*.68))
+      lens.pitch+=sway*.006*Math.sin(t*3.8)
+    }
     aimYaw=lens.yaw-yaw;aimPitch=lens.pitch-pitch
     const stores=feet.z<0&&feet.z>-24&&(feet.x<0||feet.z< -12)
     const cafe=feet.x>0&&Math.abs(feet.z+56)<6
@@ -609,5 +641,5 @@ export function player(k,snd,pad={x:0,y:0}){
     indoor+=((home?smoothstep(feet.z,18.98,19.88):room?smoothstep(Math.abs(feet.x),9.8,11.5):0)-indoor)*(1-Math.exp(-dt*2.9))
   }
   setView(0)
-  return {feet,eye,lens,keys,look,motion,setView,use,phone,get phoneOpen(){return hands.open},nearby,collide,support,jump,update,get climbing(){return climb},get roll(){return lens.roll},get yaw(){return yaw},get pitch(){return pitch},get indoor(){return indoor},get swimming(){return swimming}}
+  return {feet,eye,lens,keys,look,motion,setView,use,phone,busy,get phoneOpen(){return hands.open},nearby,collide,support,jump,update,get climbing(){return climb},get roll(){return lens.roll},get yaw(){return yaw},get pitch(){return pitch},get indoor(){return indoor},get swimming(){return swimming}}
 }

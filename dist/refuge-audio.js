@@ -86,13 +86,23 @@ export function refugeAudio({play,bed,k},ctx,sounds){
   function cue(p){
     const hit=(id,gain,rate=1,delay=0)=>play(id,p,{gain,rate,delay,range:8,priority:2})
     switch(p.kind){
-      case 'sit':case 'sleep':
+      // The interactive sequence follows the hands and bedding instead
+      // of the shelter's ordinary switch and chair effects.
+      case 'consume':break
+      case 'sleep':
+        if(k.survival?.sleeping)break
+        // fall through
+      case 'sit':
         hit('dFabric1',.046,1.12);hit('dWood1',.039,.93,.14);break
       case 'fire':
         hit('dPanel2',.067,.85)
         if(r.fire)hit('rEmber1',.19,.84,.14)
         break
       case 'water':
+        if(k.survival&&k.pov?.reach?.kind==='water'){
+          if(k.pov.reach.item?.socket?.tap)hit('pClose',.032,1.18)
+          break
+        }
         hit('dCup2',.09);hit('wDrip3',.079,.86,.29);hit('wDrip6',.069,1.02,.42);break
       case 'medic':
         hit('dCabinet',.076);hit('dPaper1',.036,1.1,.24);break

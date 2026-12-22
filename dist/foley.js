@@ -408,12 +408,20 @@ export function foley({play,k}){
     air-=dt
     // Leave a clear beat for the first breath as the ears emerge.
     if(frame.submerged>.25){air=Math.max(air,1.17);inhaling=true;return}
-    if(effort<.105){inhaling=true;return}
+    // Share a single breathing cycle with exertion. Low reserves
+    // increase its resting floor and slow the recovery after a run.
+    const fatigue=k?.survival?.fatigue??0
+    const demand=effort+(1-effort)*fatigue*.9
+    if(k?.survival?.sleeping){effort=0;air=.37;inhaling=true;return}
+    if(k?.pov?.reach?.kind==='consume'||k?.pov?.reach?.kind==='water'){
+      air=Math.max(air,.26);inhaling=true;return
+    }
+    if(demand<.105){inhaling=true;return}
     if(air<=0){
-      const strong=effort>.51,rate=.88+.22*effort
+      const strong=demand>.51,rate=.88+.22*demand
       const take=inhaling?strong?'Breath':'Inhale':'Exhale'
-      layer(take,.007+effort*.032,rate,0,inhaling?-.04:.04)
-      air=(inhaling?(strong?.66:1.19):1.46-.63*effort)/rate*rand(.94,1.1)
+      layer(take,.007+demand*.032+fatigue*.011,rate,0,inhaling?-.04:.04)
+      air=(inhaling?(strong?.66:1.19):1.46-.63*demand)/rate*rand(.94,1.1)
       inhaling=!inhaling
     }
   }

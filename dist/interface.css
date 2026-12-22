@@ -169,3 +169,54 @@ button.glass:enabled:active,button.glass:focus-visible {background:var(--cyan); 
 }
 #menu {padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 #announcement.warning {position:fixed; bottom:var(--bottom); left:50%; transform:translateX(-50%); color:var(--warning); text-transform:none; letter-spacing:0; text-align:center; width:max-content; max-width:87vw; padding-block:10px}
+
+/* Survival readout. Keep the centre free and leave the top-right corner
+   to the phone and touch menu. */
+#reserves {
+  position:absolute; left:var(--left); top:var(--top); width:161px;
+  display:grid; gap:10px; padding:12px 13px 12px 11px;
+  background:linear-gradient(105deg,#051217e8,#08191ec9);
+  clip-path:var(--edge); box-shadow:inset 0 1px #a1f3ff47,inset 0 -1px #a1f3ff30;
+  font:400 10px/1.1 var(--type); letter-spacing:.105em; text-transform:uppercase;
+}
+.reserve {
+  --tone:var(--cyan); position:relative; display:grid;
+  grid-template-columns:17px 1fr auto; gap:3px 7px; align-items:center;
+}
+.reserve[data-low=low] {--tone:var(--warning)}
+.reserve[data-low=critical] {--tone:var(--critical)}
+.reserve svg,.reserve b,.reserve i::before {color:var(--tone); transition:color .8s,transform .55s ease-out}
+.reserve svg {fill:none; stroke:currentColor; stroke-width:1.7; stroke-linejoin:round; stroke-linecap:round; grid-row:span 2; width:100%}
+.reserve b {font:500 11px/1 var(--mono); letter-spacing:.02em}
+.reserve i {grid-column:2/-1; background:#75929b60; height:3px; transform:skewX(-24deg)}
+.reserve i::before {content:'';display:block; height:100%; background:currentColor; transform-origin:left; transform:scaleX(var(--reserve,1))}
+.reserve::after {content:''; position:absolute; inset:-4px -7px; opacity:0; background:linear-gradient(90deg,transparent,#7ceeff80); border-right:2px solid #fff}
+.reserve.refilled::after {animation:refill .94s ease-out}
+.reserve.restored::after {animation:restore .94s ease-out}
+@keyframes refill {12%{opacity:.8}}
+@keyframes restore {12%{opacity:.8}}
+#weariness,#eyelids {position:fixed; inset:0; pointer-events:none}
+#weariness {background:radial-gradient(ellipse,#0c091000 50%,#180d19a3 120%);opacity:0;transition:opacity 1.2s}
+#eyelids {z-index:1; overflow:hidden; --open:100%}
+#eyelids::before,#eyelids::after {
+  content:''; position:absolute; width:100%; height:61%; background:linear-gradient(#020404 89%,transparent);
+  transform:translateY(calc(-1 * var(--open)))
+}
+#eyelids::after {bottom:0; transform:translateY(var(--open)) rotate(180deg)}
+#meter {top:calc(var(--top) + 106px)}
+#meter:not([hidden]) + #notice {top:var(--top)}
+@media (max-width:740px),(max-height:480px) {
+  #reserves {width:137px; font-size:9px; gap:7px; padding:10px; letter-spacing:.07em}
+  .reserve {grid-template-columns:14px 1fr auto; gap:2px 5px}
+  .reserve b {font-size:10px}
+  #meter {top:calc(var(--top) + 84px)}
+  #notice,#meter:not([hidden]) + #notice,.touch-controls #notice {top:calc(var(--top) + 85px); width:max-content; max-width:90vw; font-size:11px; letter-spacing:.05em}
+  #meter:not([hidden]) + #notice {top:calc(var(--top) + 132px)}
+}
+@media (max-height:480px) and (min-width:466px) {
+  #meter {min-height:24px; max-width:calc(100vw - 125px - var(--left) - var(--right))}
+  #notice,#meter:not([hidden]) + #notice,.touch-controls #notice {top:var(--top);max-width:calc(100vw - 316px);min-width:108px;min-height:29px;padding:6px 12px}
+}
+@media (prefers-reduced-motion:reduce) {
+  .reserve i::before {transition:none}
+}

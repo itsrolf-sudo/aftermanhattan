@@ -280,12 +280,14 @@ export function refugeRoof(k,r){
       if(j===3||j===5)for(let i=0;i<3;i++){
         const u=b[0]+(j===3?-.071:.044)+roll()*.031,v=b[1]-.037*roll(),w=b[2]+i*.09
         rod(b,[u,v,w],.005,0x738045,'plain',4)
-        if(j===3){
-          if(!ripe){
-            ripe=roma.clone()
-            food(k,ripe,'tomato',u,v-.037,w)
-          }else mesh(ripe,u,v-.037,w,i?0xffebe2:0xe2b9a8,foodMaterial(k),0,i*2.4)
-        }else mesh(roma,u,v-.037,w,i?0xeb9226:0x94a450,'metal',0,i*2.4)
+        k.serving('tomato',()=>{
+          if(j===3){
+            if(!ripe){
+              ripe=roma.clone()
+              food(k,ripe,'tomato',u,v-.037,w)
+            }else mesh(ripe,u,v-.037,w,i?0xffebe2:0xe2b9a8,foodMaterial(k),0,i*2.4)
+          }else mesh(roma,u,v-.037,w,i?0xeb9226:0x94a450,'metal',0,i*2.4)
+        },'Roma tomato')
       }
       a=b
     }
@@ -353,7 +355,7 @@ export function refugeRoof(k,r){
             const v=-1.85+j*.525
             cyl(a,.956,v,.118,.066,lead,'plain',9,0,0,0,.15)
             if(vine)tomato(a,.984,v,1.07+roll()*.39)
-            else salad(a,.981,v,1.72+roll()*.49,19)
+            else k.serving('vegetable',()=>salad(a,.981,v,1.72+roll()*.49,19),'Salad greens')
           }
           tag(vine?8:7,a,.786,2.108,.41)
           structure()
@@ -405,7 +407,7 @@ export function refugeRoof(k,r){
       shadow(x,0,-.49,1.99,.9)
       box(x,.558,-.49,1.13,.016,.39,0x49352b,'roof')
       for(const s of sides)box(x+.52*s,.308,-.49,.065,.599,.451,iron,'iron')
-      for(let i=0;i<4;i++)salad(x-.47+i*.311,.58,-.48,1.61)
+      for(let i=0;i<4;i++)k.serving('vegetable',()=>salad(x-.47+i*.311,.58,-.48,1.61),'Garden greens')
       for(let j=0;j<3;j++){
         const a=x-.56+roll()*1.13,l=6+roll()*9
         for(let i=0;i<l;i++){
@@ -667,9 +669,11 @@ export function refugeRoof(k,r){
       for(const s of sides){
         box(0,.644,.64*s,.832,.104,.104,iron,'iron')
         for(const t of sides)box(.356*t,.36,.64*s,.076,.632,.076,iron,'iron')
-        cyl(s*.297,.837,s*.412,.053,.15,s>0?0xa78563:teal,'metal',9)
-        cyl(s*.297,.913,s*.412,.044,.004,0x392618,'plain')
-        mesh(new T.TorusGeometry(.036,.009,5,9),s*.351,.834,s*.412,zinc,'metal')
+        k.serving('coffee',()=>{
+          cyl(s*.297,.837,s*.412,.053,.15,s>0?0xa78563:teal,'metal',9)
+          cyl(s*.297,.913,s*.412,.044,.004,0x392618,'plain')
+          mesh(new T.TorusGeometry(.036,.009,5,9),s*.351,.834,s*.412,zinc,'metal')
+        })
       }
       // Seed exchange ledger, next week's planting schedule, and two
       // salvaged packets. Keep the lantern clear of the paper.

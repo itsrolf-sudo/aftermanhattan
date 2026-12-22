@@ -3,6 +3,7 @@
 // at the left shoulder so each grip keeps its thumb on the inside.
 import {anatomy,bindHand} from './anatomy.js'
 import {skinMaterial} from './skin.js'
+import {portions} from './dining.js'
 import {fieldPhone} from './phone.js'
 import * as T from 'three'
 
@@ -133,7 +134,16 @@ function fieldSpoon(loft){
     [0,0,0,21,4],[0,16,1,16,3.6],[0,29,4,8,2.3],[0,38,6,5,1.7],
     [0,64,4,5,2],[0,109,1,9,3],[0,162,0,11,4],[0,180,0,9,3],
     [0,185,0,4,2]],0xbdb4a5,12)
-  loft([[0,-24,7,5,1],[0,-16,6,12,2],[0,0,6,17,2],[0,13,6,13,2],[0,20,7,5,1]],0xa8421f,8)
+  // The scoop meets the steel along its curve. Grains and herbs stay
+  // in the same index range as the food, so one draw empties the spoon.
+  loft([[0,-24,6,4,.4],[0,-18,5,12,1.4],[0,-7,4,17,3.2],
+    [0,2,4,16,3.3],[0,13,5,13,2.4],[0,20,6,5,.7]],0xaa4827,16,.86,false,.27)
+  for(let i=0;i<17;i++){
+    const a=i*2.4,r=11*Math.sqrt(i/17)
+    const x=cos(a)*r,y=sin(a)*r*1.39,z=7-.063*r
+    loft([[x,y-1.8,z,.46,.31],[x+.43,y,z,1.2,.94],[x+.7,y+1.9,z,.31,.26]],
+      [0xdba458,0xdb6c28,0xe7bd81,0x688040][i%4],5)
+  }
   return empty
 }
 function boot(loft,cord,band){
@@ -356,7 +366,10 @@ export function climbingBody(k,camera){
     if(mode==='swim')pole.copy(swimPole)
     // A spoon travels close to the shoulder. Carry the elbow on the
     // outside of the ribs as the bowl nears the mouth.
-    if(mode==='spoon')pole.set(.1,-.34,1.23)
+    if(mode==='spoon'){
+      if(i)pole.set(.1,-.34,1.23)
+      else pole.set(1.09,-.88,.68)
+    }
     // A vertical support draws the elbow back, rather than flaring
     // sideways as in a push. Keep one bend plane through the transfer.
     if(mode==='rung')pole.set(.55,-.93,.73)
@@ -783,7 +796,173 @@ export function climbingBody(k,camera){
   // when a long lever at the edge of a door swings out of reach.
   const leaveAt=new V(),leaveTurn=new T.Quaternion()
   let releasing=null,releaseTime=0
+  // Held food and the lids share the same solved wrist socket. In a
+  // cramped aisle, the shoulder can shorten a reach without separating
+  // the object from the pads. Mouth trajectories use the eye frame.
+  const plate=portions(k),held=plate.root
+  root.add(held)
+  const spoonL=spoon.clone()
+  halves[0].hand.add(spoonL)
+  const orientation=new T.Quaternion(),toLip=new T.Quaternion()
+  const mealTip=new V(),source=new V(),mouth=new V(),heldSound=new V()
+  function openPackage(m,t,opening){
+    const amount=smoothstep(t,.211,.277)*(1-smoothstep(t,.328,.391))
+    if(!amount||!plate.lid.visible)return
+    const twist=m.lid==='cap'||m.lid==='screw',pull=m.lid==='pull'
+    const transfer=smoothstep(t,.299,.371)
+    const press=smoothstep(t,.253,.282)*(1-smoothstep(t,.367,.395))
+    const position=plate.lid.position
+    target.copy(position)
+    const dx=twist||pull?0:m.lid==='tear'?-.017:-.031
+    if(!twist){
+      target.z+=pull?-.016:.003
+      target.y+=pull?.005+.012*opening:.003
+      target.x+=dx
+    }
+    target.applyQuaternion(held.quaternion).add(held.position)
+    target.x=-target.x
+    if(twist){
+      const h=held.quaternion
+      q.set(h.x,-h.y,-h.z,h.w)
+      q.multiply(turn.setFromEuler(xyz.set(-1.971+.62*opening-.17*transfer,0,-PI*.5,'ZXY')))
+      const radius=m.lid==='screw'?.043:.018
+      halves[0].fingers.gripCenter(pivot,radius,'drink')
+      reach(0,'drink',amount,press,radius,.28*opening)
+    }else{
+      alignPoint(toward.copy(target).sub(tip.set(.193,-.164,.026)))
+      reach(0,'point',amount,press,.017,.31*press)
+    }
+    if(!pull&&transfer){
+      // The lid follows the actual solved grasp all the way below
+      // frame. The left wrist operates inside a mirrored parent.
+      const hand=halves[0].hand
+      tip.copy(pivot).applyQuaternion(hand.quaternion).add(hand.position)
+      tip.x*=-1
+      tip.sub(held.position).applyQuaternion(inverse.copy(held.quaternion).invert())
+      tip.x-=dx
+      position.copy(tip)
+    }
+  }
+  function feed(m,t){
+    // Two dips below the rim. The spoon is empty on its way back to
+    // the bowl, carrying its contents only between each dip and sip.
+    const second=t>.558,delay=second?.24:0,u=t-delay
+    const amount=smoothstep(t,m.lid?.386:.226,m.lid?.416:.338)*(1-smoothstep(t,.78,.886))
+    if(!amount)return
+    const late=m.lid&&!second
+    const dip=late?smoothstep(u,.39,.419)*(1-smoothstep(u,.42,.446)):
+      smoothstep(u,.316,.363)*(1-smoothstep(u,.368,.393))
+    const lift=smoothstep(u,late?.424:.374,.486)*(1-smoothstep(u,.498,.557))
+    target.set(-.022,m.top+.035-.041*dip-(second?.018:0),.014)
+      .applyQuaternion(held.quaternion).add(held.position)
+    target.x*=-1
+    target.lerp(end.set(.009,-.081,-.126).applyQuaternion(aim),lift)
+    target.y+=.061*lift*(1-lift)
+    q.setFromEuler(xyz.set(-1.51,.228-.372*lift,.36-.30*lift,'YXZ')).premultiply(aim)
+    halves[0].fingers.gripCenter(pivot,.011,'spoon')
+    pivot.x-=.133
+    spoonL.position.copy(pivot)
+    spoonL.geometry.setDrawRange(0,u>=(late?.42:.368)&&u<.49?Infinity:spoonL.geometry.userData.emptyCount)
+    spoonL.visible=true
+    reach(0,'spoon',amount,.99,.011,.54*lift)
+  }
+  function eat(a){
+    const item=a.item,m=plate.recipe(item),age=a.age,t=age/item.duration
+    const take=smoothstep(age,0,a.contact)
+    if(!take)return
+    const grab=smoothstep(age,a.contact-.166,a.contact)
+    const lift=smoothstep(age,a.contact,.281*item.duration)
+    const opening=m.lid?smoothstep(t,.276,.313):0
+    const sipA=smoothstep(t,.344,.479)*(1-smoothstep(t,.499,.611))
+    const sipB=smoothstep(t,.596,.721)*(1-smoothstep(t,.758,.865))
+    const sip=m.spoon?0:sipA+sipB
+    const tipIn=m.drink?smoothstep(sip,.37,1):0
+    const heavy=m.lid==='cap'||m.spoon
+    const drop=smoothstep(t,.81,.933)
+    const dry=!m.drink&&!m.spoon
+    const empty=dry&&!m.shell
+    const release=empty?smoothstep(t,.751,.862):smoothstep(t,.917,.996)
+    const wrist=1-release
+    if(!wrist)return
+    const stress=smoothstep(t,.266,.296)*(1-smoothstep(t,.299,.342))
+    const slide=smoothstep(t,.527,.636)
+    const impact=sin(t*72)*.0018*sip
+    const bank=dry?.431+.071*sin(t*9):.084+.027*sin(t*6)
+    const tipAngle=m.top>.09?.95:1.18
+    const pitch=m.spoon?.15:m.drink?.044+.266*sip+tipIn*(tipAngle-.31+.082*slide):
+      dry&&m.top<.05?.32+.24*slide+.11*sip:-.143+.58*sip
+    const adjust=m.drink?.034:dry?-.24-.066*sip:.028
+    orientation.setFromEuler(xyz.set(pitch-.33*drop,adjust+.064*stress,bank-.15*drop-.081*stress,'YXZ'))
+    orientation.premultiply(aim)
+    if(lift<1){
+      const horizontal=dry&&m.top>.069
+      toLip.setFromEuler(xyz.set(horizontal?-1.32:0,0,horizontal?.29:0,'YXZ'))
+      orientation.slerp(toLip,1-lift)
+    }
+    const holdX=m.spoon?.061:dry?.045:.023
+    const broad=m.lid==='tear'&&m.r>.025
+    const near=heavy?.364:broad?.35:.312
+    target.set(holdX+.033*wide+.006*sin(9*t)-.007*stress,
+      -.079+.006*breath-.011*stress+impact,-near-.018*breath)
+    if(drop)target.lerp(eye.set(.216,-.371,-.139),drop)
+    target.applyQuaternion(aim)
+    if(sip){
+      // Move the rim or exposed edge to the mouth. At the second bite
+      // the wrist comes further back to compensate for the shorter food.
+      const length=dry?m.top*(1-.423*slide):m.top
+      mealTip.set(0,length,m.drink&&m.top<.087?.021:0).applyQuaternion(orientation)
+      mouth.set(.006+.004*sipB,(dry?-.101:-.082)+impact,dry?-.093:-.114).applyQuaternion(aim).sub(mealTip)
+      target.lerp(mouth,sip)
+    }
+    // Test against the same wall and counter boxes as hand interactions.
+    const pose=k.pov
+    tmpWorld.copy(target).applyQuaternion(root.quaternion).add(root.position)
+    if(pose.blocked){
+      const space=pose.blocked(root.position,tmpWorld,m.r+.021)
+      target.clampLength(0,Math.max(.191,space))
+    }
+    if(lift<1){
+      map(source.copy(a.target))
+      const retract=1-smoothstep(lift,0,.91)
+      target.lerp(source,retract)
+      target.y+=.37*lift*(1-lift)
+    }
+    q.setFromEuler(xyz.set((dry?-1.613:-1.51)+.194*sip+.041*breath-.13*drop,0,-PI*.5,'ZXY')).premultiply(orientation)
+    grip(m.r,'drink')
+    held.position.copy(pivot)
+    const weight=heavy?.52:.37
+    reach(1,'drink',take*wrist,grab*(1-release),m.r,weight*(1+.53*stress+.32*sip))
+    if(!a.engaged||t>=.937||empty&&t>=.73)return
+    const hand=halves[1].hand
+    held.position.applyQuaternion(hand.quaternion).add(hand.position)
+    held.quaternion.copy(orientation)
+    heldSound.copy(held.position).applyQuaternion(root.quaternion).add(root.position)
+    a.held=heldSound
+    plate.show(m,item,t,opening,smoothstep(t,.438,.534),smoothstep(t,.676,.765))
+    if(m.lid&&t<.391)openPackage(m,t,opening)
+    else if(m.spoon)feed(m,t)
+  }
+  function bedBrace(a){
+    const t=a.age
+    const rise=t>4
+    const phase=rise?t-6.36:t-.43
+    const amount=smoothstep(phase,0,.28)*(1-smoothstep(phase,.57,.89))
+    if(!amount)return
+    const yaw=a.item.yaw
+    target.copy(a.target)
+    const brace=a.item.upper?.476:-.216
+    target.x+=brace*cos(yaw)
+    target.z-=brace*sin(yaw)
+    target.y+=.021
+    map(target)
+    target.x*=-1
+    q.setFromEuler(xyz.set(-1.526,.119,-.032,'YXZ'))
+    pivot.set(0,.085,-.009)
+    reach(0,'brace',amount,0,.017,.87*amount)
+  }
   function operate(a){
+    if(a.kind==='consume'){eat(a);return}
+    if(a.kind==='sleep'){bedBrace(a);return}
     const {age:t,door,item,side}=a,handle=door?.handle
     const socket=item?.socket,tap=socket?.tap
     if(socket?.taste){map(target.copy(socket.pos));taste(t);return}
@@ -878,7 +1057,7 @@ export function climbingBody(k,camera){
         q.copy(toLocal).multiply(leaveTurn)
         reach(1,'grasp',Math.min(active,release),press*follow,r,tension*follow)
       }else reach(1,'grasp',active,press,r,tension)
-    }else if(a.kind==='sit'||a.kind==='sleep'){
+    }else if(a.kind==='sit'){
       q.setFromEuler(xyz.set(-1.53,.13,-.19))
       pivot.set(0,.09,-.014)
       reach(1,'brace',active,0)
@@ -1102,7 +1281,7 @@ export function climbingBody(k,camera){
     const active=climbing||(p&&(a?edge&&p.swim:
       p.reach||p.mantle||p.phone||p.swim||k.heldItem))
     if(!active){
-      if(root.visible)root.visible=spoon.visible=phone.root.visible=false
+      if(root.visible)root.visible=held.visible=spoonL.visible=spoon.visible=phone.root.visible=false
       if(k.heldItem)k.heldItem.mesh.visible=false
       wasSwimming=false
       return
@@ -1113,7 +1292,7 @@ export function climbingBody(k,camera){
       hands.setDrawRange(0,thermal?hands.gloveCount:Infinity)
       hands.compact.setDrawRange(0,thermal?hands.compact.gloveCount:Infinity)
     }
-    spoon.visible=phone.root.visible=false
+    held.visible=spoonL.visible=spoon.visible=phone.root.visible=false
     dirty=true
     surface.userData.wet.value=p?.wet||0
     if(k.heldItem)k.heldItem.mesh.visible=false

@@ -1677,7 +1677,9 @@ export function serviceWindows(k,height,width,id){
 }
 
 export function facade(k,b) {
- if(!rooms)materials(k);
+ // The window treatments consume the district's seeded scatter stream.
+ // A rebuilt district must replay it before positioning crops and shelves.
+ if(!k.facadePrint){materials(k);k.facadePrint=rooms}
  k.mats.streetType=letterpress(k);k.mats.bleed=streak;
  const index=b.i+(b.side>0?8:0);
  masonry(k,b,schemes[index]);

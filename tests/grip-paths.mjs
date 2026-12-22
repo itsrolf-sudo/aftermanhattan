@@ -52,6 +52,11 @@ function rest(){
   assert(tap.lever.quaternion.angleTo(tap.rotation)<1e-6)
 }
 for(const hz of [24,60,144]){
+  // A fresh ration for each independent IK playback. Removal of the
+  // actual district geometry is covered by the survival test.
+  k.survival.cistern=4
+  k.survival.hydration=37
+  bowl.serving={kind:'consume',type:'meal',id:'soup-'+hz,parts:[]}
   dt=1/hz
   let cupError=0,spoonError=0,samples=0
   k.gloves=hz===60
@@ -75,12 +80,17 @@ for(const hz of [24,60,144]){
     }
   }
   assert(lifted&&samples>hz)
+  assert(k.survival.hydration>79&&k.survival.hydration<=80)
+  assert(k.survival.cistern>=3&&k.survival.cistern<3.1)
   rest()
   face(source)
   for(let i=0;i<1.38/dt;i++)tick()
   assert(tap.cup.position.distanceTo(tap.base)>.22)
   p.phone();tick();rest()
   p.setView(4)
+  k.survival.cistern=.05
+  face(source)
+  assert(!p.busy()&&!k.pov.reach)
   k.refuge.pump=false
   face(source)
   for(let i=0;i<1.35/dt;i++){

@@ -39,7 +39,8 @@ function use(seconds=1){
 const {solarClock}=await import('../dist/celestial.js')
 const {precipitationMap}=await import('../dist/storm.js')
 k.weather={}
-solarClock(k.weather)
+const advance=solarClock(k.weather)
+k.weather.advance=(eye,t,dt)=>advance(dt)
 const r=k.refuge
 function go(route){
   for(let v of route)walk(...v)
@@ -104,6 +105,8 @@ function face(item){
   }
   assert.fail('Cannot use '+item.label+' at '+target.toArray())
 }
+assert.equal(r.targets.filter(item=>item.kind==='sleep').length,15)
+assert.equal(r.targets.filter(item=>item.upper).length,6)
 for(const item of r.targets){
   face(item)
   const {kind}=item,serial=r.sound.serial
@@ -112,11 +115,19 @@ for(const item of r.targets){
   assert.equal(r.sound.serial,serial+1)
   assert.equal(r.sound.kind,kind)
   if(kind==='sleep'){
-    assert(r.fade>.9)
-    run(2)
+    const h=k.weather.hour,reserves=k.survival
+    const {energy,hunger,hydration}=reserves
     assert.equal(r.fade,0)
-    assert.equal(k.weather.timeMode,1)
-    assert.equal(k.weather.hour,6.57)
+    assert(reserves.bedWeight>0&&reserves.sleeping)
+    run(2.1)
+    assert(r.fade>.99)
+    assert(item.parts.some(p=>p.relief?.length))
+    run(4.9)
+    assert.equal(r.fade,0)
+    assert.equal(k.weather.timeMode,0)
+    assert(Math.abs((k.weather.hour-h+24)%24-Math.min(8,Math.max(2,Math.ceil((100-energy)/12.5))))<.001)
+    assert(reserves.energy>=energy-.1&&reserves.hunger<hunger&&reserves.hydration<hydration)
+    assert(!reserves.sleeping&&item.load===0)
   }else if(kind==='sit'){
     assert(p.nearby()?.stand)
     assert(Math.abs(p.eye.y-item.pos.y-.774)<.002)

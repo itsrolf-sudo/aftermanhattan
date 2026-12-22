@@ -350,7 +350,7 @@ export function paperCup(k,x,y,z,turn=0){
  const half=new T.CylinderGeometry(.048,.034,.128,n/2,1,true,-PI/2,PI)
  const t=half.attributes.uv
  for(let i=0;i<t.count;i++)t.setXY(i,(a+w*t.getX(i))/1024,1-(b+h*(1-t.getY(i)))/printHeight)
- at(x,y,z,turn,()=>{
+ k.serving('coffee',()=>at(x,y,z,turn,()=>{
    for(let s of [0,PI])mesh(half,0,.068,0,W,print,0,s)
    // The paper rolls over the lip and returns to the coffee line.
    // No opaque cap or floating disk above a sealed cup.
@@ -359,7 +359,7 @@ export function paperCup(k,x,y,z,turn=0){
    mesh(new T.CircleGeometry(.0455,n),0,.118,0,0x432415,'metal',-PI/2)
    mesh(new T.CylinderGeometry(.034,.034,.005,n,1,true),0,.0025,0,ivory,'plain')
    k.shadow(0,0,0,.158,.146,.66)
- })
+ }),'Deli coffee')
 }
 function pickup(k){
  // The last three orders are linked to the radio rota in 127 Orchard.
@@ -404,7 +404,9 @@ export function carryoutDetails(k){
  })
 }
 export function finishStore(k,deli){
- if(!print)surfaces(k)
+ // Each new district must begin with the same stockroom stream, including
+ // when restoring after a renderer rebuild within the same JS context.
+ if(!k.shopPrint){surfaces(k);k.shopPrint=print}
  if(!deli)pickup(k)
  const {box,rod}=k
  for(let s of [-1,1]){
@@ -706,7 +708,12 @@ export function checkout(k){
    cyl(x,2.157,-.579,.046,.179,ivory,'cloth',10,0,0,0,.056)
    for(let i=0;i<5+j*4;i++)cyl(x,2.222+i*.012,-.579,.059,.009,i===0?0x3c4950:ivory,'plain',10)
  }
- for(let n=0;n<3;n++)item(k,'bar',1.219,2.067+n*.046,-.184,n,.032+n*.17)
+ let below
+ for(let n=0;n<3;n++){
+   const unit=item(k,'bar',1.219,2.067+n*.046,-.184,n,.032+n*.17)
+   if(below)below.above=unit
+   below=unit
+ }
  // Four rolls of scratch cards in a steel-edged countertop dispenser.
  k.at(-.54,2.067,-.579,0,()=>{
    box(0,.017,0,.562,.034,.245,iron,'metal')
@@ -767,7 +774,8 @@ tomato.setIndex(Array.from(tomato.index.array).slice(0,72))
 function bakery(k,x,z,id,seed){
  const bagel=id===0||id===4,hero=id===1||id===5||id===6
  const near=z>-.34
- k.at(x,1.734,z,.067*Math.sin(seed),()=>{
+ const label=['Bagel','Egg sandwich','Deli roll',null,'Toasted bagel','Ham sandwich','Pastrami hero'][id]
+ k.serving(hero?'sandwich':'bread',()=>k.at(x,1.734,z,.067*Math.sin(seed),()=>{
    k.shadow(0,0,0,bagel?.186:.388,.157,.5)
    if(bagel){
      // The inside lip is a continuous return of the crust. Keep the
@@ -817,7 +825,7 @@ function bakery(k,x,z,id,seed){
      return [.148*a,(hero?.077-.014*a**8:0)+r*h*(hero?.046:.074)*(.92+.08*mark),
        d*.055*r*(1+.046*Math.sin(i+seed)),b*(.76+.24*mark),u,v]
    })
- })
+ }),label)
 }
 // A removable half shelf clips into the centre and end mouldings.
 // Keep the other half empty so the glass retains its full sight line.
@@ -838,8 +846,7 @@ function takeaway(k,side,order){
      if(i===1&&order!==2){
        for(let n=0;n<4;n++){
          const u=x-.256+n*.16,v=.132+.061*Math.sin(n*7+order)
-         item(k,order?'jar':'can',u,0,v,n,.3*Math.cos(n*2+order))
-         shadow(u,0,v,.152,.141,.5)
+         item(k,order?'jar':'can',u,0,v,n,.3*Math.cos(n*2+order),1,false,()=>shadow(u,0,v,.152,.141,.5))
        }
        price(k,x,.01,.318,order?3:2,.095,.034)
        continue
@@ -850,14 +857,14 @@ function takeaway(k,side,order){
      for(let j=0;j<p.count;j++)if(p.getY(j)<0)p.setXYZ(j,p.getX(j)*.881,-.048,p.getZ(j)*.814)
      pack.computeVertexNormals()
      for(let j=0;j<2;j++){
-       k.at(x-.17+j*.342,0,j===order?-.087:.087,.074*Math.sin(3*i+j+order),()=>{
+       k.serving('sandwich',()=>k.at(x-.17+j*.342,0,j===order?-.087:.087,.074*Math.sin(3*i+j+order),()=>{
          mesh(pack,0,.048,0,j?0xcbaa6f:0xb08c5a,'cloth')
          box(0,.099,0,.281,.012,.213,ivory,'cloth')
          box(0,.079,.1,.053,.036,.006,0xf2d8a9,'cloth',.189)
          card(k,'pack',-.071,.055,.095,.092,.066,0,0,.191)
          card(k,'order'+((i+j+order)%3),.033,.106,.019,.085,.11,0,-.12,-PI/2)
          shadow(0,0,0,.394,.281,.5)
-       })
+       }),'Deli takeaway')
      }
    }
  })
@@ -924,7 +931,7 @@ export function counter(k,deli){
    }
    shadow(0,0,0,.595,.322,.66)
  })
- k.at(side*1.442,2.262,-.583,-.162,()=>{
+ k.serving('sandwich',()=>k.at(side*1.442,2.262,-.583,-.162,()=>{
    box(0,.147,0,.221,.294,.156,0xb88d58,'cloth')
    box(0,.309,0,.216,.051,.141,0xc8a16b,'cloth',.229)
    box(0,.335,.034,.218,.052,.063,0xb48955,'cloth',-.231)
@@ -932,7 +939,7 @@ export function counter(k,deli){
    card(k,'receipt',0,.193,.082,.092,.183,0,.06)
    box(0,.286,.085,.067,.022,.004,ivory,'cloth',0,0,.112)
    shadow(0,0,0,.372,.285,.66)
- })
+ }),'Bagged lunch')
  card(k,'receipt',side*.441,2.265,-.519,.118,.213,0,-.283,-PI/2)
  shadow(0,1.013,-.479,4.09,1.77,.86)
  wall(0,1.631,-.459,3.446,1.262,.919)
@@ -1087,12 +1094,17 @@ function marketScale(k,old){
    const profile=[[0,0],[.11,.009],[.2,.054],[.219,.074],[.224,.078],[.218,.087],[.204,.064],[.132,.026],[0,.012]]
    const pan=new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h)),16)
    k.mesh(pan,0,2.593,0,0xbfbcb0,'metal')
+   const ring=[]
    for(let n=0;n<6;n++){
      const a=n*PI/3
-     k.ball(.102*Math.sin(a),2.668,.102*Math.cos(a),.049,.049,.049,n%3?0xe87a1b:0xcc6318,'cloth',7)
+     ring.push(k.serving('orange',()=>k.ball(.102*Math.sin(a),2.668,.102*Math.cos(a),.049,.049,.049,n%3?0xe87a1b:0xcc6318,'cloth',7)))
    }
-   k.ball(0,2.656,0,.05,.051,.05,0xc3611d,'cloth',7)
-   for(let i=0;i<3;i++)food(k,fruit(0),'orange',.061*Math.sin(i*2.094),2.745,.061*Math.cos(i*2.094),i===1?W:0xffddbe,0,i)
+   const core=k.serving('orange',()=>k.ball(0,2.656,0,.05,.051,.05,0xc3611d,'cloth',7))
+   for(let i=0;i<3;i++){
+     const crown=k.serving('orange',()=>food(k,fruit(0),'orange',.061*Math.sin(i*2.094),2.745,.061*Math.cos(i*2.094),i===1?W:0xffddbe,0,i))
+     ring[2*i].above=crown
+     if(!i)core.above=crown
+   }
  })
 }
 // Shallow stem wells, pleated shoulders and browned undersides. Reuse
@@ -1150,9 +1162,11 @@ function plantains(k){
    g.setAttribute('color',new T.Float32BufferAttribute(tint,3))
    g.computeVertexNormals()
    turning(g,6,[0,2,4,5,7,9,10].reverse())
-   k.mesh(g,0,0,0,[0xedb727,0xffdc36,0xffc02a,0xf6ce28,0xd7b629][j+2],'cloth')
+   k.serving('banana',()=>{
+     k.mesh(g,0,0,0,[0xedb727,0xffdc36,0xffc02a,0xf6ce28,0xd7b629][j+2],'cloth')
+     if(j===2)k.rod([-.076,.284,-.155],[.076,.284,-.155],.014,0x817432,'cloth',7)
+   },'Plantain')
  }
- k.rod([-.076,.284,-.155],[.076,.284,-.155],.014,0x817432,'cloth',7)
 }
 const halfBuried=new T.SphereGeometry(.049,6,2,0,PI*2,0,PI*.57)
 function produce(k,old){
@@ -1205,10 +1219,11 @@ function produce(k,old){
      // Slatted crates have a brown-paper packing layer. Omit fruit below it.
      const full=i===0||i===2
      box(0,full?.103:.075,0,.385,full?.094:.05,.346,0x745337,'cloth')
+     const lower=[],kind=i===0||i===4?'orange':i===5?'vegetable':'apple'
      for(let a=0;a<4;a++)for(let j=0;j<3;j++){
        let x=(a-1.5)*.094+.011*Math.sin(j*7+a),z=(j-1)*.111+.01*Math.sin(i*4+a)
        let c=i===4&&old?0x775835:color-[0x140606,0,0x081508,0x040808][(i+3*a+j)%4]
-       if(!full)k.mesh(halfBuried,x,.103,z,c,'cloth')
+       const base=full?null:k.serving(kind,()=>k.mesh(halfBuried,x,.103,z,c,'cloth'))
        if(i===4)continue
        // Keep the shop's independent scatter sequence unchanged when
        // filling out the two front piles.
@@ -1218,18 +1233,26 @@ function produce(k,old){
        const h=.198+.004*Math.cos(a*2+j)
        const apple=i===2||i===3
        const bruised=!gap&&r()<.42
-       if(i===0||i===3){
-         const tone=i===3?(bruised?0xac7142:0xf0cc8f):(bruised?0xe8be87:W)
-         food(k,fruit(i),i===3?'tomato':'orange',x,h,z,tone,.07*Math.sin(j+a),a*6+j)
-       }else k.mesh(fruit(i),x,h,z,bruised?c-0x251609:c,'cloth',0,a*6+j)
-       if(apple)rod([x,h+.033,z],[x+.007,h+.057,z],.0035,0x454121,'plain',4)
-       if(apple&&(i+a+j)%3===1)k.plane(x+.019,h+.057,z,.028,.052,0x899845,'leaf',-1.423,j*.724,.183)
+       const unit=k.serving(kind,()=>{
+         if(i===0||i===3){
+           const tone=i===3?(bruised?0xac7142:0xf0cc8f):(bruised?0xe8be87:W)
+           food(k,fruit(i),i===3?'tomato':'orange',x,h,z,tone,.07*Math.sin(j+a),a*6+j)
+         }else k.mesh(fruit(i),x,h,z,bruised?c-0x251609:c,'cloth',0,a*6+j)
+         if(apple)rod([x,h+.033,z],[x+.007,h+.057,z],.0035,0x454121,'plain',4)
+         if(apple&&(i+a+j)%3===1)k.plane(x+.019,h+.057,z,.028,.052,0x899845,'leaf',-1.423,j*.724,.183)
+       })
+       if(base)base.above=unit
+       if(full)lower.push(unit)
      }
      if(full)for(let n=0;n<3;n++){
        const dx=(n-1)*.094,dz=n===1?.051:-.054
-       if(i===0)food(k,fruit(0),'orange',dx,.265,dz,n===2?0xf9ddb8:W,0,n*5)
-       else k.mesh(fruit(i),dx,.265,dz,n===2?color-0x120603:color,'cloth',0,n*5)
-       if(i===2)rod([dx,.298,dz],[dx-.005,.327,dz],.003,0x503421,'plain',4)
+       const crown=k.serving(kind,()=>{
+         if(i===0)food(k,fruit(0),'orange',dx,.265,dz,n===2?0xf9ddb8:W,0,n*5)
+         else k.mesh(fruit(i),dx,.265,dz,n===2?color-0x120603:color,'cloth',0,n*5)
+         if(i===2)rod([dx,.298,dz],[dx-.005,.327,dz],.003,0x503421,'plain',4)
+       })
+       const row=n===1?2:0
+       for(const index of [n*3+row,(n+1)*3+row])lower[index].above=crown
      }
    })
  }
@@ -1374,9 +1397,12 @@ function storeroom(k,deli){
    }
    for(let m=0;m<6;m++){
      let x=-.41-.163*m,z=.29+r()*.701
-     if(m%3===0)item(k,'tin',x,1.002,z,m,-.68)
-     else k.cyl(x,1.039,z,.036,.137,m%2?0x962719:0xd8a259,'metal',8,PI/2,0,.47*m)
-     shadow(x,1.003,z,.227,.181,.65)
+     const contact=()=>shadow(x,1.003,z,.227,.181,.65)
+     if(m%3===0)item(k,'tin',x,1.002,z,m,-.68,1,false,contact)
+     else k.serving('soda',()=>{
+       k.cyl(x,1.039,z,.036,.137,m%2?0x962719:0xd8a259,'metal',8,PI/2,0,.47*m)
+       contact()
+     },'Canned soda')
    }
  })
 }
@@ -1409,8 +1435,10 @@ export function livedIn(k,deli){
  // A few bruised oranges rolled off the display.
  for(let i=0;i<3;i++){
    let x=(deli?.924:-.14)+.421*Math.sin(i*5.73),z=(deli?-3.5:-5.217)+i*.216
-   k.ball(x,1.049,z,.049,.048,.051,[0xc97926,0xea942d,0x916025][i],'cloth',7)
-   shadow(x,1.002,z,.165,.161,.66)
+   k.serving('orange',()=>{
+     k.ball(x,1.049,z,.049,.048,.051,[0xc97926,0xea942d,0x916025][i],'cloth',7)
+     shadow(x,1.002,z,.165,.161,.66)
+   },'Bruised orange')
  }
  // Grease-stained flood cutoff, painted coving and scarred masonry between studs.
  box(.127,4.544,-10.611,3.493,.1,.119,0x69503e,'timber')

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {worldSteps,sceneJobs} from './world.js'
 import {surfaceQueue} from './residency.js'
+import {reserveDisplay} from './reserve-display.js'
 import {player} from './player.js'
 import {sound} from './sound.js'
 import {makeInterface} from './ui.js'
@@ -101,8 +102,15 @@ export async function init(title){
   const pad=gamepad(),p=player(city.k,snd,pad)
   const house=city.k.refuge
   house.report=ui.notice
-  house.wake=()=>{state.timeMode=1;ui.refresh('timeMode')}
-  let fade=0
+  house.wake=()=>{state.timeMode=0;ui.refresh('timeMode')}
+  const survival=city.k.survival
+  let saves
+  try{saves=window.localStorage}catch{}
+  survival.restore(saves)
+  const showReserves=reserveDisplay(survival)
+  const checkpoint=()=>{if(state.active)survival.save()}
+  window.addEventListener('pagehide',checkpoint)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)checkpoint()})
   p.lens.setMode(state.cameraMotion,true)
   reduced.addEventListener?.('change',()=>{
     if(savedMotion<0){
@@ -140,7 +148,7 @@ export async function init(title){
   let missed=0
   function draw(dt){
     const wind=.51+.213*Math.sin(.43*t)+.14*Math.sin(.181*t)+.057*Math.sin(1.03*t)
-    if(!paused||!state.active)p.update(t,dt)
+    if(!paused)p.update(t,dt)
     const drift=state.view===0&&state.cameraMotion>1?title.cameraWeight(performance.now()):0
     let eye=p.eye,yaw=p.lens.yaw,pitch=p.lens.pitch
     if(drift>0){
@@ -159,10 +167,7 @@ export async function init(title){
       return false
     }
     missed=0
-    if((house.fade||0)!==fade){
-      fade=house.fade||0
-      canvas.style.opacity=fade?String(1-fade):''
-    }
+    if(state.active)showReserves()
     if(state.active)snd.update(city.camera,p.feet,t,dt,city.k.weather.wind,p.indoor,p.swimming)
     return true
   }
@@ -179,6 +184,7 @@ export async function init(title){
   }
   function showHelp(){
     if(title.visible)title.dismiss()
+    checkpoint()
     paused=true;clear();resetTiming()
     snd.pause()
     if(document.pointerLockElement)document.exitPointerLock()
@@ -189,7 +195,7 @@ export async function init(title){
     if(title.visible)title.dismiss()
     if(paused){
       paused=false;state.active=true
-      ui.close();resetTiming()
+      ui.close();showReserves();resetTiming()
     }
     snd.start()
     canvas.focus({preventScroll:true})
@@ -198,6 +204,7 @@ export async function init(title){
     }
   }
   function locate(index){
+    if(p.busy()){enter();ui.notice('Finish the current action first');return}
     clear();resetTiming();p.setView(index);t+=.15
     state.view=index
     enter();ui.announce(index)
@@ -214,6 +221,8 @@ export async function init(title){
     if(id==='close'||id==='resume')return enter()
     if(id.startsWith('place'))return locate(Number(id[5]))
     if(id.startsWith('stats'))return toggleMeter()
+    if(id==='gloves'&&p.busy())return
+    if(id.startsWith('timeMode')&&survival.sleeping)return
     if(id==='gloves'){
       city.k.gloves=state.gloves=!state.gloves
       try{localStorage.setItem(gearKey,state.gloves?'on':'off')}catch{}

@@ -21,7 +21,8 @@ export function refuge(k){
     },
     seat(x,y,z,facing=0,bed=false){
       r.targets.push({pos:k.world(x,y,z),yaw:k.yaw()+facing+pi,
-        label:bed?'Sleep until dawn':'Sit down',kind:bed?'sleep':'sit',reach:1.58})
+        label:bed?'Sleep':'Sit down',kind:bed?'sleep':'sit',reach:1.58})
+      return r.targets.at(-1)
     }
   }
   r.bulb.userData.emitter=true

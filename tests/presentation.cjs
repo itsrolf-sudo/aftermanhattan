@@ -132,6 +132,11 @@ function resize(x,y){
   check(0)
 }
 async function main(){
+  const saveKey='after-manhattan.survival.1'
+  const resume=portrait&&process.env.PORTRAIT_ROUTE==='1'&&process.env.SAVED_BOOT==='1'
+  if(resume)w.localStorage.setItem(saveKey,JSON.stringify({
+    energy:18,hunger:46,hydration:9,cistern:2,hour:23.1,used:['pizza--7zu.1mt.2h5','water--7wp.1wl.2py']
+  }))
   vm.runInContext(script,dom.getInternalVMContext())
   if($('stage')&&$('summary')&&$('start')){
     await new Promise(resolve=>setImmediate(resolve))
@@ -166,6 +171,11 @@ async function main(){
     // including decoded assets, the native driver and the test harness.
     if(process.env.PORTRAIT_ROUTE==='1'){
       key('Enter')
+      if(resume){
+        assert.equal($('hydration').dataset.low,'critical')
+        assert.equal($('energy').dataset.low,'low')
+        assert.equal($('hunger').querySelector('b').textContent,'46%')
+      }
       watch=true
       for(const view of [1,2,3,4,5,6,1]){
         key('Digit'+view)
@@ -176,10 +186,21 @@ async function main(){
       console.log('Portrait route',JSON.stringify({probes,rssMaxKiB:process.resourceUsage().maxRSS}))
     }
     w.dispatchEvent(new w.Event('pagehide'))
+    if(resume){
+      const record=JSON.parse(w.localStorage.getItem(saveKey))
+      assert.deepEqual(record.used,['pizza--7zu.1mt.2h5','water--7wp.1wl.2py'])
+      assert(record.hour>23.1&&record.hour<23.2)
+      assert(record.energy<18&&record.hydration<9)
+      console.log('Nighttime survival save and low reserve HUD passed')
+    }
     return
   }
   console.log('Desktop boot',JSON.stringify({loaded,uploaded,peakDecodedBytes:highWater,pendingBytes:waiting,rssMaxKiB:process.resourceUsage().maxRSS}))
   key('Enter')
+  for(const [id,n] of [['energy',94],['hunger',78],['hydration',72]]){
+    assert.equal($(id).getAttribute('aria-valuenow'),String(n))
+    assert.equal($(id).querySelector('b').textContent,n+'%')
+  }
   // Desktop starts on a fixed tier. Exercise that default first and
   // explicitly opt into the adaptive controller before testing resizes.
   watch=true
@@ -228,6 +249,9 @@ async function main(){
   key('KeyH')
   await step();check(1)
   w.dispatchEvent(new w.Event('pagehide'))
+  const saved=JSON.parse(w.localStorage.getItem('after-manhattan.survival.1'))
+  assert(saved.hydration<72&&saved.hydration>69&&saved.used.length===0)
+  assert.equal($('eyelids').hidden,true)
   console.log('Desktop presentation passed',JSON.stringify({probes,changes,rssMaxKiB:process.resourceUsage().maxRSS}))
 }
 main().catch(error=>{console.error(error);process.exitCode=1})

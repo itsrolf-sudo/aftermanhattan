@@ -50,7 +50,8 @@ export function sliceShop(k,x,base,print){
         box(0,y,0,.549,.027,.395,0xa2a19a,'metal')
         if(j<2)for(let i=0;i<5;i++){
           if(j===0&&i===2)continue
-          item(k,j?'bottle':'can',-.204+.102*i,y+.0135,.074,(i>>1)+j*3,.24*Math.sin(i*9+j))
+          const drink=item(k,j?'bottle':'can',-.204+.102*i,y+.0135,.074,(i>>1)+j*3,.24*Math.sin(i*9+j))
+          if(drink)drink.display=true
         }
       }
       plane(0,.27,.198,.55,.488,0xffffff,k.glazing('shop'))
@@ -72,7 +73,14 @@ export function sliceShop(k,x,base,print){
     })
     item(k,'sauce',1.105,.0175,.118,0,.142)
     item(k,'sauce',1.2,.0175,.149,1,-.25)
-    item(k,'tin',1.398,.0175,.135,2,-.16)
+    const beans=item(k,'tin',1.398,.0175,.135,2,-.16)
+    if(beans)beans.display=true
+    // Stock the pass between the case upright and the takeaway stack.
+    // The prep counter at the back is beyond reach from the walkway.
+    for(let i=0;i<3;i++){
+      const can=item(k,'tin',.401,.0175,.155-.099*i,1+i,.27*i)
+      if(can)can.display=true
+    }
     for(let i=0;i<4;i++)cyl(-.611,.473+.014*i,-.006,.123,.014,i%2?0xc8bc9e:0xe2d4b8,'cloth',13)
     for(let j=0;j<5;j++){
       k.at(.724+.013*Math.cos(j),.046+j*.057,-.038,.051*Math.sin(j*3.7),()=>{
@@ -129,7 +137,6 @@ export function sliceShop(k,x,base,print){
     beam([.091,.175,-.08],[.168,.371,-.125],.016,.018,oak,'wood')
     cyl(-.072,.068,.114,.038,.19,0xbf8756,'wood',12,0,0,half)
     cyl(-.072,.068,.114,.015,.288,0x74412b,'wood',9,0,0,half)
-    for(let i=0;i<3;i++)item(k,'tin',-.707-.099*i,0,.097,1+i,.27*i)
   })
   // A bundled order pad rests on the cooler. Pizza peel on a wall hook.
   box(x-.784,1.975,-1.747,.332,.068,.176,0xd6b781,'cloth',0,.061)

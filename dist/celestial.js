@@ -29,6 +29,9 @@ export function solarClock(w){
     w.daylight=step(w.altitude,-.162,.245)
     w.dusk=step(w.altitude,-.178,.052)*(1-step(w.altitude,.068,.373))
   }
+  // Initialise sky exposure with the saved position of the sun, even
+  // when the title screen is holding the weather clock.
+  w.restoreHour=hour=>{w.hour=hour;advance(0)}
   advance(0)
   return advance
 }

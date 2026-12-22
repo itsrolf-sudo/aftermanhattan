@@ -411,6 +411,10 @@ export function coffeeHouse(k){
     mesh(cache.get(id),x,y,z,c,m)
   }
   function cup(x,y,z,full=false,col=china){
+    if(full)k.serving('coffee',()=>chinaCup(x,y,z,full,col),y<1?'Espresso':'Flat white')
+    else chinaCup(x,y,z,full,col)
+  }
+  function chinaCup(x,y,z,full,col){
     shadow(x,y,z,.134,.124,.51)
     // Slip-cast foot, flared bowl, rolled lip and a handle that meets the
     // wall twice. The table setting is a little heavier than the shelf stock.
@@ -443,15 +447,17 @@ export function coffeeHouse(k){
     }
   }
   function takeout(x,y,z,cap){
-    turn(x,y,z,[.03,0,.044,.111,.042,.111,.031,.004,.001,.004],china,enamel,14)
-    cyl(x,y+.061,z,.0357,.046,0x9e6841,canvas,12,0,0,0,.041)
-    print('sleeve',x,y+.061,z+.0388,.024,.044,0,.115)
-    ring(x,y+.112,z,.043,.0024,china,enamel, H,0,12)
-    if(cap){
-      turn(x,y+.111,z,[.046,0,.046,.005,.042,.006,.04,.014,.035,.014,.034,.009,0,.009],ink,enamel,14)
-      box(x,y+.125,z+.037,.012,.001,.004,0x100e0b,tin)
-    }else print('crema',x,y+.095,z,.082,.082,0,-H,x*7.2)
-    shadow(x,y,z,.101,.092,.52)
+    k.serving('coffee',()=>{
+      turn(x,y,z,[.03,0,.044,.111,.042,.111,.031,.004,.001,.004],china,enamel,14)
+      cyl(x,y+.061,z,.0357,.046,0x9e6841,canvas,12,0,0,0,.041)
+      print('sleeve',x,y+.061,z+.0388,.024,.044,0,.115)
+      ring(x,y+.112,z,.043,.0024,china,enamel, H,0,12)
+      if(cap){
+        turn(x,y+.111,z,[.046,0,.046,.005,.042,.006,.04,.014,.035,.014,.034,.009,0,.009],ink,enamel,14)
+        box(x,y+.125,z+.037,.012,.001,.004,0x100e0b,tin)
+      }else print('crema',x,y+.095,z,.082,.082,0,-H,x*7.2)
+      shadow(x,y,z,.101,.092,.52)
+    },'Takeaway coffee')
   }
   function bag(x,y,z,i,ry=0){
     at(x,y,z,ry,()=>{
@@ -641,7 +647,9 @@ export function coffeeHouse(k){
       box(x,y+.016,.003,.576,.004,.425,0xcfb487,canvas)
       for(let j=0;j<[5,4,5,3][n];j++){
         const u=x+(j%3-1)*.178+(rand()-.5)*.022,z=(j<3?-.097:.093)+rand()*.018
-        at(u,y+.019,z,rand()*.37-.17,()=>{
+        const type=['pastry','bread','pastry','cake'][n]
+        const name=['Butter croissant','Sesame bagel','Pain au chocolat','Cardamom bun'][n]
+        k.serving(type,()=>at(u,y+.019,z,rand()*.37-.17,()=>{
           shadow(0,0,0,.211,.149,.66)
           const batch=j%2
           if(n===0){
@@ -693,7 +701,7 @@ export function coffeeHouse(k){
             })
             food(k,bun,'pastry',0,0,0,0xffe2b9)
           }
-        })
+        }),name)
       }
       box(x,y+.039,.216,.102,.076,.005,ink,tin)
       print('price'+n,x,y+.039,.22,.098,.074)

@@ -127,7 +127,9 @@ for(const l of k.ladders){
     assert.equal(p.nearby()?.l,l)
     p.use()
     assert.equal(p.climbing.down,down)
-    for(let i=0;i<60*20&&p.climbing;i++){
+    // The continuous 68-route endurance run reaches the .61 fatigue speed floor.
+    const deadline=Math.max(20,p.climbing.duration/.61+.1)
+    for(let i=0;i<60*deadline&&p.climbing;i++){
       const before=p.eye.clone()
       tick(p,1/60)
       const a=p.climbing

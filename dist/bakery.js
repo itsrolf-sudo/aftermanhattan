@@ -41,9 +41,21 @@ function strip(k,tile,steps,rings,vertex,color=0xffffff,fan=false){
   }
   food(k,g,tile,0,0,0,color)
 }
-function pie(k,whole,seed){
-  const count=whole?60:10,span=whole?2*PI:.765
-  const angle=t=>(t-.5)*span
+// Six independent cuts share the original pie's continuous cheese UVs
+// and crust islands. Keep the knife kerf below 1 mm at the pan edge.
+const cut=PI/3
+function pie(k,whole,seed,sector){
+  const count=10,span=whole?cut-.004:.765
+  const angle=t=>(t-.5)*span+(whole?(sector-2.5)*cut:0)
+  function topping(a,d,r){
+    if(!whole)return a
+    const local=Math.atan2(sin(a),cos(a))-angle(.5)
+    if(local<-.5*cut||local>=.5*cut)return null
+    // Nudge toppings away from the knife so the next slice never
+    // leaves slivers of pepperoni or herbs hanging over an empty pan.
+    const limit=span*.5-Math.asin(Math.min(.497,r/d))
+    return angle(.5)+T.MathUtils.clamp(local,-limit,limit)
+  }
   const bulge=a=>.0027*sin(7*a+seed)+.0012*cos(17*a)+.001*sin(22*a+seed)
   const height=(r,a)=>.0107+.002*r+.0011*sin(4*a+seed+r*4)+.0014*r*cos(11*a+r*3)
   const edge=a=>.177+bulge(a)
@@ -64,24 +76,27 @@ function pie(k,whole,seed){
   strip(k,'sauce',count,2,bake)
   // Separate UV islands keep the char roughly circular all the way round
   // the raised edge. Their positions coincide even at the pan seam.
-  const sections=whole?6:1
-  for(let i=0;i<sections;i++)strip(k,'crust',10,6,(t,j)=>{
-    const v=bake((i+t)/sections,j+1)
-    v[3]=i%2?1-t:t
-    v[4]=.13+.091*j+.09*sin(i*5+t*6)
+  strip(k,'crust',count,6,(t,j)=>{
+    const v=bake(t,j+1)
+    v[3]=sector%2?1-t:t
+    v[4]=.13+.091*j+.09*sin(sector*5+t*6)
     return v
   },0xffe2ad)
-  if(!whole)for(const end of [0,1]){
+  for(const end of [0,1]){
     const a=angle(end)
-    strip(k,'crumb',7,2,(t,j)=>{
-      const i=Math.round(7*(end?t:1-t))
-      const [x,h,z]=i?bake(end,i-1):[0,height(0,a),0]
+    // Follow every spoke height, with front-facing normals on both cuts.
+    strip(k,'crumb',11,2,(t,j)=>{
+      const i=Math.round(11*(end?1-t:t)),r=i*.2*edge(a)
+      const [x,h,z]=i>=5?bake(end,i-5):[r*sin(a),i?height(i*.2,a):.0107,r*cos(a)]
       return [x,j?0:h,z,t,j?.89:.5,j?.38:.95]
     },0xd79a54)
   }
   // Cupped, crinkled edges, a darker contact band and a moist centre.
   function pepper(a,d,id){
-    const X=d*sin(a),Z=d*cos(a),size=.018+.002*cos(id*5)
+    const size=.018+.002*cos(id*5)
+    a=topping(a,d,size)
+    if(a===null)return
+    const X=d*sin(a),Z=d*cos(a)
     strip(k,'pepperoni',12,4,(t,j)=>{
       const b=t*2*PI+id,r=[0,.81,1,1][j]*size
       const x=X+r*sin(b),z=Z+r*cos(b)
@@ -94,10 +109,11 @@ function pie(k,whole,seed){
   if(whole){
     for(let j=0;j<13;j++)pepper(.4833*j+.082*sin(j*8)+.12,.139+.013*cos(j*5),j)
     for(let j=0;j<8;j++)pepper(.785*j+.31+.082*cos(j*5),.082+.011*sin(j*5),j+41)
-    pepper(.42,.022,71);pepper(3.58,.031,72)
+    pepper(.42,.04,71);pepper(3.58,.041,72)
     // Broken oregano follows the hot cheese, clear of the rolled rim.
     for(let j=0;j<35;j++){
-      const a=j*2.403,d=.048+.112*(.5+.5*cos(j*8.7))
+      const d=.048+.112*(.5+.5*cos(j*8.7)),a=topping(j*2.403,d,.0055)
+      if(a===null)continue
       const x=d*sin(a),z=d*cos(a),y=height(d/.177,a)+.0009
       const leaf=new T.PlaneGeometry(.002+.002*(1+cos(j)),.006+.003*sin(j))
       food(k,leaf,'herbs',x,y,z,0x91b751,-PI/2,0,a*4)
@@ -118,6 +134,14 @@ function pie(k,whole,seed){
   }
 }
 export function orchard(k){
-  k.at(-.555,.0555,-.034,.21,()=>pie(k,true,4))
-  for(let i=0;i<2;i++)k.at(.029,.0555,-.034,-.53+1.01*i,()=>pie(k,false,i+1))
+  function plate(whole,seed,label,sector=0){
+    const bake=()=>pie(k,whole,seed,sector)
+    if(!k.serving)return bake()
+    const serving=k.serving('pizza',bake,label)
+    if(serving)serving.display=true
+  }
+  k.at(-.555,.0555,-.034,.21,()=>{
+    for(let i=0;i<6;i++)plate(true,4,'Pepperoni slice',i)
+  })
+  for(let i=0;i<2;i++)k.at(.029,.0555,-.034,-.53+1.01*i,()=>plate(false,i+1,i?'Basil slice':'Pepperoni slice'))
 }

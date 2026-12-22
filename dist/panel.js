@@ -11,17 +11,17 @@ export const modes=['Auto','Performance','Balanced','High']
 const routes=[
   ['Take the left walkway to the ladder beside the','bodega. On each landing, follow the wall to the','next flight. Look for more ladders on the rear','walkways.'],
   ['Walk under the canopy and around the solar','panels. Follow the aisle beside the water tower','to the ladder at the back of the roof. It leads','down to the rear walkway.'],
-  ['Follow the aisle past the deli case to the','storeroom. Turn around for the glass door.','Outside, go right for the apartments or left','for the ladder to the rooftop garden.'],
+  ['Look at food or drinks and interact to eat','or drink. Turn around for the glass door.','Outside, go right for the apartments or left','for the ladder to the rooftop garden.'],
   ['Look behind the coffee bar for the skiff crew’s','battery station. Step outside and turn right','along the dock. Take the next bridge to the','shops on the opposite bank.'],
-  ['Orchard House is behind the starting dock.', 'Use the beds to rest until dawn. The station','by the bunks shows live cameras. Climb the', 'stairs past the kitchen to reach the roof.'],
+  ['Orchard House is behind the starting dock.', 'Sleep in a bunk to recover energy. Try the','filtered water in the kitchen. Follow the', 'stairs past the kitchen to reach the roof.'],
   ['Hold C or Ctrl to dive. Swim forward to reach','the yellow cab beneath the streetlights. Hold','Space to surface. On a controller, hold B to','dive and A to rise.']
 ]
 const brief=[
   ['Take the left walkway to the', 'ladder beside the bodega.', 'Follow the wall on each landing.'],
   ['Go around the solar panels.', 'Pass the water tower to find', 'the ladder at the back.'],
-  ['Walk past the deli case to the', 'storeroom. Turn around to find', 'the glass door to the dock.'],
+  ['Look at food or a drink and tap', 'the prompt. Turn around for', 'the glass door to the dock.'],
   ['Check the café’s back room for','the boat crew’s supplies. Face the','window to look across the canal.'],
-  ['Rest in a bunk until dawn. Look','for the monitors by the beds or','take the stairs past the kitchen.'],
+  ['Sleep in a bunk to recover. Try','the kitchen tap or head upstairs','to the rooftop garden.'],
   ['Hold the down arrow to dive.', 'Swim toward the sunken taxi.', 'Hold the up arrow to surface.']
 ]
 const bindings=[

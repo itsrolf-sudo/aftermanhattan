@@ -20,7 +20,7 @@ Press H during play to pause and open the panel. The highlighted viewpoint and d
 | Shift | Run |
 | C or Ctrl | Hold to crouch on land or dive while swimming |
 | Space | Jump, mantle a low obstacle while moving toward it, pull up at an open dock edge, or hold to surface while swimming |
-| E | Use a door or object, sit or stand, sleep, climb, descend or pull up |
+| E | Eat, drink, sleep, use a door or object, sit or stand, climb, descend or pull up |
 | P | Raise or stow the field phone. Press E to turn the page |
 | G | Put on or remove winter gloves |
 | 1 / 2 / 3 / 4 / 5 / 6 | Start from the dock, rooftop lookout, bodega, Mercer Coffee, Orchard House or canal |
@@ -37,6 +37,19 @@ A browser that exposes a standard gamepad also supports both sticks. Press a but
 The cyan marker indicates the object in reach. The prompt below it identifies the action. Amber text gives swimming guidance when no recovery point is within reach. The marker and prompt disappear automatically.
 
 The interface is drawn with scaled SVG paths and CSS. The Performance preset reduces the panel effects, and the system reduced-motion preference disables transitions and freezes the opening view. The pause screen holds the last frame. There is no background blur or extra game render pass for the UI.
+
+## Survival in v46
+
+The three bars in the upper left show how much energy, food and water you have left. A full **Hunger** bar means you are well fed. Each bar turns amber at 27% and red at 12%. A brief flash shows what you restored. Time spent on the title, in the controls panel or away from the game does not drain your reserves.
+
+- **Eat or drink** by looking at a serving within reach and pressing **E**, pressing **X** on a controller or tapping the prompt. Start at the bodega with **3**. Look for the cyan marker on the exact item. Work down a stack from the top. A portion leaves the world at pickup and each bite or sip restores part of its value. Hands lower automatically. The four most recent empty packages that could be set on clear ground can remain nearby. They cannot be consumed again.
+- **Choose supplies** according to the trip. An apple gives 14 food and 9 water. A pizza slice gives 32 food and 2 water. Water restores 43 hydration. Coffee restores 16 hydration and 8 energy. The kitchen tap draws from a tank that starts with four servings, holds six and refills when it rains. Check the rooftop filter if the pump is off.
+- **Sleep** at Orchard House with **5**. Follow the stairs by the kitchen to the clinic and bunks. Aim higher for the upper mattress. Your character sleeps for two to eight game hours depending on fatigue. Sleeping restores 12.5 energy per hour and costs 1.16 food and 1.38 water. The sky returns to Cycle as the hours pass.
+- **Pace yourself.** Running, jumping, climbing and swimming increase demand. Rain costs energy outdoors and sunlight increases thirst. Sitting slows the drain. Below 30% in any reserve, sprint endurance, movement, breathing and balance gradually change. Exhaustion still lets you reach supplies, climb out of water and get back to bed.
+
+The browser saves reserves, used portions, tank level and solar time locally for this site. Switching viewpoints keeps that progress. Closing the game midway through a meal spends the portion and retains only completed bites. A reload starts you at the dock. Separate browsers, devices and the standalone HTML have separate saves. When browser storage is unavailable, progress lasts for the current session.
+
+The district uses a shared food table in `dist/survival.js`. Use `k.serving` to mark the visible geometry of a new portion, including its own labels and contact shadows. Keep fixed fixtures outside the callback. Link stacked products with `above`. Changing an item's type or placement can change its save ID. Run `node tests/survival.mjs`, `node tests/dining.mjs`, `node tests/refuge.mjs` and `node tests/survival-audio.mjs` to check saves, interaction reach, hand poses, sleep, weather and audio. See [survival checks](tests/survival-v46.md) for the test conditions.
 
 ## Rendering the food route in v45
 
@@ -141,7 +154,7 @@ For the strongest shafts of sunlight choose Day and Clear or Scattered. At night
 
 Turn around from the starting dock and take either boardwalk toward the brick building at the end of the canal. Walk up the ramp, go around the ladder and turn toward the lamps beneath the canvas. Open the door with **E**, **X** on a standard controller or the action prompt on touch. To arrive in the common room, press **5** or choose **Shelter** under **H**.
 
-Look at a nearby object to see what you can do. Use the switch just inside the entrance to control the house lights. The fire and the kitchen burner work independently. Heat the soup before tasting it at the table. Sit down on the upholstered furniture, then interact again or move to stand. A lower bunk lets you sleep until dawn. The clock stays at dawn until you choose another time with **T** or restore **Cycle**.
+Look at a nearby object to see what you can do. Use the switch just inside the entrance to control the house lights. The fire and the kitchen burner work independently. Heat the soup before tasting it at the table. Sit down on the upholstered furniture, then interact again or move to stand. Aim at a bunk to sleep. The game advances the clock according to missing energy and resumes the natural day and night cycle.
 
 The desk beyond the lounge has a map. Interact with the central monitor to cycle through house systems, the entrance camera, the greenhouse camera and the map. Check the filter status here after changing it on the roof.
 
@@ -233,9 +246,9 @@ The rain renderer uses one instanced draw for the falling drops and splash spray
 
 Start with headphones and turn slowly toward the pilings. The current, the two banks, drain outlets and individual impacts come from different positions. Step onto the left walkway and listen for plank flex, then climb the bodega ladder. On the roof, compare the wind at the parapet with the wind beneath the central tarp. In the bodega, face away from the chiller and close the street door. The controls panel's audio switch mutes the whole scene.
 
-The 277 edited cues occupy seven local MP3 files. The browser streams the broad wind layer when it supports media routing. Other recordings decode in parallel with scene construction. The offline download embeds everything. If the browser blocks playback, interact with the title to release the audio context. Audio loading never gates movement. A missing bank leaves the other layers playable.
+The sound library includes 336 edited cues, including 21 for food, drink, hunger and sleep. The browser streams the broad wind layer when it supports media routing. Other recordings decode in parallel with scene construction. The offline download embeds everything. If the browser blocks playback, interact with the title to release the audio context. Audio loading never gates movement. A missing bank leaves the other layers playable.
 
-- The patch of water beneath the lens controls immersion. A hard landing in deep water can briefly submerge the camera and muffle the sound as the view passes through the surface. Normal swimming stays at the surface. There is no manual dive command.
+- The patch of water beneath the lens controls immersion. A hard landing in deep water can briefly submerge the camera and muffle the sound as the view passes through the surface. Hold C or Ctrl to dive and Space to rise.
 - The actual buoyancy solver reports contact speeds, sliding speed, body mass and water uptake. Wave crests at pilings, the moving pontoon and visible drain drops drive additional sounds. Static furnishings, birds, loose metal and similar background details use spatial sound events. They do not acquire new rigid bodies.
 - Contact sounds use foot position, support material, landing velocity, stance, moisture, rung spacing and the swing of each working door. Some small debris, rugs and puddles use mapped areas within an existing floor collider.
 - Wind exposure uses local building obstructions, roof height, doors and 22 awnings and canopies. Rain sounds follow nearby glass, paving, wood, water, canvas and metal. Isolated drips continue after rainfall.
@@ -244,7 +257,7 @@ The 277 edited cues occupy seven local MP3 files. The browser streams the broad 
 
 Run `node tests/acoustics.mjs` for doors, overhead cover, weather, simulated stream failure and release checks. For a stereo capture, install the optional `node-web-audio-api@2.3.0` test dependency and run `node tests/audio.mjs tour.wav` on Node 24. The saved excerpt goes from the dock through the fire escape, rooftop and store to the canal. Additional checks cover immersion, resurfacing, muting, reactivation, jumping, stance changes and other surfaces. They are excluded from the excerpt.
 
-The desktop offline test decoded 277 regions without errors. The route peaked at 30 active slots out of 35. The simulation advanced at 60 steps per second. The JavaScript sound update averaged 0.26 ms per simulated frame, with 0.74 ms at the 95th percentile in one cloud run. This excludes the native audio thread, GPU work and the cost of rendering the scene. Actual performance depends on the device and browser.
+The v46 offline audio test decoded 336 regions without errors. The route peaked at 30 active slots out of 35. It simulates 60 steps per second and excludes the native audio thread, GPU work and rendering. The survival recordings share the same spatial mixer and use the existing low-pass filter as the eyes close. Their source credits are in `dist/SURVIVAL.txt`.
 
 See `dist/CREDITS.txt` and the sound bank notices in `dist` for recording sources, contributors, edits and license terms. The offline version includes these notices in the HTML source.
 

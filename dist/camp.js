@@ -36,6 +36,30 @@ export function stew(k,x,y,z,r,seed){
   }
 }
 
+// The shipped vessels end just below the soup. Fill the empty profile
+// only after eating so the original room bake, shadows and indexing are
+// unaffected. A single glazed liner can serve every identical soup bowl.
+const liners=new Map();
+export function soup(k,x,y,z,r,seed,name,steam){
+  const portion=k.serving('meal',()=>{
+    stew(k,x,y,z,r,seed);
+    steam?.();
+  },name);
+  if(!portion)return;
+  if(!liners.has(r)){
+    const counter=r===.163,roof=r===.147;
+    const profile=counter?[[163,-28,0x65482f],[155,-167,0x736254],[133,-195,0x382d23],[0,-195,0x584330]]:
+      roof?[[144,-65,0x675846],[143,-117,0x584637],[132,-139,0x413428],[0,-139,0x554035]]:
+      [[88,-17,0x935c38],[79,-39,0xdaad72],[49,-68,0xb68b57],[35,-72,0xa46d38],[0,-72,0xc89864]];
+    liners.set(r,turned(profile,counter||roof?22:18));
+  }
+  const dish=new T.Mesh(liners.get(r),k.mats.plain);
+  dish.position.copy(k.world(x,y,z));dish.rotation.y=k.yaw();
+  dish.matrixAutoUpdate=false;dish.updateMatrix();dish.receiveShadow=true;
+  portion.reveal=()=>portion.parts[0].section.mesh.parent.add(dish);
+  return portion;
+}
+
 // The paper goods and pantry labels share one sheet across all the settlements.
 function printedMatter(k){
   return k.canvas(1024,2048,c=>{
@@ -378,13 +402,13 @@ export function camp(k,b,{maps,rod,cyl,line,bulb,jumper}){
     })
   }
   function mug(x,y,z){
-    at(x,y,z,.4,()=>{
+    k.serving('coffee',()=>at(x,y,z,.4,()=>{
       mesh(turned([[41,0,0x705545],[49,9,cream],[53,107,cream],[55,112,0x30464a],
         [50,114,0x30464a],[48,108,cream],[47,94,0x896541],[43,92,0x64381c],[0,92,0x2d190e]],13),
         0,0,0,white,'metal');
       mesh(new T.TorusGeometry(.034,.007,4,8,3.35),-.054,.059,0,cream,'plain',0,0,pi-1.675);
       shadow(0,.003,0,.212,.19,.65)
-    })
+    }))
   }
   function duffel(x,y,z,yaw){
     at(x,y,z,yaw,()=>{
@@ -642,7 +666,16 @@ export function camp(k,b,{maps,rod,cyl,line,bulb,jumper}){
       mesh(wrap,x,y,z,white,maps.campLabels,0,tilt);
     }
   }
+  // Salt, oil, dried spices and uncooked rice are ingredients, not meals.
+  const pantry={[-2]:['tin','Canned tomatoes'],[-5]:['tin','Baked beans'],
+    4:['tin','Preserved tomatoes'],5:['cereal','Rolled oats'],
+    7:['milk','Evaporated milk'],10:['tin','Pickles']};
   function jar(id,x,y,z,r,h,yaw=0){
+    const label=pantry[id];
+    if(!label)return jarShell(id,x,y,z,r,h,yaw);
+    k.serving(label[0],()=>jarShell(id,x,y,z,r,h,yaw),label[1]);
+  }
+  function jarShell(id,x,y,z,r,h,yaw){
     const tin=id<0,spice=id>=0&&id<4;
     const c=tin?[0x8d3a24,0xba863d,0x405844,0x455a6b][-id-2]:
       [0xf4e3c2,0x544137,0xab4521,0x6c733e,0xb9391b,0xb3946c,0x79763e,0xc1aa83,0,0,0x606431,0xdabe8f][id];
@@ -723,7 +756,7 @@ export function camp(k,b,{maps,rod,cyl,line,bulb,jumper}){
         }
         box(x+s*.204,y+.154,0,.022,.023,.114,ink,'metal');
       }
-      stew(k,x,y+.154,z,.147,1.53);
+      soup(k,x,y+.154,z,.147,1.53,'Garden stew');
       rod([x+.027,y+.125,z-.032],[x+.176,y+.34,z-.106],.011,oak,'wood');
       ball(x+.177,y+.34,z-.106,.014,.019,.015,oak,'wood',5);
     }else if(i===1){
@@ -748,9 +781,11 @@ export function camp(k,b,{maps,rod,cyl,line,bulb,jumper}){
           p.setX(j,p.getX(j)*b*.92);p.setZ(j,p.getZ(j)*b*1.05);
         }
         egg.computeVertexNormals();
-        mesh(egg,x+s*.055,y,z+.027*s,white,'metal');
-        ball(x+s*.061,y+.018,z+.035*s,.026,.018,.026,0xf6a315,'metal',9);
-        for(let j=0;j<6;j++)plane(x+s*.055+.031*cos(j*2),y+.020,z+.027*s+.037*sin(j*2),.0018,.003,ink,'plain',-pi/2,0,j);
+        k.serving('meal',()=>{
+          mesh(egg,x+s*.055,y,z+.027*s,white,'metal');
+          ball(x+s*.061,y+.018,z+.035*s,.026,.018,.026,0xf6a315,'metal',9);
+          for(let j=0;j<6;j++)plane(x+s*.055+.031*cos(j*2),y+.020,z+.027*s+.037*sin(j*2),.0018,.003,ink,'plain',-pi/2,0,j);
+        },'Fried egg');
       }
     }
   }
@@ -790,32 +825,38 @@ export function camp(k,b,{maps,rod,cyl,line,bulb,jumper}){
       tag(14,-.299,.879,.122,.497,.363,-pi/2);
       knife(-.298,.232,.117);
       if(main){
-        food(k,maps.tomato.clone(),'tomato',-.446,.929,.038,white,.08,.71);
-        for(let j=0;j<5;j++){
-          const a=j*tau/5;
-          rod([-.446,.966,.038],[-.446+.032*sin(a),.975,.038+.032*cos(a)],.004,0x5f762e,'plain',3);
-        }
+        k.serving('tomato',()=>{
+          food(k,maps.tomato.clone(),'tomato',-.446,.929,.038,white,.08,.71);
+          for(let j=0;j<5;j++){
+            const a=j*tau/5;
+            rod([-.446,.966,.038],[-.446+.032*sin(a),.975,.038+.032*cos(a)],.004,0x5f762e,'plain',3);
+          }
+        });
         // Three overlapping slices, torn basil and the saved stem.
-        for(let j=0;j<3;j++){
-          const x=-.337+.039*j,z=.048+.017*j,h=.884+.01*j;
-          shadow(x,.88,z,.131,.118,.61);
-          mesh(new T.CylinderGeometry(.047,.047,.01,18,1,true),x,h,z,0xaf2615,'metal',0,j*.47);
-          food(k,new T.CircleGeometry(.047,18),'slice',x,h+.005,z,white,-pi/2,0,j*.47);
-        }
-        for(let j=0;j<5;j++)plane(-.141+.021*sin(5*j),.882+.002*j,.048+.043*cos(5*j),.047,.065,0x99c658,'leaf',-pi/2,0,j*1.8);
+        k.serving('tomato',()=>{
+          for(let j=0;j<3;j++){
+            const x=-.337+.039*j,z=.048+.017*j,h=.884+.01*j;
+            shadow(x,.88,z,.131,.118,.61);
+            mesh(new T.CylinderGeometry(.047,.047,.01,18,1,true),x,h,z,0xaf2615,'metal',0,j*.47);
+            food(k,new T.CircleGeometry(.047,18),'slice',x,h+.005,z,white,-pi/2,0,j*.47);
+          }
+          for(let j=0;j<5;j++)plane(-.141+.021*sin(5*j),.882+.002*j,.048+.043*cos(5*j),.047,.065,0x99c658,'leaf',-pi/2,0,j*1.8);
+        },'Tomato and basil');
       }else{
         dish(-.355,.88,.05,.11,.028);
-        for(let j=0;j<2;j++){
-          const x=-.364+j*.032,y=.902+j*.02,a=.18-j*.44;
-          const g=new T.BoxGeometry(.114,.02,.103,4,1,4),p=g.attributes.position;
-          for(let l=0;l<p.count;l++){
-            const u=p.getX(l),v=p.getZ(l),corner=Math.abs(u*v)>.0027;
-            p.setXYZ(l,u*(corner?.86:1)+.001*sin(146*v),p.getY(l),
-              v*(corner?.91:1)+.005*cos(31*u));
+        k.serving('bread',()=>{
+          for(let j=0;j<2;j++){
+            const x=-.364+j*.032,y=.902+j*.02,a=.18-j*.44;
+            const g=new T.BoxGeometry(.114,.02,.103,4,1,4),p=g.attributes.position;
+            for(let l=0;l<p.count;l++){
+              const u=p.getX(l),v=p.getZ(l),corner=Math.abs(u*v)>.0027;
+              p.setXYZ(l,u*(corner?.86:1)+.001*sin(146*v),p.getY(l),
+                v*(corner?.91:1)+.005*cos(31*u));
+            }
+            food(k,g,'crumb',x,y,.058,0xd58e54,0,a);
+            food(k,new T.PlaneGeometry(.104,.096),'crumb',x,y+.0104,.06,0xffdbad,-pi/2,0,a);
           }
-          food(k,g,'crumb',x,y,.058,0xd58e54,0,a);
-          food(k,new T.PlaneGeometry(.104,.096),'crumb',x,y+.0104,.06,0xffdbad,-pi/2,0,a);
-        }
+        },'Sliced bread');
         jar(10,-.159,.88,.064,.054,.153,-.34);
       }
     }else{

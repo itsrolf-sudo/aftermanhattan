@@ -513,16 +513,18 @@ function breakfast(k){
     })
   }
   // Carafe with an insulated jacket, recessed screw cap and flat handle.
-  at(-2.047,1.815,-7.474,.2,()=>{
-    cyl(0,.159,0,.079,.317,0x44695b,'metal',14)
-    for(let y of [.017,.28,.312])cyl(0,y,0,.081,.021,tin,'metal',16)
-    cyl(0,.343,0,.077,.048,0x4a4b41,'plain',16,0,0,0,.052)
-    cyl(0,.407,0,.052,.084,0x9d352a,'metal',14)
-    cyl(0,.447,0,.051,.01,0xa39b86,'metal',14)
-    for(let h of [.084,.233])box(.093,h,0,.054,.024,.022,iron,'metal')
-    box(.121,.158,0,.022,.168,.024,iron,'metal')
-    shadow(0,0,0,.241,.241,.66)
-  })
+  k.serving('coffee',()=>{
+    at(-2.047,1.815,-7.474,.2,()=>{
+      cyl(0,.159,0,.079,.317,0x44695b,'metal',14)
+      for(let y of [.017,.28,.312])cyl(0,y,0,.081,.021,tin,'metal',16)
+      cyl(0,.343,0,.077,.048,0x4a4b41,'plain',16,0,0,0,.052)
+      cyl(0,.407,0,.052,.084,0x9d352a,'metal',14)
+      cyl(0,.447,0,.051,.01,0xa39b86,'metal',14)
+      for(let h of [.084,.233])box(.093,h,0,.054,.024,.022,iron,'metal')
+      box(.121,.158,0,.022,.168,.024,iron,'metal')
+      shadow(0,0,0,.241,.241,.66)
+    })
+  },'Coffee from the flask')
 
 }
 
@@ -659,9 +661,11 @@ export function household(k,shade){
   box(-.893,1.026,-7.861,.568,.039,.398,oak,'walnut')
   for(let i=0;i<6;i++){
     const X=-1.059+i%3*.158,Z=-7.94+.15*Math.floor(i/3)
-    cyl(X,1.176,Z,.058,.26,0x819891,'glass')
-    cyl(X,1.331,Z,.058,.06,0x8c9f97,'metal',8,0,0,0,.022)
-    cyl(X,1.37,Z,.024,.028,0x517688,'metal')
-    cyl(X,1.25,Z,.059,.065,0x406882,'cloth')
+    k.serving('water',()=>{
+      cyl(X,1.176,Z,.058,.26,0x819891,'glass')
+      cyl(X,1.331,Z,.058,.06,0x8c9f97,'metal',8,0,0,0,.022)
+      cyl(X,1.37,Z,.024,.028,0x517688,'metal')
+      cyl(X,1.25,Z,.059,.065,0x406882,'cloth')
+    },'Bottled water')
   }
 }

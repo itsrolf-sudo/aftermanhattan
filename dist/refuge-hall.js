@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {slip} from './flat-textiles.js'
 import {food} from './food.js'
-import {stew} from './camp.js'
+import {soup} from './camp.js'
 import {canteen,messKit,turned} from './handling.js'
 
 const {sin,cos,abs,PI}=Math,H=PI/2,white=0xffffff
@@ -342,12 +342,16 @@ export function refugeHall(k,r){
     g.setAttribute('color',new T.BufferAttribute(a,3));g.computeVertexNormals()
     mesh(g,x,y,z,tint,material,rx,ry,rz)
   }
-  function mug(x,y,z,c=ivory,liquid=0x3b2718){
-    mesh(turned([[34,0,ink],[39,3,c],[45,91,c],[46,93,ink],[45,97,ink],[42,98,c],
-      [41,94,c],[40,76,0x91724a],[38,73,liquid],[0,73,liquid]],12),
-      x,y,z,white,'metal')
-    mesh(new T.TorusGeometry(.027,.005,4,8,3.42),x+.041,y+.054,z,c,'metal',0,0,-1.71)
-    shadow(x,y,z,.13,.125,.59)
+  function mug(x,y,z,c=ivory,plume=null){
+    const liquid=0x3b2718
+    k.serving('coffee',()=>{
+      mesh(turned([[34,0,ink],[39,3,c],[45,91,c],[46,93,ink],[45,97,ink],[42,98,c],
+        [41,94,c],[40,76,0x91724a],[38,73,liquid],[0,73,liquid]],12),
+        x,y,z,white,'metal')
+      mesh(new T.TorusGeometry(.027,.005,4,8,3.42),x+.041,y+.054,z,c,'metal',0,0,-1.71)
+      shadow(x,y,z,.13,.125,.59)
+      plume?.()
+    })
   }
   function candle(x,y,z,h){
     cyl(x,y+.009,z,.076,.018,brass,'metal',10)
@@ -478,8 +482,7 @@ export function refugeHall(k,r){
       print(19,.228,.492,.214,.142,.078,-.012)
       rod([.079,.495,-.106],[.038,.495,.112],.005,0xc19037,'wood',6)
       rod([.038,.495,.112],[.035,.493,.124],.002,cast,'metal',5)
-      mug(-.228,.49,.139,0x6a816c)
-      steam(-.228,.586,.139,.148,.249)
+      mug(-.228,.49,.139,0x6a816c,()=>steam(-.228,.586,.139,.148,.249))
       // Brass storm-light cage on the recovered footlocker.
       candle(-.414,.49,-.1,.19)
       for(const y of [.524,.784]){
@@ -744,14 +747,13 @@ export function refugeHall(k,r){
       // keeps its placement seed after the change in surface detail.
       let blend=0
       for(let j=0;j<17;j++)blend+=rand()*rand()
-      stew(k,0,.344,0,.163,blend)
+      soup(k,0,.344,0,.163,blend,'Lentil stew',()=>steam(0,.373,0,.358,.51,true))
       for(const s of both){
         for(const t of both)rod([s*.159,.294,t*.048],[s*.211,.294,t*.048],.008,brass,'metal')
         rod([s*.211,.294,-.053],[s*.211,.294,.053],.011,cast,'metal')
       }
       rod([.066,.321,-.03],[.17,.601,.001],.011,oak,'wood')
       ball(.071,.332,-.03,.029,.029,.014,0x885228,'wood',7)
-      steam(0,.373,0,.358,.51,true)
       k.spill(0,.109,.341,0xff5624,.073,.58,'cooker')
       k.tick(()=>{
         if(r.cooker)indicator.color.setRGB(4.1,.623,.081)
@@ -804,6 +806,7 @@ export function refugeHall(k,r){
         }
       }
       const rail=new T.CylinderGeometry(.007,.007,4.55,6,1,true)
+      const stock=['Tomatoes','Garden peas',null,'Pinto beans',null,'Rolled oats','Sardines','Dry cider']
       for(let y of [1.626,2.25]){
         mesh(rail,0,y+.084,.372,brass,'metal',0,0,H)
         for(let i=-2;i<=2;i++)box(i*1.131,y+.061,.372,.016,.078,.016,cast,'metal')
@@ -813,7 +816,7 @@ export function refugeHall(k,r){
           const x=(j-11)*.184+.016*sin(4*j+y),kind=(j+(y>2?4:0))%8
           if(rand()<.08||y>2&&j===22)continue
           const rad=.046+rand()*.021,h=.127+rand()*.135
-          at(x,y+.03,.192+rand()*.061,rand()*.65-.325,()=>{
+          const draw=()=>at(x,y+.03,.192+rand()*.061,rand()*.65-.325,()=>{
             if(kind===4||kind===7){
               const color=kind===4?0x5b3422:0x30492e
               mesh(turned([[46,0,cast],[50,6,color],[50,213,color],[46,232,color],
@@ -836,6 +839,8 @@ export function refugeHall(k,r){
               print(kind,0,h*.495,0,(rad+.001)*2.793,h*.716,0,rad+.001)
             }
           })
+          if(stock[kind])k.serving(kind===7?'juice':kind===5?'cereal':'tin',draw,stock[kind])
+          else draw()
         }
       }
       for(const x of [-1.472,.374]){
@@ -872,27 +877,31 @@ export function refugeHall(k,r){
         plane(x,.9577,.479,.0015,.155+.047*cos(j),j%3?0x976939:0xb9885b,'wood',-H,0,.47*cos(j*.42))
       }
       // Half an onion and translucent concentric rings on its cut face.
-      mesh(turned([[18,0,0xb27c3b],[34,9,0xc28847],[43,25,0xd09959],[43,34,0xccac64],
-        [40,34,0xffecba],[37,34,0xcfb582],[32,34,0xfef4ce],[30,34,0xcca675],
-        [26,34,0xfdf5d5],[23,34,0xba9566],[19,34,0xf7edc0],[12,34,0xb99461],[0,34,ivory]],14),
-        .294,.957,.448,white,'metal')
-      shadow(.294,.959,.448,.116,.117,.66)
+      k.serving('vegetable',()=>{
+        mesh(turned([[18,0,0xb27c3b],[34,9,0xc28847],[43,25,0xd09959],[43,34,0xccac64],
+          [40,34,0xffecba],[37,34,0xcfb582],[32,34,0xfef4ce],[30,34,0xcca675],
+          [26,34,0xfdf5d5],[23,34,0xba9566],[19,34,0xf7edc0],[12,34,0xb99461],[0,34,ivory]],14),
+          .294,.957,.448,white,'metal')
+        shadow(.294,.959,.448,.116,.117,.66)
+      },'Half an onion')
       for(let j=0;j<6;j++){
         const x=.398+j*.017,z=.4+.047*cos(j*.95)
         plane(x,.928,z,.019,.043,j%2?0x8e461d:0xab6138,'cloth',-H,0,.63*j)
       }
       for(let j=0;j<5;j++){
         const x=j*.059-.061,z=.452+cos(j*2.1)*.033
-        shadow(x,.959,z,.087,.097,.65)
-        if(j===3){
-          const half=new T.SphereGeometry(1,12,4,0,PI*2,H,H).scale(.031,.027,.031)
-          food(k,half,'tomato',x,.984,z)
-          food(k,new T.CircleGeometry(.031,12),'slice',x,.984,z,white,-H)
-        }else{
-          const g=new T.SphereGeometry(1,8,5).scale(.029+.003*sin(j),.0284,.031)
-          food(k,g,'tomato',x,.985,z,j%2?0xd88c77:white,.14,2.16*j)
-          if(j%2===0)ball(x,1.011,z,.009,.004,.008,0x587132,'plain',5)
-        }
+        k.serving('tomato',()=>{
+          shadow(x,.959,z,.087,.097,.65)
+          if(j===3){
+            const half=new T.SphereGeometry(1,12,4,0,PI*2,H,H).scale(.031,.027,.031)
+            food(k,half,'tomato',x,.984,z)
+            food(k,new T.CircleGeometry(.031,12),'slice',x,.984,z,white,-H)
+          }else{
+            const g=new T.SphereGeometry(1,8,5).scale(.029+.003*sin(j),.0284,.031)
+            food(k,g,'tomato',x,.985,z,j%2?0xd88c77:white,.14,2.16*j)
+            if(j%2===0)ball(x,1.011,z,.009,.004,.008,0x587132,'plain',5)
+          }
+        },j===3?'Tomato half':'Plum tomato')
       }
       at(.124,.964,.579,.082,()=>{
         const blade=new T.BoxGeometry(.237,.005,.049,3,1,1),p=blade.attributes.position
@@ -1058,34 +1067,37 @@ export function refugeHall(k,r){
           mesh(turned([[50,9,band],[54,17,band],[54,21,0x99856c],[84,52,ivory],
             [98,89,ivory],[99,92,band],[100,97,band],[101,102,ivory],[99,106,ivory],
             [94,105,0xf6ebce],[92,99,ivory],[87,79,0x935c38]],18),0,0,0,white,'metal')
-          stew(k,0,.097,0,.092,2.19*i)
+          const portion=soup(k,0,.097,0,.092,2.19*i,'Lentil soup',i===2?null:()=>steam(0,.106,0,.191,.226,true))
           box(.22,.006,0,.102,.011,.216,0xae9e81,'cloth',0,.071)
           rod([.204,.016,-.094],[.228,.016,.059],.007,steel,'metal')
           ball(.231,.019,.071,.018,.006,.032,steel,'metal',7)
-          mug(-.182,.001,.119,i===2?ink:ivory)
-          if(i===1)steam(-.182,.1,.119,.131,.196)
-          if(i!==2)steam(0,.106,0,.191,.226,true)
-          if(i===1)r.use(0,.121,0,'Taste the soup',()=>r.cooker?'Hot tomato soup with lentils.':'The soup has gone cold.',1.9,'water',
-            {at:[0,.103,0],taste:true})
+          mug(-.182,.001,.119,i===2?ink:ivory,i===1?()=>steam(-.182,.1,.119,.131,.196):null)
+          if(i===1){
+            r.use(0,.121,0,'Taste the soup',()=>r.cooker?'Hot tomato soup with lentils.':'The soup has gone cold.',1.9,'water',
+              {at:[0,.103,0],taste:true})
+            r.targets.at(-1).serving=portion
+          }
         })
       }
       box(.487,.812,.28,.465,.037,.326,0xdfa965,'wood',0,-.13)
       // Scored country loaf flattened against the board, with crispy
       // ears on the slashes and a warmer heel. Crumbs follow the cut.
-      shadow(.517,.832,.29,.419,.279,.73)
-      const loaf=new T.SphereGeometry(1,24,10),lp=loaf.attributes.position
-      const crust=new Float32Array(3*lp.count)
-      for(let j=0;j<lp.count;j++){
-        const u=lp.getX(j),v=lp.getY(j),w=lp.getZ(j)
-        const score=Math.max(0,v)*Math.max(0,cos(17*u-4*w))**3
-        const t=.82+.124*v+.05*sin(42*w+16*u)
-        crust.set([t+.18*score,t+.23*score,t+.25*score],3*j)
-        lp.setXYZ(j,.159*u,Math.max(0,.041+.063*v-.009*score+.0025*sin(18*u+4*w)),
-          .096*w*(1+.04*sin(13*u)))
-      }
-      loaf.setAttribute('color',new T.BufferAttribute(crust,3))
-      loaf.computeVertexNormals()
-      food(k,loaf,'roll',.517,.831,.29,white,0,-.13)
+      k.serving('bread',()=>{
+        shadow(.517,.832,.29,.419,.279,.73)
+        const loaf=new T.SphereGeometry(1,24,10),lp=loaf.attributes.position
+        const crust=new Float32Array(3*lp.count)
+        for(let j=0;j<lp.count;j++){
+          const u=lp.getX(j),v=lp.getY(j),w=lp.getZ(j)
+          const score=Math.max(0,v)*Math.max(0,cos(17*u-4*w))**3
+          const t=.82+.124*v+.05*sin(42*w+16*u)
+          crust.set([t+.18*score,t+.23*score,t+.25*score],3*j)
+          lp.setXYZ(j,.159*u,Math.max(0,.041+.063*v-.009*score+.0025*sin(18*u+4*w)),
+            .096*w*(1+.04*sin(13*u)))
+        }
+        loaf.setAttribute('color',new T.BufferAttribute(crust,3))
+        loaf.computeVertexNormals()
+        food(k,loaf,'roll',.517,.831,.29,white,0,-.13)
+      },'Country loaf')
       for(let j=0;j<12;j++){
         box(.328+.029*sin(8.2*j),.833,.278+.103*cos(4.8*j),.005,.004,.003,
           j%3?0xba793b:0xebca8a,'plain',0,2*j)

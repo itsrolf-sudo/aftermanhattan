@@ -16,6 +16,21 @@
 <body>
 <canvas id="view" tabindex="-1" aria-label="After Manhattan, first-person exploration of the flooded Lower East Side. Press H for controls, P for the field phone and E to interact."></canvas>
 <div id="hud" hidden>
+  <div id="weariness"></div>
+  <div id="reserves" role="group" aria-label="Survival reserves">
+    <div id="energy" class="reserve" role="meter" aria-label="Energy" aria-valuemin="0" aria-valuemax="100">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13 2 5 14h6l-1 8 9-13h-7z"/></svg>
+      <span>Energy</span><b></b><i></i>
+    </div>
+    <div id="hunger" class="reserve" role="meter" aria-label="Hunger" aria-valuemin="0" aria-valuemax="100">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3v6q0 4 4 4t4-4V3M8 3v18m11 0V3q-4 2-4 9v2h4"/></svg>
+      <span>Hunger</span><b></b><i></i>
+    </div>
+    <div id="hydration" class="reserve" role="meter" aria-label="Hydration" aria-valuemin="0" aria-valuemax="100">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0c0-4-5-8-7-12ZM8.5 14q0 2.5 2.5 3.4"/></svg>
+      <span>Hydration</span><b></b><i></i>
+    </div>
+  </div>
   <output class="glass" id="meter" aria-live="off" hidden></output>
   <div id="notice" class="glass" role="status" aria-atomic="true"></div>
   <svg id="marker" viewBox="-16 -16 32 32" aria-hidden="true" hidden>
@@ -31,6 +46,7 @@
     <button class="glass" id="helpTouch" aria-label="Controls and settings"></button>
   </div>
 </div>
+<div id="eyelids" aria-hidden="true" hidden></div>
 <div id="menu" role="dialog" aria-label="After Manhattan. Viewpoints, controls and settings" aria-modal="true" tabindex="-1" hidden>
   <div id="panel-position"></div>
   <div id="announcement" class="sr-only" role="status"></div>

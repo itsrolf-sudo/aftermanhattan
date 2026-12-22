@@ -152,6 +152,8 @@ function state(k){
   return installations.get(k)
 }
 
+export function stockMaterial(k){return state(k).mat}
+
 const sizes={
   chips:[.181,.263,.107],bar:[.128,.046,.032],
   cereal:[.163,.253,.068],carton:[.094,.225,.094],box:[.147,.216,.083],
@@ -394,17 +396,41 @@ function put(k,key,make,x,y,z,yaw,roll=0,tint=white){
   k.mesh(models.get(key),x,y,z,tint,mat,0,yaw,roll)
 }
 
-export function item(k,type,x,y,z,variant=0,yaw=0,scale=1,damage=false){
-  stock(k,type,x,y,z,variant,yaw,scale,damage,false)
+// Match the facing on the shelf and its held counterpart to the same
+// column of the goods plate. Household products have no edible entry.
+const drinks=['Mandarin soda','Lemon lime soda','Cherry cola','Root beer','Iced coffee','Mineral water','Seltzer','Grapefruit soda']
+const preserves=['Whole tomatoes','Sweet corn','Black beans','Albacore','Dill pickles','Strawberry preserves','Basil pesto','Almond butter']
+const products={
+  bottle:drinks,can:drinks,tin:preserves,jar:preserves,
+  chips:['Sea salt chips','Nacho chips','Barbecue chips','Chile lime chips','Vinegar chips','Sour cream chips','Cheddar chips','Hot chips'],
+  bar:['Dark cocoa','Caramel bar','Hazelnut bar','Lemon drops','Peppermints','Almond bar','Cocoa wafer','Energy bar'],
+  cereal:['Toasted grains','Oat rings','Cocoa cereal','Berry puffs',null,null,'Maple oats','Rice crisps'],
+  carton:['Whole milk','Low fat milk','Orange juice','Apple nectar']
 }
-function stock(k,type,x,y,z,variant,yaw,scale,damage,rear){
+function packaged(k,type,i,build){
+  const label=products[type]?.[i]
+  if(!label||!k.serving){build();return null}
+  const kind=type==='carton'?(i<2?'milk':'juice'):
+    type==='can'||type==='bottle'?(i===4?'coffee':i===5||i===6?'water':'soda'):
+    type==='chips'?'snack':type==='bar'?'candy':type==='cereal'?'cereal':'tin'
+  const serving=k.serving(kind,build,label)
+  if(serving){serving.stock=type;serving.variant=i}
+  return serving
+}
+export function item(k,type,x,y,z,variant=0,yaw=0,scale=1,damage=false,contact=null){
+  return stock(k,type,x,y,z,variant,yaw,scale,damage,false,contact)
+}
+function stock(k,type,x,y,z,variant,yaw,scale,damage,rear,contact=null){
   if(type==='soda')type='can'
   let i=variant&7
   if(type==='jar'||type==='soap'||type==='box')i|=4
   if(type==='tin'||type==='carton'||type==='sauce')i&=3
   const key=[type,i,scale,damage,rear].join('/')
-  put(k,key,()=>packageMesh(type,i,sizes[type],damage,rear).scale(scale,scale,scale),
-    x,y,z,yaw,0,damage?0xd8c6ac:Math.sin(x*45+z*19+y*9)>.41?0xf4e8d2:white)
+  return packaged(k,type,i,()=>{
+    put(k,key,()=>packageMesh(type,i,sizes[type],damage,rear).scale(scale,scale,scale),
+      x,y,z,yaw,0,damage?0xd8c6ac:Math.sin(x*45+z*19+y*9)>.41?0xf4e8d2:white)
+    contact?.()
+  })
 }
 
 export function price(k,x,y,z,i=0,w=.084,h=.038,roll=0){
@@ -434,14 +460,17 @@ export function coolerRow(k,left,y,bay,level,style){
     const z=-.13-.207*r()**3
     const turned=r()<.105?Math.PI:0
     const angle=(r()-.5)*(carton?.18:.82)+turned
-    stock(k,type,x,y,z,i,angle,scale,!level&&n===3,z<-.247)
+    const base=stock(k,type,x,y,z,i,angle,scale,!level&&n===3,z<-.247,
+      ()=>k.shadow(x,y+.001,z,.157,.151,.5))
     // A few deep rows left beside the picked-over slots. Nothing crosses
     // the rear bracket, even with the broadest dented PET bottle.
     if(z>-.20&&(bay+level+n*3+style)%5===1){
       stock(k,type,x,y,z-.141,i,-angle*.41,scale,false,true)
     }
-    if(can&&r()<.46)stock(k,type,x,y+.131,z,i,r()-.5,1,false,false)
-    k.shadow(x,y+.001,z,.157,.151,.5)
+    if(can&&r()<.46){
+      const upper=stock(k,type,x,y+.131,z,i,r()-.5,1,false,false)
+      if(base)base.above=upper
+    }
     if(first||row[n-1]!==code&&r()<.61){
       price(k,x,y-.017,-.028,carton?7:can?1:2+i%3,.092,.038,.03*(r()-.5))
       first=false
@@ -455,17 +484,24 @@ export function chips(k,x,y,z,i){
   // Different leans cast uneven shadows across the wire basket.
   const lean=crushed?-.203:-.036-Math.floor(r()*3)*.07
   const key='bag/'+i+'/'+lean
-  put(k,key,()=>settle(packageMesh('chips',i,sizes.chips,crushed)
-    .rotateX(lean)),x,y,z,yaw)
-  k.shadow(x,y,z,.205,.123,.47)
+  return packaged(k,'chips',i,()=>{
+    put(k,key,()=>settle(packageMesh('chips',i,sizes.chips,crushed)
+      .rotateX(lean)),x,y,z,yaw)
+    k.shadow(x,y,z,.205,.123,.47)
+  })
 }
 export function impulse(k,x,y,z,i){
   const r=state(k).random
   const type=['bar','can','jar','cereal','tin','bar','can','carton'][i&7]
   const scale={bar:.774,cereal:.60,carton:.69}[type]||1
   const n=type==='bar'?2+Math.floor(r()*3):1
-  for(let j=0;j<n;j++)item(k,type,x,y+j*sizes[type][1]*scale,z,i+j,(r()-.5)*.195,scale)
-  k.shadow(x,y,z,.137,.124,.5)
+  let below
+  for(let j=0;j<n;j++){
+    const unit=item(k,type,x,y+j*sizes[type][1]*scale,z,i+j,(r()-.5)*.195,scale,false,
+      j?null:()=>k.shadow(x,y,z,.137,.124,.5))
+    if(below)below.above=unit
+    below=unit
+  }
 }
 
 // Distinct runs for breakfast, staples, condiments, household and deli.
@@ -519,13 +555,17 @@ export function stockShelf(k,w,y,j,back=false){
       const scale=type==='box'?[.86,1.03,.71,.81][i&3]:type==='sauce'?[.84,1.09,.92,.81][i&3]:
         type==='bottle'?[.9,1.05,1.11,.96][i&3]:type==='tin'&&(i&3)===3?.85:1
       const tipped=(type==='tin'||type==='can')&&j<=2&&(l+i+j)%7===1
+      const contact=()=>k.shadow(x,top,z,width*1.58,depth*1.57,.5)
+      let base
       if(tipped){
         const slot=type==='tin'?i&3:i
-        put(k,'rolled/'+type+slot,()=>settle(packageMesh(type,slot,sizes[type],true)
-          .rotateY(Math.PI).rotateX(Math.PI/2).translate(0,0,-height/2)),
-          x,top,Math.max(-.182,z),yaw*.041)
-      }else stock(k,type,x,top,z,i,yaw,scale,damage,z<-.182)
-      k.shadow(x,top,z,width*1.58,depth*1.57,.5)
+        packaged(k,type,slot,()=>{
+          put(k,'rolled/'+type+slot,()=>settle(packageMesh(type,slot,sizes[type],true)
+            .rotateY(Math.PI).rotateX(Math.PI/2).translate(0,0,-height/2)),
+            x,top,Math.max(-.182,z),yaw*.041)
+          contact()
+        })
+      }else base=stock(k,type,x,top,z,i,yaw,scale,damage,z<-.182,contact)
       const rear=z-depth*Math.max(1,scale)-.031
       if(!sparse&&rear-depth*.5>-.281&&r()<(back?.18:.32)){
         const turn=(r()-.5)*.15
@@ -533,7 +573,10 @@ export function stockShelf(k,w,y,j,back=false){
       }
       if(height<.14&&r()<(sparse?.08:.35)){
         const turn=(r()-.5)*1.62
-        if(!tipped)item(k,type,x,top+height*scale,z,i,turn,scale)
+        if(!tipped){
+          const upper=item(k,type,x,top+height*scale,z,i,turn,scale)
+          if(base)base.above=upper
+        }
       }
     }
     start=stop;i=(i+1+Math.floor(r()*3))%8

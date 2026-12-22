@@ -856,22 +856,24 @@ export function rooftop(k,b) {
         leaves(u,y,v,.33-(t/steps)*.13,detailed?5:3);
         if(food&&t>2&&r()>.55){
           const color=pick([0xdc3510,0xfb521e,0xc7b341]);
-          if(foreground||left&&i===0){
-            const turn=fine()*.31,spin=fine()*tau;
-            // Riper fruit shares the kitchen's dew-beaded surface. The
-            // same UV shell is copied into every truss in this batch.
-            if(color===0xc7b341)k.mesh(maps.tomato,u-.04,y-.052,v+.092,color,'plain',turn,spin);
-            else{
-              const tint=color===0xdc3510?0xe9c9a8:white;
-              if(!maps.ripe){
-                maps.ripe=maps.tomato.clone();
-                produce(k,maps.ripe,'tomato',u-.04,y-.052,v+.092,tint,turn,spin);
-              }else k.mesh(maps.ripe,u-.04,y-.052,v+.092,tint,foodMaterial(k),turn,spin);
-            }
-            k.mesh(maps.calyx,u-.04,y-.052,v+.092,0x60731f,'plain',turn,spin);
-            rod([u-.04,y+.004,v+.092+.055*Math.sin(turn)],[u,y,v],.005,0x67751c,'plain',4);
-          }else ball(u-.04,y-.052,v+.092,.052,.047,.051,color,'plain',5);
-          leaves(u-.04,y+.002,v+.092,.068,4);
+          k.serving('tomato',()=>{
+            if(foreground||left&&i===0){
+              const turn=fine()*.31,spin=fine()*tau;
+              // Riper fruit shares the kitchen's dew-beaded surface. The
+              // same UV shell is copied into every truss in this batch.
+              if(color===0xc7b341)k.mesh(maps.tomato,u-.04,y-.052,v+.092,color,'plain',turn,spin);
+              else{
+                const tint=color===0xdc3510?0xe9c9a8:white;
+                if(!maps.ripe){
+                  maps.ripe=maps.tomato.clone();
+                  produce(k,maps.ripe,'tomato',u-.04,y-.052,v+.092,tint,turn,spin);
+                }else k.mesh(maps.ripe,u-.04,y-.052,v+.092,tint,foodMaterial(k),turn,spin);
+              }
+              k.mesh(maps.calyx,u-.04,y-.052,v+.092,0x60731f,'plain',turn,spin);
+              rod([u-.04,y+.004,v+.092+.055*Math.sin(turn)],[u,y,v],.005,0x67751c,'plain',4);
+            }else ball(u-.04,y-.052,v+.092,.052,.047,.051,color,'plain',5);
+            leaves(u-.04,y+.002,v+.092,.068,4);
+          },'Vine tomato');
         }
       }
     }

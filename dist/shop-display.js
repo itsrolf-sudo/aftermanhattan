@@ -204,15 +204,27 @@ function rack(k,id,x,w,base,r,brand){
     const c=[0x434936,0x682e1d,0x333031,0x905b2d][type],label=[0xd1be96,0x963827,0xc79345,0x63838a][(i+1)%4];
     if(id===9){
       const height=.128+Math.sin(i*3.2+h*14)*.029;
-      carton(k,X,base,z,height,i,brand);
-      if(i%4===1)carton(k,X+.005,base+height+.007,z+.014,height,i+1,brand);
+      const takeout=(x,y,z,n)=>{
+        const box=k.serving('meal',()=>carton(k,x,y,z,height,n,brand),'Fried rice')
+        if(box)box.display=true
+        return box
+      }
+      const lower=takeout(X,base,z,i)
+      if(i%4===1){
+        const upper=takeout(X+.005,base+height+.007,z+.014,i+1)
+        if(lower)lower.above=upper
+      }
     }else if(coffee){
       k.box(X,base+h*.5,z,.144,h,.087,type===2?0x6a4938:0xdbac77,'cloth');
       k.box(X,base+h,z,.141,.031,.058,0x75543a,'cloth');
       k.plane(X,base+h*.54,z+.045,.096,.102,c,'cloth');
       brand(X,base+h*.54,z+.048,.094,.044,false);
     }else if(liquor||pills){
-      glassStock(k,X,base,z,h,pills,type,pills?0xa15627:c,pills?0xddc59a:label,brand);
+      if(pills)glassStock(k,X,base,z,h,true,type,0xa15627,0xddc59a,brand)
+      else{
+        const bottle=k.serving('juice',()=>glassStock(k,X,base,z,h,false,type,c,label,brand),'Sparkling cider')
+        if(bottle)bottle.display=true
+      }
     }else{
       k.box(X,base+h*.5,z,.114,h,.088,id===3?0xc99363:label,'cloth');
       if(id===3){

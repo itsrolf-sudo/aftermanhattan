@@ -9,6 +9,10 @@ export function interiorDepth(k,camera){
   // regions are mutually exclusive. Only scan the active region and
   // reserve enough index space for the largest possible submission.
   const positions=[],regions=[[],[],[]],capacity=[0,0,0]
+  // Each portion or mattress can invalidate the cached depth draw without
+  // duplicating its mesh. Fixed and untouched faces still block overdraw.
+  let active=null
+  function invalidate(){active=null}
   for(const b of k.partitions){
     const mesh=b.mesh,m=mesh.material
     const flat=!!mesh.parent.flat,shop=!flat&&mesh.parent.name.startsWith('Inside ')
@@ -22,13 +26,20 @@ export function interiorDepth(k,camera){
     const region=street?0:flat||shop?1:2
     const threshold=shop?.000064:flat?.0016:street?.0036:.00020736
     const p=mesh.geometry.attributes.position.array,{starts,elements:source}=b
+    const owners=b.perishable
+    const moving=owners&&new Uint32Array(p.length/3)
+    if(moving)for(let n=0;n<owners.length;n++){
+      const span=owners[n]
+      moving.fill(n+1,span.start,span.stop)
+    }
     const base=positions.length/3
     for(const c of b.groups){
       if(c.simple||c.limitDistance<(flat?58:shop?9:35))continue
       const ranges=[]
       let mask=0
       for(let j=c.first;j<c.last;j+=2){
-        const end=starts[j+2],first=positions.length/3
+        const end=starts[j+2]
+        let first=positions.length/3,owner=0
         for(let i=starts[j];i<end;i+=3){
           const a=3*source[i],b=3*source[i+1],d=3*source[i+2]
           const x=p[b]-p[a],y=p[b+1]-p[a+1],z=p[b+2]-p[a+2]
@@ -37,13 +48,20 @@ export function interiorDepth(k,camera){
           // occluders. The small threshold is only for shop furnishings.
           // A 10 × 8 cm panel can cover a large part of a close-up.
           if((y*w-z*v)**2+(z*u-x*w)**2+(x*v-y*u)**2<threshold)continue
+          const next=moving?moving[source[i]]:0
+          if(next!==owner){
+            const stop=positions.length/3
+            if(stop>first)ranges.push(starts[j+1],first,stop,owner)
+            first=stop;owner=next
+            if(next)owners[next-1].item.invalidateDepth=invalidate
+          }
           positions.push(p[a],p[a+1],p[a+2],p[b],p[b+1],p[b+2],p[d],p[d+1],p[d+2])
         }
         if(positions.length/3===first)continue
         mask|=starts[j+1]
-        ranges.push(starts[j+1],first,positions.length/3)
+        ranges.push(starts[j+1],first,positions.length/3,owner)
       }
-      if(mask)regions[region].push({mesh,c,ranges,mask,state:-1})
+      if(mask)regions[region].push({mesh,c,ranges,mask,owners,state:-1})
     }
     capacity[region]+=positions.length/3-base
   }
@@ -62,7 +80,6 @@ export function interiorDepth(k,camera){
   depth.matrixAutoUpdate=false
   depth.visible=false
   k.scene.add(depth)
-  let active=null
   function update(reselected=true){
     const eye=camera.position
     const room=eye.y>1.16&&eye.y<4.75&&Math.abs(eye.x)>10.22&&Math.abs(eye.x)<20.72
@@ -83,8 +100,13 @@ export function interiorDepth(k,camera){
     }
     if(dirty){
       let n=0
-      for(const {state,ranges} of cells)if(state){
-        for(let j=0;j<ranges.length;j+=3)if(state&ranges[j]){
+      for(const {state,ranges,owners} of cells)if(state){
+        for(let j=0;j<ranges.length;j+=4)if(state&ranges[j]){
+          const owner=ranges[j+3]
+          if(owner){
+            const item=owners[owner-1].item
+            if(item.taken||item.load)continue
+          }
           for(let i=ranges[j+1];i<ranges[j+2];i++)indices[n++]=i
         }
       }

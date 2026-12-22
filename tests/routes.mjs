@@ -106,7 +106,12 @@ function use(seconds=1){
   const action=p.nearby()
   assert.ok(action,'Expected an interaction at '+p.feet.toArray())
   const door=action.d,goal=door?1-door.goal:null
-  p.use();run(seconds)
+  p.use()
+  // A depleted player still has to reach the same landing on every
+  // route. Allow the extra climb time only on the endurance route.
+  const duration=p.climbing?.duration||0
+  run(seconds===20?Math.max(seconds,duration/.61+.25):seconds)
+  if(duration)assert.equal(p.climbing,null)
   if(door) assert.equal(door.t,goal)
 }
 for(let i=0;i<5;i++){

@@ -377,7 +377,7 @@ function fixed(k,x,y,z,w,h,d,c,m){
  if(m==='plaster'&&h>3.7&&Math.min(w,d)<.15)(k.flatWalls??=[]).push(slab)
 }
 export function shell(k,home){
- if(!prints)makePrints(k)
+ if(!k.interiorPrint){makePrints(k);k.interiorPrint=prints}
  const {box,floor,plane}=k
  box(0,.48,-5.5,11.98,1,10.99,0x96968d,'concrete')
  // The concrete foundation carries a single visible finish. A small
@@ -584,20 +584,22 @@ function milk(k,x,y,z,col){
  })
 }
 function mug(k,x,y,z){
- // The dark coffee surface closes the vessel below its flared rim.
- const profile=[[.031,0],[.039,.005],[.044,.016],[.046,.097],[.045,.102],[.041,.101],[.04,.08]]
- const glaze=x<0?0xe3dabe:0x71958d
- k.mesh(new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),12),x,y,z,glaze,'metal')
- k.mesh(new T.TorusGeometry(.03,.006,5,9,PI),x+.041,y+.053,z,glaze,'metal',0,0,-PI/2)
- k.mesh(new T.CylinderGeometry(.0465,.0465,.005,12,1,true),x,y+.09,z,0x355061,'metal')
- const coffee=new T.CircleGeometry(.0405,12),tone=[.16,.12,.1]
- for(let i=0;i<=12;i++){
-   const b=.58+.28*Math.sin(i*PI/3)
-   tone.push(b,b*.55,b*.27)
- }
- coffee.setAttribute('color',new T.Float32BufferAttribute(tone,3))
- k.mesh(coffee,x,y+.081,z,0xa46a38,'metal',-PI/2)
- k.shadow(x,y,z,.139,.139,.63)
+ k.serving('coffee',()=>{
+   // The dark coffee surface closes the vessel below its flared rim.
+   const profile=[[.031,0],[.039,.005],[.044,.016],[.046,.097],[.045,.102],[.041,.101],[.04,.08]]
+   const glaze=x<0?0xe3dabe:0x71958d
+   k.mesh(new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),12),x,y,z,glaze,'metal')
+   k.mesh(new T.TorusGeometry(.03,.006,5,9,PI),x+.041,y+.053,z,glaze,'metal',0,0,-PI/2)
+   k.mesh(new T.CylinderGeometry(.0465,.0465,.005,12,1,true),x,y+.09,z,0x355061,'metal')
+   const coffee=new T.CircleGeometry(.0405,12),tone=[.16,.12,.1]
+   for(let i=0;i<=12;i++){
+     const b=.58+.28*Math.sin(i*PI/3)
+     tone.push(b,b*.55,b*.27)
+   }
+   coffee.setAttribute('color',new T.Float32BufferAttribute(tone,3))
+   k.mesh(coffee,x,y+.081,z,0xa46a38,'metal',-PI/2)
+   k.shadow(x,y,z,.139,.139,.63)
+ })
 }
 function fridge(k,count,coffee=false){
  const {box,plane,glow,rand:r,shadow,wall}=k
@@ -1603,7 +1605,7 @@ function apartment(k){
 // One rigid frame and one pane share the hinge. Group the moving details by
 // material, preserving every handle, stop, lock and edge inside the local frame.
 export function fitDoor(k,d){
- if(!prints)makePrints(k)
+ if(!k.interiorPrint){makePrints(k);k.interiorPrint=prints}
  const {root,w,h}=d
  const geom=new T.BufferGeometry(),positions=[],normals=[],colors=[],uv=[],index=[]
  const point=new T.Vector3(),c=new T.Color()

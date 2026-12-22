@@ -6,7 +6,7 @@ const V=T.Vector3
 export function manipulation(k,feet,eye,walls,floors,cue,channel){
   const p=k.pov={feet,eye,phone:0,open:false,page:0,tap:1,reach:null,wet:0,
     stride:0,stow:0,swim:0,stroke:0,pace:0,bob:0,mantle:null,swimming:false,yaw:0,swing:0,dip:0,reset,begin,
-    tick,choose,gear,phoneToggle,blocked}
+    tick,choose,gear,phoneToggle,blocked,finish}
   const phoneHint={text:'Next page'},carryHint={text:'Set down canteen'}
   const tmp=new V()
   function finish(){
@@ -26,6 +26,7 @@ export function manipulation(k,feet,eye,walls,floors,cue,channel){
     p.open=p.swimming=false;p.mantle=null;p.tap=1
   }
   function phoneToggle(){
+    if(p.reach?.kind==='consume'||p.reach?.item?.socket?.taste)return
     if(!p.open&&p.reach&&p.reach.age<p.reach.contact+.15)return
     p.open=!p.open
     if(!p.open)p.tap=1
@@ -82,9 +83,9 @@ export function manipulation(k,feet,eye,walls,floors,cue,channel){
     // the same face as the door swings through the original sight line.
     const target=door?door.root.localToWorld(door.handle?.point(new V(),side)||new V(door.w-.14,1.11,side*.093)):
       place?place.clone().addScaledVector(T.Object3D.DEFAULT_UP,.106):item.pos.clone()
-    const low=(kind==='carry'||kind==='place')&&target.y<feet.y+.59
+    const low=(kind==='consume'||kind==='carry'||kind==='place')&&target.y<feet.y+.59
     const a=p.reach={kind,side,age:0,item,door,target,place,engaged:false,start:k.refuge?.now||0,
-      contact:low?.467:.207,low,
+      contact:kind==='consume'?.42:low?.467:.207,low,
       effort:kind==='lid'?.015:door?.011:item?.axis?.009:kind==='water'?.008:.004}
     if(kind==='carry'||place)a.restYaw=item.restYaw??item.mesh?.rotation.y??0
     if(door){
@@ -133,10 +134,20 @@ export function manipulation(k,feet,eye,walls,floors,cue,channel){
     a.engaged=true
     if(a.door){cue(a.door,'handle');return}
     const i=a.item,r=k.refuge
+    if(a.kind==='consume'){
+      if(!k.survival.drain(i))finish()
+      return
+    }
     if(a.place)i.place(a.place)
     else {
       const result=i.callback()
-      if(i.socket?.tap)a.filled=!!r?.pump
+      if(i.socket?.tap){
+        a.filled=!!r?.pump
+        if(a.filled&&k.survival){
+          k.survival.cistern=Math.max(0,k.survival.cistern-1)
+          k.survival.save()
+        }
+      }
       if(result)r?.report?.(result)
     }
     if(r){
@@ -202,6 +213,26 @@ export function manipulation(k,feet,eye,walls,floors,cue,channel){
     if(!a)return
     a.age+=dt
     if(!a.engaged&&a.age>=a.contact)engage(a)
+    if(a!==p.reach||a.kind==='sleep')return
+    if(a.kind==='consume'){
+      const phase=a.age/a.item.duration
+      if(!a.first&&phase>=.49){a.first=true;k.survival.swallow(a.item.type,.5)}
+      if(!a.last&&phase>=.73){a.last=true;k.survival.swallow(a.item.type,.5)}
+      if(!a.discarded&&phase>=.937){
+        a.discarded=true
+        k.discard?.(a,feet,yaw,floors,walls)
+      }
+      if(phase>=1)finish()
+      return
+    }
+    if(k.survival&&!a.first){
+      if(a.filled&&a.age>=1.59){
+        a.first=true;k.survival.swallow('water')
+      }else if(a.item?.socket?.taste&&a.item.serving&&a.age>=.88){
+        a.first=true
+        if(k.survival.drain(a.item.serving))k.survival.swallow('meal')
+      }
+    }
     if(a.door){
       const grip=smoothstep(a.age,.178,.304)*(1-smoothstep(a.age,.405,.561))
       a.door.handle?.turn(grip,a.side)

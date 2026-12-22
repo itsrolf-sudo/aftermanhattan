@@ -28,7 +28,7 @@ Libre Baskerville, Orbitron, Sora and IBM Plex Mono are distributed under the SI
 License 1.1. Copyright notices and licenses are in the fonts folder.
 
 The Web Audio engine mixes edited location recordings and foley.
-DISTRICT.txt, FOLEY.txt, LITTER.txt, PASSAGE.txt, PLANT.txt, WATER.txt and WEATHER.txt
+DISTRICT.txt, FOLEY.txt, LITTER.txt, PASSAGE.txt, PLANT.txt, SURVIVAL.txt, WATER.txt and WEATHER.txt
 list the takes, contributors, changes and license terms for each bank.
 
 Two wind and thunder sources are licensed under CC BY 3.0

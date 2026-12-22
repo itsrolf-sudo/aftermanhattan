@@ -13,11 +13,12 @@ import {weatherAudio} from './weather-audio.js'
 import {ratAudio} from './rat-audio.js'
 import {pigeonAudio} from './pigeon-audio.js'
 import {refugeAudio} from './refuge-audio.js'
+import {survivalAudio,survivalBank} from './survival-audio.js'
 import {litterAudio,litterBank} from './litter-audio.js'
 
 export function sound(){
   const frame={eye:new Vector3(0,2,4),feet:new Vector3(),forward:new Vector3(0,0,-1),up:new Vector3(0,1,0),
-    altitude:0,exposure:.63,indoor:0,submerged:0,room:'',t:0,dt:0,now:0,rain:0}
+    altitude:0,exposure:.63,indoor:0,submerged:0,sleep:0,room:'',t:0,dt:0,now:0,rain:0}
   let ctx,assets,mix,master,depth,output,liquid,dive,airMap,world,body,water,rats,pigeons,refuge,litter,layers=[]
   let playing=false,paused=false,muted=false,done=false,announced=false,started=false
   let hover=-1,elapsed=1,nextShelter=0,exposure=.63
@@ -58,7 +59,7 @@ export function sound(){
       output=gain(ctx,depth,1.66)
       liquid=gain(ctx,rumble,0)
       const compact=!!window.matchMedia?.('(pointer:coarse)').matches||globalThis.navigator?.hardwareConcurrency<=4
-      assets=library(ctx,[passageBank,foleyBank,waterBank,weatherBank,districtBank,plantBank,litterBank])
+      assets=library(ctx,[passageBank,foleyBank,waterBank,weatherBank,districtBank,plantBank,litterBank,survivalBank])
       mix=mixer(ctx,assets,output,reflections(ctx,output),frame,compact,liquid)
       assets.ready().then(announce)
       ctx.addEventListener('statechange',announce)
@@ -84,7 +85,7 @@ export function sound(){
     pigeons=pigeonAudio(api,ctx,assets.sounds)
     refuge=refugeAudio(api,ctx,assets.sounds)
     litter=litterAudio(api)
-    layers=[weatherAudio(api),water,dive,plantAudio(api),districtAudio(api),body,rats,refuge,litter]
+    layers=[weatherAudio(api),water,dive,plantAudio(api),districtAudio(api),body,rats,refuge,litter,survivalAudio(api)]
   }
   function cue(kind){
     if(!mix||done||muted||ctx.state!=='running')return
@@ -173,14 +174,18 @@ export function sound(){
     const height=world.waterField?.levelAt(eye.x,eye.z,t,wind)??0
     frame.waterline=height-eye.y
     const immersion=ease(-.032,.125,frame.waterline)
-    const changed=immersion>0||frame.submerged>0
+    // Close the existing air path gradually as the eyes shut. Leave
+    // the same buses and sources alive across the entire night.
+    const sleep=bound(world.survival?.sleep??0)
+    const changed=immersion>0||frame.submerged>0||frame.sleep!==sleep
+    frame.sleep=sleep
     frame.submerged+=(immersion-frame.submerged)*(1-Math.exp(-frame.dt*14))
     if(frame.submerged<.0001)frame.submerged=0
     if(changed){
       const through=ease(0,5,frame.waterline)
       const cutoff=Math.min(19200,ctx.sampleRate*.47)*Math.pow(.037-.022*through,frame.submerged)
-      glide(depth.frequency,cutoff,frame.now,.038)
-      glide(output.gain,1.66-(.98+.30*through)*frame.submerged,frame.now,.04)
+      glide(depth.frequency,cutoff*Math.pow(.033,sleep),frame.now,.038)
+      glide(output.gain,(1.66-(.98+.30*through)*frame.submerged)*(1-.79*sleep),frame.now,.04)
       glide(liquid.gain,1.66*frame.submerged,frame.now,.029)
     }
     mix.begin()

@@ -72,7 +72,7 @@ export function diver(k,feet,v,spatial,radius){
   function propel(dt,time,walk,side,yaw,pitch,sprint,down,up){
     const gap=SURFACE-feet.y,deep=smoothstep(gap,.28,.97)
     const vertical=+!!up-!!down
-    const thrust=1.36+deep*(sprint?.87:.21)
+    const thrust=(1.36+deep*(sprint?.87:.21))*(1-.36*(k.survival?.fatigue||0))
     const norm=thrust/Math.max(1,Math.hypot(walk,side,vertical))
     // Free look while treading. Once immersed, pitch steers forward
     // strokes, unless independent ballast controls are being held.

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {ceramic} from './ceramic.js'
 import {glazingBank} from './glazing.js'
+import {pantry} from './pantry.js'
 import {partition} from './visibility.js'
 import {roomSheets} from './flat-light.js'
 import {crevices} from './crevices.js'
@@ -222,6 +223,7 @@ export function createKit(scene,loader=new T.TextureLoader(),prints,survey){
   }
   const dynamic=[],lights=[],halos=[],doors=[],ladders=[],floors=[],walls=[],ramps=[]
   const tick=fn=>dynamic.push(fn)
+  const provisions=pantry()
   let batches=new Map()
   const partitions=[],sections=[],stages=new Map()
   let frame=new T.Matrix4(),angle=0
@@ -389,6 +391,7 @@ export function createKit(scene,loader=new T.TextureLoader(),prints,survey){
     }
     if(survey)survey.part(b,mode,mt,g)
     b.ends.push(b.count,b.vertices*3)
+    provisions.part(b)
     if(section?.flat&&(mode===1||mode===2||N===4)){
       const quads=b.quads??=[]
       for(let i=base;i<base+N;i+=4)quads.push(i)
@@ -536,6 +539,7 @@ export function createKit(scene,loader=new T.TextureLoader(),prints,survey){
     ;(section||scene).add(a)
     if(section?.flat)section.flat.add(a,b.quads)
     const bins=section?.name.startsWith('Distant ')?null:partition(a,b)
+    provisions.packed(b,a,bins)
     if(bins)partitions.push(bins)
   }
   // Partition static geometry into city blocks. Builders can revisit a block
@@ -581,5 +585,5 @@ export function createKit(scene,loader=new T.TextureLoader(),prints,survey){
     }
     section=new T.Group();section.name=label;section.userData.range=distance;scene.add(section)
   }
-  return {scene,loader,shelter,audioShelters,halos,halo,glazing:glazingBank(loader),rand,pick,at,world,yaw:()=>angle,box,plane,rod,beam,cyl,ball,mesh,shadow,glow,canvas:paint,composite:canvas,light,wall,floor,ladder,ramp,door,tick,doors,ladders,floors,walls,ramps,dynamic,batch,stage,sections,partitions,lights,accents,spill,mats}
+  return {stock:provisions.stock,serving:provisions.serving,bedding:provisions.bedding,scene,loader,shelter,audioShelters,halos,halo,glazing:glazingBank(loader),rand,pick,at,world,yaw:()=>angle,box,plane,rod,beam,cyl,ball,mesh,shadow,glow,canvas:paint,composite:canvas,light,wall,floor,ladder,ramp,door,tick,doors,ladders,floors,walls,ramps,dynamic,batch,stage,sections,partitions,lights,accents,spill,mats}
 }
