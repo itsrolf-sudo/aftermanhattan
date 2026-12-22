@@ -1,5 +1,7 @@
 import {roofWorks} from './roofworks.js'
 import {camp} from './camp.js'
+import {turned} from './handling.js'
+import {food as produce,foodMaterial} from './food.js'
 import {service} from './access.js'
 import * as T from 'three';
 
@@ -231,8 +233,8 @@ function materials(k) {
   const blush=new Float32Array(tp.count*3);
   for(let j=0;j<tp.count;j++){
     const x=tp.getX(j),y=tp.getY(j),z=tp.getZ(j);
-    const lobe=Math.sin(5*Math.atan2(x,z)),r=1+.087*lobe*y*y;
-    const d=.73+.29*y+.08*lobe*(1-y*y);
+    const lobe=Math.sin(5*Math.atan2(x,z)),r=1+.045*lobe*(.52+y*y);
+    const d=.76+.23*y+.06*lobe*(1-y*y);
     tp.setXYZ(j,.058*r*x,.057*y*(1-.16*Math.pow(y,8)),.055*r*z);
     // Colour breaks from green-gold at the stem to deep red at the base.
     blush.set([d*(y>.98?.38:1),d*d*(y>.78?1.82:1),d*.82],j*3);
@@ -856,7 +858,16 @@ export function rooftop(k,b) {
           const color=pick([0xdc3510,0xfb521e,0xc7b341]);
           if(foreground||left&&i===0){
             const turn=fine()*.31,spin=fine()*tau;
-            k.mesh(maps.tomato,u-.04,y-.052,v+.092,color,'plain',turn,spin);
+            // Riper fruit shares the kitchen's dew-beaded surface. The
+            // same UV shell is copied into every truss in this batch.
+            if(color===0xc7b341)k.mesh(maps.tomato,u-.04,y-.052,v+.092,color,'plain',turn,spin);
+            else{
+              const tint=color===0xdc3510?0xe9c9a8:white;
+              if(!maps.ripe){
+                maps.ripe=maps.tomato.clone();
+                produce(k,maps.ripe,'tomato',u-.04,y-.052,v+.092,tint,turn,spin);
+              }else k.mesh(maps.ripe,u-.04,y-.052,v+.092,tint,foodMaterial(k),turn,spin);
+            }
             k.mesh(maps.calyx,u-.04,y-.052,v+.092,0x60731f,'plain',turn,spin);
             rod([u-.04,y+.004,v+.092+.055*Math.sin(turn)],[u,y,v],.005,0x67751c,'plain',4);
           }else ball(u-.04,y-.052,v+.092,.052,.047,.051,color,'plain',5);
@@ -1205,9 +1216,14 @@ export function rooftop(k,b) {
     line([-.541,.586,-1.364],[-2.156,.619,-1.357],.038,.015,'iron',black);
     line([-2.156,.619,-1.357],[-2.427,.137,-1.6],-.077,.015,'iron',black);
     at(-1.819,.091,-1.721,0,()=>{
-      cyl(0,.212,0,.148,.401,0xa6d5df,maps.patina,18,0,0,0,.18);
-      for(let y of [.02,.19,.387,.402])cyl(0,y,0,.153+.088*y,.013,0x97816a,'iron',18);
-      cyl(0,.414,0,.169,.003,0x1b2728,'plain',18);
+      // The galvanized pail is only part full. One rolled shell,
+      // crimp ribs and the dark inner waterline replace six capped discs.
+      const pail=turned([[145,0,iron],[154,7,zinc],[154,19,iron],[149,24,0x7babb6],
+        [162,180,0x9fbec2],[170,186,zinc],[170,192,iron],[164,197,0x98bfc5],
+        [179,382,0x98bfc5],[186,389,iron],[184,397,zinc],[188,404,iron],
+        [183,412,zinc],[175,409,0xd4d9ce],[174,393,0x7a9196],[166,269,0x282927]],15);
+      k.mesh(pail,0,0,0,white,maps.patina);
+      k.mesh(turned([[169,283,0x172327],[158,279,0x44514f],[0,279,0x203131]],15),0,0,0,white,'metal');
       for(let s of [-1,1])cyl(0,.36,s*.171,.029,.017,zinc,'metal',8,pi/2);
       let p=[0,.36,-.17];
       for(let j=1;j<=12;j++){

@@ -108,14 +108,21 @@ export function partition(mesh,b){
     if(mesh.material.userData.emitter)limitDistance=1000
     // Smaller bins keep a far shelf from submitting its whole wall of
     // stock when only the nearest few jars or handles can be resolved.
-    const simple=b.simple?.get(j)
-    const size=simple?2:inside?3.75:limitDistance<=19?5.2:7
-    const key=Math.floor((x0+x1)/size)+192*(Math.floor((z0+z1)/size)+256*(Math.floor((y0+y1)/size)+128*(limitDistance+(inside?1024:0)+(simple?2048:0))))
+    const item=b.shelf?.get(j)
+    const simple=b.simple?.get(j)??item
+    // Keep stock bins local to one shelf instead of bundling both sides of
+    // a display. Clip whole shelves before testing their individual runs.
+    const shelf=mesh.material.defines?.TT_GOODS||mesh.material.defines?.TT_KITCHEN
+    const size=shelf?(simple?1.1:1.8):simple?2:inside?3.75:limitDistance<=19?5.2:7
+    const key=item?.tray ?? Math.floor((x0+x1)/size)+192*(Math.floor((z0+z1)/size)+256*(Math.floor((y0+y1)/size)+128*(limitDistance+(inside?1024:0)+(item?4096:simple?2048:0))))
     let cell=cells.get(key)
     if(!cell){
       cell=new Cell(directory,x0,y0,z0,x1,y1,z1,inside,limitDistance)
+      cell.retail=!!item
+      cell.tray=!!item?.tray
       cells.set(key,cell)
     }else{
+      if(cell.tray)cell.limitDistance=Math.max(cell.limitDistance,limitDistance)
       cell.x0=Math.min(cell.x0,x0);cell.x1=Math.max(cell.x1,x1)
       cell.y0=Math.min(cell.y0,y0);cell.y1=Math.max(cell.y1,y1)
       cell.z0=Math.min(cell.z0,z0);cell.z1=Math.max(cell.z1,z1)
@@ -656,6 +663,12 @@ export function visibility(k,camera){
     // their existing range, even in portrait or a scaled reflection.
     const focal=height ? .5*height*camera.projectionMatrix.elements[5] : 540
     const fine=range*Math.max(.72,Math.min(1,Math.sqrt(focal/540)))
+    // The largest radial inset of a reduced drink profile is 5.7 mm.
+    // Limit the deviation to less than one pixel, with a hysteresis band.
+    const retailLod=Math.max(1.04,focal*.0075)
+    // A tray has one known centre. Measure from it directly, without
+    // adding the broad-phase padding used by a shelf of separate bottles.
+    const trayLod=Math.max(1.11,focal*.0055)
     for(const batch of k.partitions){
       const {mesh,groups,bay,box,house}=batch
       if(!mesh.parent.visible)continue
@@ -706,7 +719,8 @@ export function visibility(k,camera){
         // Preserve the complete rim in the foreground. The distant
         // rings deviate by up to about 6 mm on a wheel or a large bin.
         if(c.simple&&state){
-          const lod=(c.coarse?8.1:9.4)*fine+c.r
+          const lod=c.tray?trayLod*(c.coarse?.90:1):(c.retail?
+            retailLod*(c.coarse?.86:1):(c.coarse?8.1:9.4)*fine)+c.r
           const coarse=d>lod*lod
           if(c.coarse!==coarse){c.coarse=coarse;changed=true}
         }

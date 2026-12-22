@@ -58,3 +58,5 @@ if(process.env.ROOM_DETAIL==='1'){
     ['benches',6.8,13.5,22.61,.925,-.397])
 }
 module.exports=tiles.map(([name,x,y,z,a,b,mode=4,hour=2])=>[name+'-'+mode+'-'+hour,x,y+1.67,z,a,b])
+
+if(process.env.FOOD_DETAIL==='1')module.exports=require('./food.cjs')(module.exports)

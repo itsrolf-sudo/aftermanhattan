@@ -2,6 +2,8 @@ import * as T from 'three'
 import {shell,fitDoor} from './interior.js'
 import {rolledEdge} from './shopwork.js'
 import {item} from './goods.js'
+import {food} from './food.js'
+import {turning} from './turnings.js'
 import {posters,graffiti} from './stores.js'
 
 // Positive Z faces the water, with the service lane behind the bar. All
@@ -168,16 +170,30 @@ function letterpress(k,rand){
       fill(0,73,128,42,'#272f24')
       text('18.0 g',64,95,111,29,'#f9cd80')
     })
-    panel('beans',384,1736,128,157,'#301e17',()=>{
-      for(let j=-1;j<15;j++)for(let i=-1;i<11;i++){
-        const x=i*13+Math.sin(j*13+i)*5,y=j*12+Math.sin(i*7+j*15)*4
-        c.save();c.translate(x,y);c.rotate(Math.sin(j*98+i*7)*1.25)
-        c.beginPath();c.ellipse(0,0,5,8,0,0,2*pi)
-        c.fillStyle=['#76472d','#62351e','#482918','#8c5332'][(i+j+4)%4];c.fill()
-        fill(-1,-6,1.3,12,'#281211')
-        fill(-3,-4,1.1,6,'#d4955190')
-        c.restore()
+    // Replace the old hopper swatch with a pair of pours, without
+    // changing atlas memory or the district's random sequence.
+    panel('crema',384,1736,128,157,'#492314',()=>{
+      const g=c.createRadialGradient(61,68,4,64,78,63)
+      for(const [r,col] of [[0,'#e4a456'],[.71,'#b7692d'],[.89,'#e2a253'],[.95,'#ae631f'],[1,'#56301b']])g.addColorStop(r,col)
+      c.save();c.translate(64,78);c.scale(1,1.23);c.translate(-64,-78)
+      fill(0,0,128,157,g)
+      // A single pour of milk sinks into the crema in a loose rosetta.
+      for(let i=0;i<8;i++)for(let sign of [-1,1]){
+        const x=65+2*Math.sin(i*.46),y=46+i*8,w=sign*(34-i*2.5+6*Math.sin(.67*i))
+        c.fillStyle=i%3?'#ffecc6':'#f2cf96'
+        c.beginPath();c.moveTo(x,y)
+        c.bezierCurveTo(x+w*.75,y-8,x+w,y+11,x+w,y+26-i)
+        c.bezierCurveTo(x+w*.84,y+10,x+w*.5,y+4,x,y+6)
+        c.fill()
       }
+      c.beginPath();c.moveTo(67,106);c.quadraticCurveTo(63,66,69,32)
+      c.quadraticCurveTo(57,63,67,106);c.fill()
+      for(let i=0;i<180;i++){
+        const a=i*2.39996,r=53+4*Math.cos(i*8.73)
+        c.fillStyle=i%3?'#76371aa0':'#ffe9afac'
+        c.beginPath();c.arc(64+r*Math.sin(a),78+r*Math.cos(a),.35+.77*Math.sin(i)**4,0,2*pi);c.fill()
+      }
+      c.restore()
     })
     panel('manifest',512,1349,325,388,'#e6d6b6',()=>{
       fill(11,10,303,51,dye)
@@ -258,11 +274,8 @@ function letterpress(k,rand){
     const key=id+'_'+w+'_'+h
     if(!cache.has(key)){
       const [u,v,a,b]=rect[id]
-      const g=id==='beans'?new T.CylinderGeometry(w,.049,h,16,1,true):
-        id==='dial'?new T.CircleGeometry(w*.5,16):new T.PlaneGeometry(w,h)
+      const g=id==='dial'||id==='crema'?new T.CircleGeometry(w*.5,16):new T.PlaneGeometry(w,h)
       const uv=g.attributes.uv
-      // Wrap the bean field around the glass hopper at the right scale.
-      if(id==='beans')for(let i=0;i<uv.count;i++)uv.setX(i,1-Math.abs(2*uv.getX(i)-1))
       for(let i=0;i<uv.count;i++)uv.setXY(i,(u+a*uv.getX(i))/2048,1-(v+b*(1-uv.getY(i)))/2048)
       cache.set(key,g)
     }
@@ -308,6 +321,8 @@ export function coffeeHouse(k){
     for(const [name,arr,n] of [['position',pos,3],['uv',uv,2],['color',col,3]])
       g.setAttribute(name,new T.Float32BufferAttribute(arr,n))
     g.setIndex(ix);g.computeVertexNormals()
+    if(/^(butter|sesame|pain|spice|coffee-bed)/.test(id))
+      turning(g,nx,Array.from({length:ny+1},(_,i)=>i))
     cache.set(id,g)
     return g
   }
@@ -400,19 +415,17 @@ export function coffeeHouse(k){
     // Slip-cast foot, flared bowl, rolled lip and a handle that meets the
     // wall twice. The table setting is a little heavier than the shelf stock.
     const hero=full||y<1
-    turn(x,y,z,[.025,0,.029,.001,.029,.005,.033,.006,.041,.026,.046,.061,.045,.076,
-      .043,.078,.041,.076,.039,.045,.033,.021,.027,.011,.001,.011],col,enamel,hero?22:14)
-    ring(x+.05,y+.043,z,.021,.0048,col,enamel,0,0,hero?16:11)
+    const bowl=hero?[.025,0,.029,.001,.029,.005,.033,.006,.041,.026,.046,.061,
+       .045,.076,.043,.078,.041,.076]:[.029,0,.033,.006,.041,.026,.046,.061,.045,.076,.041,.077]
+    // Filled bowls only need their inner glaze down to the coffee line.
+    bowl.push(...(full?[.0405,.064]:[.039,.045,.027,.011,.001,.011]))
+    turn(x,y,z,bowl,col,enamel,hero?22:14)
+    // Only the outer arc of the handle is exposed beyond the glaze.
+    const segments=hero?14:9
+    if(!cache.has(segments))cache.set(segments,new T.TorusGeometry(.021,.0048,4,segments,4.48))
+    mesh(cache.get(segments),x+.05,y+.043,z,col,enamel,0,0,-2.24)
     if(hero)ring(x,y+.068,z,.0457,.00094,col===green?china:green,enamel,H,0,20)
-    if(full){
-      cyl(x,y+.064,z,.04,.003,0x64301b,enamel,14)
-      cyl(x,y+.066,z,.036,.002,0xa06433,enamel,20)
-      // Broken amber meniscus, pinholes in the last of the foam.
-      for(let i=0;i<6;i++){
-        const t=i*2.4+x*27,r=.027+.005*Math.sin(t*3.6)
-        plane(x+r*Math.cos(t),y+.0673,z+r*Math.sin(t),i%2?.002:.005,.0024,i%3?0xdfaa6a:0x784620,canvas,-H,t)
-      }
-    }
+    if(full)print('crema',x,y+.066,z,.083,.083,0,-H,x*3.71)
   }
   function setting(x,y,z,full,col,hand){
     turn(x,y,z,[.001,.001,.039,0,.073,.008,.079,.016,.077,.018,.052,.008,.038,.006,.001,.006],col,enamel,22)
@@ -430,11 +443,14 @@ export function coffeeHouse(k){
     }
   }
   function takeout(x,y,z,cap){
-    cyl(x,y+.056,z,.03,.111,china,canvas,12,0,0,0,.044)
+    turn(x,y,z,[.03,0,.044,.111,.042,.111,.031,.004,.001,.004],china,enamel,14)
     cyl(x,y+.061,z,.0357,.046,0x9e6841,canvas,12,0,0,0,.041)
     print('sleeve',x,y+.061,z+.0388,.024,.044,0,.115)
     ring(x,y+.112,z,.043,.0024,china,enamel, H,0,12)
-    if(cap)cyl(x,y+.117,z,.045,.011,ink,enamel,12,0,0,0,.042)
+    if(cap){
+      turn(x,y+.111,z,[.046,0,.046,.005,.042,.006,.04,.014,.035,.014,.034,.009,0,.009],ink,enamel,14)
+      box(x,y+.125,z+.037,.012,.001,.004,0x100e0b,tin)
+    }else print('crema',x,y+.095,z,.082,.082,0,-H,x*7.2)
     shadow(x,y,z,.101,.092,.52)
   }
   function bag(x,y,z,i,ry=0){
@@ -562,16 +578,18 @@ export function coffeeHouse(k){
     cyl(0,.028,0,.116,.054,iron,enamel,16)
     turn(0,.047,-.022,[.096,0,.092,.057,.082,.102,.087,.267,.104,.278,.102,.318,.072,.32],green,enamel)
     cyl(0,.384,-.022,.062,.048,steel,chrome,12)
-    print('beans',0,.496,-.022,.111,.19)
-    cyl(0,.591,-.022,.111,.003,0x60341c,walnut,16)
+    const cone=new T.CylinderGeometry(.108,.049,.19,24,1,true)
+    const uv=cone.attributes.uv
+    for(let i=0;i<uv.count;i++)uv.setX(i,1-Math.abs((uv.getX(i)*4%2)-1))
+    food(k,cone,'coffee',0,.496,-.022)
     cyl(0,.524,-.022,.059,.26,W,clear,14,0,0,0,.128)
     // Bean bed, adjustment collar and index marks on the visible arc.
-    const bed=surface('coffee-bed',20,4,(i,j,u,v)=>{
-      const t=u*2*pi,r=.001+v*.109
+    const bed=surface('coffee-bed',24,4,(i,j,u,v)=>{
+      const t=u*2*pi,r=v*.108
       return [-Math.sin(t)*r,.592+(1-v)*(.036+.013*Math.sin(6*t+v)),Math.cos(t)*r,
-        .35*u,.24*v,(i+j)%3?0x48251a:0x6b3c21,.95]
+        .5-.49*Math.sin(t)*v,.5+.49*Math.cos(t)*v,W,.92+.08*Math.sin(i*3+j)]
     })
-    mesh(bed,0,0,-.022,W,canvas)
+    food(k,bed,'coffee',0,0,-.022)
     ring(0,.373,-.022,.087,.009,gold,chrome)
     for(let i=-8;i<=8;i++){
       const a=i*.156
@@ -625,30 +643,55 @@ export function coffeeHouse(k){
         const u=x+(j%3-1)*.178+(rand()-.5)*.022,z=(j<3?-.097:.093)+rand()*.018
         at(u,y+.019,z,rand()*.37-.17,()=>{
           shadow(0,0,0,.211,.149,.66)
+          const batch=j%2
           if(n===0){
-            // Rolled layers taper into two curled tips and darken at
-            // the high spots. One sweep replaces seven overlapping balls.
-            const pastry=surface('crescent',16,8,(i,j,u,v)=>{
-              const a=2*u-1,w=1-Math.pow(Math.abs(a),1.66)*.92
-              const t=2*pi*v,r=w*(i%2?.044:.036)
-              const top=Math.sin(t)
-              return [.077*a-.022*a*r*Math.cos(t)*10,.032*w+top*r*.72,.063*a*a+r*Math.cos(t),
-                u*.43,v*.59,i%2?0xe88d36:0xfcba67,(.75+.16*Math.cos(t))*(1-.36*Math.max(0,top))]
+            // A laminated crescent. The sheet overlaps the previous
+            // turn at an angle, with its narrow ends tucked forwards.
+            const crescent=surface('butter'+batch,18,8,(i,j,u,v)=>{
+              const a=2*u-1,t=2*pi*v-H,c=Math.cos(t),s=Math.sin(t)
+              const w=(1-Math.abs(a)**1.76)*(1+.04*Math.sin(i+batch))
+              const fold=(i%2?.043:.035)*w
+              return [.075*a-.024*a*c*w+.005*s*w,.032*w+fold*s*.73,
+                .068*a*a-.014+fold*c,.03+.92*u+.025*c,v,
+                i%2?W:0xffedbe,(i%2?1:.79)*(.88+.12*s)]
             })
-            mesh(pastry,0,.001,0,W,canvas)
-          }
-          if(n===1){
-            ring(0,.028,0,.045,.027,0xc17b37,canvas,H,0,12)
-            for(let a=0;a<12;a++)plane(.048*Math.cos(a),.056,.048*Math.sin(a),.004,.008,china,canvas,-H,0,a)
-          }
-          if(n===2){
-            box(0,.029,0,.09,.054,.088,0x9e5929,canvas)
-            for(let a of [-1,1])cyl(a*.033,.038,0,.026,.095,0xc77c37,canvas,8,H)
-            for(let a of [-1,1])cyl(a*.026,.028,0,.01,.099,0x441e12,canvas,8,H)
-          }
-          if(n===3){
-            cyl(0,.028,0,.066,.055,0xb16a2c,canvas,12,0,0,0,.071)
-            for(let r of [.021,.041,.06])ring(0,.057,0,r,.005,0xe9b277,canvas,H,0,12)
+            food(k,crescent,'pastry',0,0,0,j===3?0xffedda:W)
+          }else if(n===1){
+            // Pinch the hole and flatten the foot on the baking tray.
+            const section=[[.03,0,.35],[.061,0,.59],[.072,.024,1],[.064,.045,.93],
+              [.044,.054,.91],[.024,.047,.8],[.016,.024,.57],[.03,0,.35]]
+            const sesame=surface('sesame'+batch,14,7,(i,j,u,v)=>{
+              const [r,h,b]=section[j],a=2*pi*u,d=r+.003*Math.sin(3*a+batch+j*.4)
+              return [Math.sin(a)*d,h*(1+.05*Math.cos(a*4+j)),Math.cos(a)*d*.93,u,v,W,b]
+            })
+            food(k,sesame,'roll')
+          }else if(n===2){
+            // Rectangular pain au chocolat, crimped around two batons.
+            // Compress the last two rows at each end onto its cut face.
+            const pain=surface('pain'+batch,8,10,(i,j,u,v)=>{
+              const t=v*2*pi,b=Math.min(i,8-i),r=b===0?0:b===1?.89:1
+              const soft=q=>Math.sign(q)*Math.abs(q)**.68
+              const x=-.059*r*soft(Math.sin(t)),h=.03-.03*soft(Math.cos(t))*r
+              const z=[-.051,-.05,-.044,-.022,.002,.026,.044,.05,.051][i]
+              return [x,h*(1+.06*Math.sin(i*5+batch)),z+.003*Math.cos(4*t)*r,
+                u,v,b<2?0xffefcf:W,b===1?.74:.92+.08*Math.sin(4*t+i)]
+            })
+            food(k,pain,'pastry')
+            for(const sign of [-1,1]){
+              const chips=new T.CylinderGeometry(.008,.01,.106,7)
+              food(k,chips,'cocoa',sign*.025,.024,0,0x96654f,H,0,sign*.022)
+            }
+          }else{
+            // Coil a single ribbon from the centre, with a compressed
+            // base, a raised buttery crest and a dark spiced seam.
+            const bun=surface('spice'+batch,32,5,(i,j,u,v)=>{
+              const a=5.2*pi*u+batch,edge=Math.min(1,(32-i)*.78)
+              const r=.005+.057*u+edge*[.011,.013,.009,0,-.009,-.012][j]
+              const h=[0,.037,.05,.055,.049,.036][j]*edge
+              return [Math.sin(a)*r,h*(1.21-.26*u+.044*Math.sin(a*3)),Math.cos(a)*r,u,v,
+                j===4?0xff6538:W,[.4,.8,.93,1,.43,.42][j]]
+            })
+            food(k,bun,'pastry',0,0,0,0xffe2b9)
           }
         })
       }

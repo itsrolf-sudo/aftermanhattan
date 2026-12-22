@@ -58,7 +58,7 @@ if(env.PROPS==='1'){
   views[3]=[-16.77,1,-20.52,1.18,-.26]
 }else if(env.INTERIORS==='1'){
   if(env.DISTRICT_SWEEP==='1'){
-    views[0]=[-14.05,1,-16.06,.2,-.14]
+    views[0]=env.FOOD_ROUTE==='1'?[-8.9,1,2.77,1.5708,-.24]:[-14.05,1,-16.06,.2,-.14]
     views[5]=[-2.54,9.55,21.89,3.20,-.29]
   }
   views[2]=[-13.21,1,-4.84,1.56,-.18]
@@ -230,7 +230,11 @@ function captureCity(city,p,ren,folder){
   const raw=new Uint8Array(w*h*4),image=ctx.createImageData(w,h)
   p.setView(2)
   let time=1.4
-  for(const [name,x,y,z,yaw,pitch] of poses){
+  for(const [name,x,y,z,yaw,pitch,zoom=1] of poses){
+    if(env.FOOD_DETAIL==='1'){
+      city.camera.zoom=zoom
+      city.camera.updateProjectionMatrix()
+    }
     const [,mode,hour]=name.split('-')
     const eye=new T.Vector3(x,y,z),feet=eye.clone().setY(y-1.67)
     const room=env.ENV_SHOTS&&Math.abs(x)<8.35&&z>19&&z<31.7&&y<17.4?1:Math.abs(x)>10&&Math.abs(x)<20.8&&y<4.8?1:0
@@ -352,7 +356,7 @@ async function walk(city,p,ren){
   const previous=new T.Vector3();
   const names=env.PROPS==='1'?['essex','bicycle','supply','pallet']:
     env.APARTMENTS==='1'?['window','lounge','kitchen','bedroom']:
-    env.INTERIORS==='1'&&env.DISTRICT_SWEEP==='1'?['flat','roof','bodega','cafe','shelter','workshop']:['dock','roof','bodega','cafe','shelter','dive'];
+    env.INTERIORS==='1'&&env.DISTRICT_SWEEP==='1'?[env.FOOD_ROUTE==='1'?'pizza':'flat','roof','bodega','cafe','shelter','workshop']:['dock','roof','bodega','cafe','shelter','dive'];
   const dt=1/60;
   let t=.4;
   if(env.WARM_LIGHTS==='1'){

@@ -38,6 +38,14 @@ The cyan marker indicates the object in reach. The prompt below it identifies th
 
 The interface is drawn with scaled SVG paths and CSS. The Performance preset reduces the panel effects, and the system reduced-motion preference disables transitions and freezes the opening view. The pause screen holds the last frame. There is no background blur or extra game render pass for the UI.
 
+## Food and supplies in v44
+
+Look through the Orchard Pizza window for the pepperoni pie and two slices, or compare the breakfast trays at Mercer Coffee with the orders in both deli cases. Visit the rooftop kitchen and Orchard House for the same ingredients in different stages of preparation. Use the filter tap and drink to see the water follow the enamel cup as it tips. Existing controls, doors and routes are unchanged.
+
+The surfaces share one colour atlas and one matching packed map. The red and green channels describe the tangent slope and blue controls roughness. The renderer reconstructs the third normal component and uses the same daylight, lamp, contact and weather inputs as the rest of the district. Run `node tools/bake-food.cjs` to reproduce the WebP pair and `node tools/provisions.cjs` for the shelf graphics. The artwork master stays outside `dist`. Rebuild the lighting and visibility data below after any edits to the geometry. The apartment reuses some storage and kitchen meshes, so check its baked receivers too.
+
+The [verification notes](tests/food-v44.md) cover scene budgets, graphics tests and the paired camera runs. Run `GAME_QUEUE=1 FOOD_DETAIL=1 DISTRICT_SWEEP=1 ENV_SHOTS=/tmp/counters W=1024 Q=1 node tests/renderer.cjs` for the inspection views. Use `FOOD_FOCUS=pie,rolls,supper,galley,crates` to select individual cameras.
+
 ## Hands and arm movement in v43
 
 Try the bodega door, then climb the ladder beside it. Watch the free hand clear the bar before the next grip closes. At the top, one hand supports your weight while the other rotates onto the rail. Jump into the canal and switch from treading to swimming and diving. The stroke follows your pace and direction, and the skin holds a film of water when you surface.

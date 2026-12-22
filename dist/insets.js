@@ -20,7 +20,7 @@ export function trimInsets(b){
   // Compact in place so the bake adds no resident GPU buffer. Every
   // vertex that is still referenced keeps its normal, UV and colour.
   const idx=b.i,ends=b.ends,map=new Uint32Array(b.vertices)
-  let end=3*read(),next=0,w=0,base=0,size=0
+  let end=3*read(),next=0,w=0,base=0,size=0,previous=0
   for(let i=0;i<ends.length;i+=2){
     const finish=ends[i],limit=ends[i+1]/3
     while(next<finish){
@@ -32,11 +32,21 @@ export function trimInsets(b){
         idx[w++]=idx[next++]
       }
     }
+    const level=b.shelf?.get(i)
+    if(level&&w-(i?ends[i-2]:0)!==finish-(i?previous:0))b.shelf.delete(i)
+    previous=finish
     ends[i]=w
     for(;base<limit;base++)if(map[base])map[base]=++size
     ends[i+1]=size*3
   }
   for(let i=0;i<w;i++)idx[i]=map[idx[i]]-1
+  // The atlas is unchanged. Only remap the alternate indices of intact
+  // primitives. A clipped product always uses its exact packed stream.
+  if(b.shelf)for(const [i,level] of b.shelf){
+    const tri=level.tri.map(v=>map[v+level.base]-1)
+    if(tri.includes(-1))b.shelf.delete(i)
+    else b.shelf.set(i,{base:0,tri,tray:level.tray})
+  }
   function pack(a,stride){
     if(!a)return
     for(let i=0;i<base;i++){

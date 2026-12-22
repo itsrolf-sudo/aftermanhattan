@@ -63,11 +63,26 @@ for(let i=0;i<4;i++){
   rect(24,22,462,4,col);rect(24,171,462,5,col)
   rect(27,36,64,84,col)
   type(i===3?'06':'12',60,96,56,43,cream)
-  type(['ROSA','MARKET','BRIDGE','HUDSON'][i],288,95,335,61,col,'bold','DejaVu Serif')
-  type(['WHOLE TOMATOES','DILL PICKLES','BLACK BEANS','DRY MILK'][i],287,132,303,24,col)
+  type(['ROSA','MARKET','BRIDGE','HUDSON'][i],246,95,282,58,col,'bold','DejaVu Serif')
+  type(['WHOLE TOMATOES','DILL PICKLES','BLACK BEANS','DRY MILK'][i],245,132,268,24,col)
   type('↑  ↑',55,157,68,29,col)
-  type('EAST RIVER DISTRIBUTING    NY 10002',287,160,365,15,col)
-  rect(379,0,49,200,'#c5a77377');rect(378,0,2,200,'#79543e55')
+  type('EAST RIVER DISTRIBUTING    NY 10002',245,160,279,15,col)
+  rect(392,0,36,200,'#c5a77377');rect(390,0,2,200,'#79543e55')
+  // Flutes and scuffed tape around the handling marks. The print sits
+  // underneath the shipping label, the stretch tape runs over both.
+  for(let j=0;j<17;j++){
+    const y=noise()*200
+    rect(3,y,508,noise()*2,'#704f242d')
+  }
+  rect(405,45,66,89,'#e2d7b8')
+  rect(407,47,62,15,col)
+  type('LES  •  '+(14+i),438,58,54,11,cream)
+  type('ORCHARD',438,76,55,9,col)
+  for(let x=411;x<462;x+=2+2*noise())rect(x,82,1+noise(),28,col)
+  type('7342'+i+'-09',438,124,52,9,col)
+  rect(449,0,24,200,'#ae835958')
+  rect(449,0,2,200,'#f5dda34a')
+  for(let j=0;j<6;j++)rect(450,noise()*193,22,noise()*4,'#95663e73')
   aging(200)
   c.restore()
 }
@@ -127,7 +142,7 @@ function retail(){
     [
       ['MALT','Dark cocoa','#542d21','#ba754f'],['Stix','Caramel','#164779','#a72d1d'],
       ['NOUGAT','Hazelnut','#982814','#bb871f'],['Spritz','Lemon drops','#d49822','#457735'],
-      ['Pepper','Fresh mint','#14634c','#76aab3'],['COVE','Almond joy','#204573','#5c899c'],
+      ['Pepper','Fresh mint','#14634c','#76aab3'],['COVE','Sea salt almond','#204573','#5c899c'],
       ['FUDGE','Cocoa wafer','#672c20','#af3130'],['RUSH','Energy bar','#74282a','#ddb24d']
     ]
   ]
@@ -171,17 +186,367 @@ function retail(){
       work()
       c.restore()
     }
-    // Chips are drawn as ridged slices with paprika specks and browned rims.
-    function crisp(x,y,spicy){
-      c.save();c.translate(x,y);c.rotate(r()*1.6-.8)
-      oval(0,4,39,18,'#543116')
-      oval(1,0,39,18,gradient(-16,-18,20,38,[[0,'#fff1ac'],[.45,spicy?'#f8a330':'#f7c459'],[1,spicy?'#9d3410':'#b16c2b']]))
-      for(let j=-3;j<=3;j++){
-        let t=15-j*j*.84
-        box(j*9,-t,2,t*2,'rgba(255,237,152,.35)')
+    // Print plates are authored in a 256 x 320 frame. The can sleeves
+    // wrap a half-turn, so their logotypes occupy a smaller central arc.
+    function line(x,y,w,color=paper,h=2){box(x-w/2,y,w,h,color)}
+    function rays(x,y,count,col){
+      c.save();c.translate(x,y)
+      for(let i=0;i<count;i++){
+        c.rotate(TAU/count)
+        curve('M0 0L-25 -374L30 -374Z',col)
       }
-      for(let j=0;j<30;j++)box(58*r()-29,18*r()-9,1+r(),1+r(),'rgba(85,32,5,.54)')
       c.restore()
+    }
+    function emblem(x,y,d,body,code,fg=paper){
+      oval(x+1,y+2,d,d,'#260d095c');oval(x,y,d,d,fg)
+      oval(x,y,d-1.5,d-1.5,body)
+      oval(x,y,d-4,d-4,fg);oval(x,y,d-5,d-5,body)
+      print(code,x,y+.2*d,1.43*d,.46*d,fg,0)
+    }
+    function title(name,x,y,w,h,face,angle,color=paper,key=ink){
+      c.save();c.translate(x,y);c.rotate(angle)
+      print(name,2,4,w,h,key,face,key)
+      print(name,0,0,w,h,color,face,key)
+      c.restore()
+    }
+    function skyline(y,height,col){
+      for(let x=-3;x<263;){
+        const w=8+r()*15,h=(.22+r()*.78)*height
+        box(x,y-h,w,h,col)
+        if(r()<.5){
+          box(x+w*.2,y-h-4,w*.6,6,col)
+          box(x+w*.36,y-h-8,1,7,col)
+        }
+        for(let j=0;j<4;j++)if(h>5*j+7)box(x+4,y-h+3+5*j,w*.38,1.6,'#ffe6aa34')
+        x+=w-.5
+      }
+    }
+    function patina(x,y,w,h,light,dark,count=30){
+      for(let n=0;n<count;n++){
+        const a=r()*TAU,d=Math.sqrt(r())
+        const u=x+Math.cos(a)*d*w,v=y+Math.sin(a)*d*h,t=.5+1.3*r()
+        oval(u,v,t,.65*t,dark,a)
+        oval(u,v+.8,t,.44*t,light,a)
+      }
+    }
+    function crisp(x,y,i,index){
+      const tortilla=i===1||i===3,spicy=tortilla||i===2||i===6||i===7
+      c.save();c.translate(x,y);c.rotate((r()-.5)*1.66)
+      const scale=.72+r()*.34
+      c.scale(scale,scale*(.78+r()*.45))
+      // Blistered tortilla wedges and saddle-shaped potato chips. A
+      // darker curled lip catches the reflected gold from the next chip.
+      const shape=new Path2D(tortilla?
+        'M-45 18Q-23 -9 -8 -32Q-4 -37 5 -28Q21 -13 42 10Q51 18 38 19Q20 23 -38 24Q-46 24 -45 18Z':
+        index%2?'M-46 -12Q-39 -26 -16 -23C17 -18 5 -5 42 -9C55 1 28 26 2 23Q-36 19 -46 -12Z':
+          'M-39 -13C-21 -25 -3 -19 12 -17Q32 -13 48 -25Q44 1 24 15C-6 32 -43 21 -44 5Q-45 -7 -39 -13')
+      c.fillStyle='#3415048a';c.translate(1,5);c.fill(shape);c.translate(-1,-5)
+      const g=gradient(-19,-21,19,48,[[0,'#fff2b1'],[.2,spicy?'#ffb941':'#ffe397'],[.66,spicy?'#dd5f0f':'#e9a92d'],[1,spicy?'#842709':'#995014']])
+      c.fillStyle=g;c.strokeStyle='#98431b';c.lineWidth=2.7;c.stroke(shape);c.fill(shape)
+      c.clip(shape)
+      if(i===0||i===2||i===5)for(let t=-53;t<52;t+=7){
+        c.save();c.translate(t,0)
+        curve('M-2 -26 Q-5 0 1 30 L3 30 Q-2 1 0 -26Z','#89410a66')
+        curve('M-5 -26 Q-8 0 -2 30 L0 30 Q-5 1 -3 -26Z','#fff4b87d')
+        c.restore()
+      }
+      patina(0,0,48,32,'#ffe498a1',spicy?'#701b07b0':i===5?'#556616bf':'#99580db0',173)
+      c.lineWidth=5;c.strokeStyle='#fff38f94';c.stroke(shape)
+      if(!tortilla)curve('M-46 -16Q-22 8 -8 -1Q23 -10 42 -15Q27 -4 11 -3Q-5 2 -24 1Z','#ffef9497')
+      c.restore()
+    }
+    function chipBag(i,name,flavor,base,accent){
+      if(i===0||i===3||i===7)rays(128,174,22,'#ffde7b27')
+      if(i===0||i===4)skyline(169,63,'#100d1d92')
+      if(i===6||i===5)for(let j=0;j<17;j++)box(j*16,0,7,320,'#fff7c22e')
+      if(i===1||i===7)curve('M-4 112 Q76 8 258 78L256 104Q96 39 -4 196Z',accent)
+      if(i===3){
+        for(let j=0;j<10;j++)for(const y of [30,279]){
+          c.save();c.translate(j*28,y);curve('M0 0L13 -8L26 0L13 8Z','#df521e');c.restore()
+        }
+      }else print(['CONEY ISLAND • N.Y.','STONE GROUND','BROOKLYN  •  1987','','SMALL BATCH','SINCE 1966','HAND COOKED','FIRE ROASTED'][i],128,37,145,11)
+      if(i===0||i===6){
+        oval(128,96,113,50,paper,-.095)
+        oval(128,96,110,47,accent,-.095)
+      }
+      if(i===2||i===7){
+        curve('M11 47L75 64L98 39L131 65L207 34L182 72L238 59L211 99L241 127L181 119L164 158L116 128L44 154L58 122L12 120L31 89Z',accent)
+      }
+      if(i===5)curve('M0 52Q84 81 268 39L261 125Q63 164 0 133Z',accent)
+      title(name,126,i===3?113:110,195,[32,51,58,47,60,44,41,46][i],i%4,[-.11,-.17,-.21,.04,-.036,-.12,-.08,-.2][i])
+      print(i===1||i===3?'TORTILLA CHIPS':'POTATO CHIPS',128,140,101,10,paper,0,ink)
+      for(let j=0;j<10;j++)crisp(51+j%4*49+r()*22,168+Math.floor(j/4)*30+r()*11,i,j)
+      emblem(i%2?48:205,i%3===0?164:221,22,i===2?'#2c1f21':'#9c2419',i===7?'HOT':i%2?'NY':'99¢')
+      c.save();c.translate(128,266);c.rotate((i%3-1)*.052)
+      box(-135,-17,270,34,accent)
+      line(0,-17,260);line(0,16,260)
+      print(flavor.toUpperCase(),0,8,174,19,paper,0,'#492517')
+      c.restore()
+      print('NET WT 2.5 OZ  (70 g)',128,298,122,9)
+    }
+    function breakfast(i,name,flavor,base,accent){
+      const pasta=i===4||i===5
+      if(!pasta){
+        if(i===0||i===3||i===7)rays(181,238,28,'#ffd56528')
+        if(i===1||i===7)curve('M-10 11Q68 61 261 31L248 103Q70 160 -6 101Z',accent)
+        if(i===6)curve('M-7 0H260V157Q148 129 -4 169Z','#fcdda0')
+        print(['GOOD GRAIN CO.','CLOVER FARM','EAST RIVER MILLS','GALAXY FOODS','','','STONE GROUND','CLOVER FARM'][i],128,27,138,11,i===6?base:paper)
+        title(name,124,89,208,i===2?45:54,i%4,i===3?-.197:-.064,i===6?base:paper,i===6?'#fff9d5':ink)
+        print(flavor.toUpperCase(),128,126,152,14,i===6?base:paper,0,i===6?'#fff9d5':ink)
+        oval(130,236,103,54,'#24110f70')
+        const china=gradient(42,166,177,69,[[0,'#ad8d71'],[.36,'#fff3db'],[.7,'#e0b482'],[1,'#ae7347']])
+        curve('M27 201Q46 281 121 282Q213 283 229 203Z',china)
+        oval(128,204,101,52,paper);oval(128,203,95,46,'#9f7e60');oval(128,209,90,41,'#f6e9ca')
+        const pieces=[]
+        for(let j=0;j<110;j++){
+          const a=TAU*r(),d=Math.sqrt(r())
+          pieces.push([128+78*Math.cos(a)*d,198+38*Math.sin(a)*d])
+        }
+        for(const [x,y] of pieces.sort((a,b)=>a[1]-b[1])){
+          c.save();c.translate(x,y);c.rotate((r()-.5)*1.54);c.scale(.7+r()*.58,.8+r()*.4)
+          const cocoa=i===2||i===6&&r()<.38
+          const flour=cocoa?'#85431b':i===3&&r()<.3?'#ab2b33':i===6?'#e2af6d':'#dda020'
+          oval(0,2,11,7,'#491f0a91')
+          if(i===3){
+            curve('M0 -10L3 -3L11 -2L5 3L7 10L0 6L-8 10L-5 2L-11 -3L-3 -4Z',flour)
+            oval(-1,1,3,2,'#6e3729')
+          }else{
+            oval(0,0,11,7,gradient(-4,-6,2,13,[[0,'#fff1bc'],[.4,flour],[1,cocoa?'#421c0b':'#933c16']]))
+            if(i===1||i===2)oval(0,0,5,3,cocoa?'#421e12':'#743411')
+            patina(0,0,9,5,'#fffbba61','#49170864',17)
+          }
+          c.restore()
+        }
+        emblem(204,158,26,accent,i%2?'NY':'100%')
+        print('NET WT 12 OZ  (340 g)',128,300,124,10)
+      }else{
+        for(let j=-1;j<16;j++)box(3+j*18,0,6,320,'#ffffff13')
+        print('P A S T I F I C I O',128,34,124,11)
+        if(i===4){
+          oval(128,81,117,42,paper);oval(128,81,114,39,accent)
+        }else curve('M12 52Q125 23 243 52L232 113Q112 102 27 116Z',paper)
+        title(name,127,99,188,43,3,0,i===4?paper:base,i===4?ink:'#efbc82')
+        print(flavor.toUpperCase(),128,144,149,17)
+        box(25,156,206,104,paper)
+        c.save();c.beginPath();c.rect(28,159,200,98);c.clip()
+        box(26,157,207,109,'#704320')
+        for(let j=0;j<76;j++){
+          c.save();c.translate(25+r()*203,151+r()*110);c.rotate(3*r())
+          const h=i===4?12:7,w=i===4?44:55
+          const g=gradient(0,-h,0,2*h,[[0,'#c58228'],[.31,'#ffda7a'],[1,'#813e13']])
+          box(-w*.5,-h+4,w,h*2,'#572b10');box(-w*.5,-h,w,h*2,g)
+          for(let k=-h;k<h;k+=4)box(-w*.5,k,w,1,'#6a331956')
+          oval(w*.5,0,6,h,'#efaa4b');oval(w*.5,0,4,h-2,'#56250e')
+          c.restore()
+        }
+        curve('M34 257L124 158L166 158L70 257ZM102 258L188 158L202 158L110 258Z','#fff0bc2c');c.restore()
+        print('DURUM WHEAT SEMOLINA',128,283,169,12)
+        print('1 LB  (454 g)',128,301,83,10)
+      }
+    }
+    function drinkLabel(i,name,flavor,base,accent){
+      // Bottle shops, a coffee roaster, the soda distributor and an
+      // upstate spring each use their own dies and lettering proportions.
+      if(i===0||i===1||i===7){
+        if(i===0)rays(128,98,16,'#fff0b344')
+        if(i===7)for(let j=0;j<7;j++){
+          c.save();c.translate(j*43-8,0);c.rotate(.115)
+          curve('M0 -12H20Q-1 100 24 204V352H8Q-16 191 0 -12Z','#ffd77333')
+          c.restore()
+        }
+        if(i===1)for(let j=0;j<72;j++){
+          const x=10+r()*236,y=10+r()*300,d=2+r()*8
+          oval(x,y,d,d,'#ffffdf73');oval(x+1,y+2,d*.82,d*.82,base)
+        }
+        fruit(123,219,i===0?'#ef7522':i===1?'#96b626':'#e05238',0)
+        if(i!==7)fruit(156,241,i===0?'#f4ac28':'#ebcc35',0)
+        curve('M-4 89Q78 24 261 42L260 141Q171 114 -6 186Z',accent)
+        curve('M-4 175Q169 105 260 132V143Q168 115 -6 187Z',paper)
+        title(name,127,124,i===1?145:179,i===1?74:55,i===1?2:i===0?1:0,i===7?-.09:-.19)
+        print(flavor.toUpperCase(),128,180,133,17,paper,0,'#552213')
+      }else if(i===2){
+        skyline(279,83,'#4a1113')
+        print('BOTTLED IN NEW YORK',128,48,135,12)
+        curve('M-2 186Q61 135 161 152Q221 157 260 121V139Q211 179 138 167Q46 163 -3 219Z','#f9dac9')
+        title(name,123,135,195,62,1,-.184)
+        print('CHERRY COLA',128,198,134,17)
+        line(128,206,125);print('S I N C E   1 9 5 8',128,222,96,10)
+      }else if(i===3){
+        for(let j=0;j<20;j++)box(13*j,0,3,320,'#13070642')
+        oval(128,148,117,126,'#b47938');oval(128,148,110,120,paper)
+        oval(128,148,107,117,base)
+        print('★    ★    ★',128,81,72,16)
+        title(name,127,139,182,47,3,-.039)
+        line(128,156,151,'#efb76a')
+        print('ROOT BEER',128,193,140,24)
+        print('BREWED AND BOTTLED',128,219,114,11)
+        print('NEW YORK',128,237,80,12)
+      }else if(i===4){
+        for(let j=0;j<17;j++)line(128,24+j*3,130-Math.abs(8-j)*9,'#e6c694',1)
+        print('MONO',128,134,177,59,paper,0)
+        print('I C E D   C O F F E E',128,167,158,17,'#e4ae75')
+        line(128,183,156,accent,3)
+        print('48 HOUR BREW',128,205,129,13)
+        print('UNSWEETENED',128,227,112,13)
+        skyline(281,36,'#67503b')
+      }else{
+        if(i===5)box(0,0,256,320,gradient(0,0,0,292,[[0,'#fffef4'],[.49,'#a8cee1'],[1,'#1c6188']]))
+        curve('M-6 169L17 118L62 73L83 79L121 31L140 60L164 48L210 104L232 75L260 125V179Z','#335a80')
+        curve('M5 131L62 73L83 79L121 31L140 60L164 48L202 98L168 79L145 86L116 53L93 106L68 90Z','#ffeee2')
+        for(let j=0;j<9;j++){
+          c.save();c.translate(0,12*j+134)
+          curve('M-7 10Q52 -9 117 3Q207 19 265 1V25H-7Z',j%2?accent:'#ffffff52')
+          c.restore()
+        }
+        title(name,125,178,183,i===5?46:61,i===5?0:3,-.08,paper,'#142943')
+        print(flavor.toUpperCase(),128,220,146,17,paper,0,'#143350')
+        print('CATSKILL MOUNTAINS',128,260,123,13)
+      }
+      print('12 FL OZ   ·   355 ml',128,297,111,12,paper)
+    }
+    function produceLabel(i,name,flavor,base,accent){
+      if(i===0){
+        box(0,0,256,277,'#f8e6bb')
+        for(let j=0;j<36;j++)box(5+j*7,0,2,275,'#7e422716')
+        for(let j=0;j<8;j++)fruit(58+45*(j%4)+r()*9,157+Math.floor(j/4)*31+r()*9,'#d93b1a',1)
+        oval(128,77,103,56,accent);oval(128,77,99,52,base)
+        title(name,128,98,164,48,3,.014)
+        box(0,227,256,52,accent)
+        print('WHOLE TOMATOES',128,258,177,19)
+      }else if(i===3){
+        for(let j=0;j<18;j++){
+          c.save();c.translate(0,18*j)
+          curve('M-11 12Q27 -6 70 6Q116 17 156 6Q206 -7 271 12V24H-11Z',j%2?'#ffffff31':accent)
+          c.restore()
+        }
+        print('W I L D    C A U G H T',128,37,148,13)
+        title(name,127,101,189,47,1,-.084)
+        curve('M32 174Q78 119 173 161L211 130L201 172L217 205L171 182Q88 220 32 174Z',paper)
+        curve('M34 173Q85 139 174 162Q103 119 34 173Z','#8f9aae')
+        curve('M88 169L119 171L100 190Z','#8f9aae')
+        oval(57,166,6,5,accent)
+        box(0,222,256,49,burgundy);print('ALBACORE',128,256,154,27)
+      }else{
+        const light=i===7
+        if(i===1||i===7)rays(132,163,25,'#f2b34247')
+        if(i===4||i===5)for(let j=0;j<17;j++)for(let k=0;k<4;k++){
+          box(j*16,k*102,9,13,'#fff9bc63')
+          box(j*16+9,k*102+13,7,13,'#fff9bc63')
+        }
+        if(i===2)skyline(113,94,'#061526a3')
+        if(i===6)for(let [x,col] of [[85,'#157447'],[126,paper],[167,'#af2b18']])line(x,20,41,col,9)
+        else print(['','FARM SELECT','D R Y   G O O D S','','NEW YORK','PRESERVES','','SLOW ROASTED'][i],128,42,130,13,light?ink:paper)
+        if(i===1||i===4||i===7)oval(128,93,106,49,accent)
+        title(name,128,111,171,43,i%4,i%2?-.091:0)
+        if(i===4||i===6){
+          for(let j=0;j<4;j++){
+            const x=78+j*32,a=-.51+j*.37
+            oval(x,184,16,36,'#25301c',a)
+            oval(x-1,182,13,34,'#91a23c',a)
+            patina(x,185,12,29,'#ecd7887c','#314010be')
+            oval(x-4,177,3,22,'#d6d16c83',a)
+          }
+        }else if(i===5){
+          for(let j=0;j<4;j++){
+            fruit(68+j*39,173+r()*15,'#cb2520',1)
+            patina(68+j*39,183,26,23,'#ffdc89a6','#685012bc')
+          }
+        }else{
+          oval(128,180,78,39,'#643c25')
+          oval(128,176,78,39,paper)
+          for(let j=0;j<73;j++){
+            const a=TAU*r(),d=Math.sqrt(r()),x=128+62*d*Math.cos(a),y=173+29*d*Math.sin(a)
+            oval(x,y,12,9,i===1?'#b05f16':i===2?'#231116':'#87390d',a)
+            oval(x-1,y-2,10,7,i===1?'#fbc32d':i===2?'#4d2920':'#d6842a',a)
+            oval(x-4,y-4,4,1.5,'#ffe7bbac',a)
+          }
+        }
+        if(i%2===0)box(0,223,256,49,accent)
+        print(flavor.toUpperCase(),128,256,158,24,paper,0,'#45260f')
+      }
+      print(i===3?'NET WT 5 OZ  (142 g)':i===6?'NET WT 8 OZ  (227 g)':'NET WT 14 OZ  (397 g)',128,298,149,12,i===7?ink:paper)
+    }
+    function household(i,name,flavor,base,accent,boxed){
+      if(i===4||i===6){
+        for(let j=0;j<7;j++){
+          c.save();c.translate(113+65*Math.cos(j*2.4),165+76*Math.sin(j*2.4))
+          for(let k=0;k<12;k++){
+            c.rotate(TAU/12);oval(0,25,7,26,'#fff4ce43')
+          }
+          c.restore()
+        }
+        box(0,68,256,61,'#291e293e')
+      }else{
+        curve('M-13 233Q140 195 266 25V145Q75 240 0 297Z',accent)
+        curve('M-13 224Q140 184 266 20V32Q88 219 0 237Z',paper)
+      }
+      print(boxed?'H O M E':i===5?'D E G R E A S E R':'B O D Y   C A R E',128,39,133,13,i===7?ink:paper)
+      title(name,126,116,boxed?197:182,51,i%4,i===5?-.226:0)
+      for(let j=0;j<32;j++){
+        const x=27+r()*202,y=145+r()*88,d=2+r()*10
+        oval(x,y,d,d,'#cceeff3a')
+        oval(x-d*.4,y-d*.45,d*.28,d*.21,'#fffefaac')
+      }
+      if(i===7||boxed)box(0,230,256,44,accent)
+      print(flavor.toUpperCase(),128,264,169,22,paper,0,'#453328')
+      print(boxed?['6 PADS','1 LB  (454 g)','4 BARS','80 SHEETS'][i-4]:'8 FL OZ  (237 ml)',128,297,133,12,i===7?ink:paper)
+    }
+    function pantry(i,name,flavor,base,accent){
+      if(i===0||i===3){
+        curve('M18 18L238 18L225 195Q128 347 31 195Z',paper)
+        curve('M23 24L233 24L220 194Q128 338 36 194Z',accent)
+        title(name,128,97,167,47,0,-.049)
+        curve('M57 190Q96 188 129 135C161 106 203 135 166 168Q114 212 57 190Z',base)
+        curve('M72 190Q103 182 135 136L149 133Q119 184 72 190Z','#fff19b97')
+        curve('M155 124L178 124L194 109L200 117L181 136L175 158Z','#75a749')
+        print(flavor.toUpperCase(),128,235,133,15,paper,0,ink)
+      }else{
+        oval(128,150,116,136,i===1?'#f2dfb3':'#ac4628')
+        oval(128,150,112,132,i===1?'#374921':'#ddb354')
+        oval(128,150,108,128,i===1?'#f8efd8':'#912d1e')
+        print('O R I G I N A L',128,58,102,12,i===1?ink:paper)
+        title(name,126,125,166,54,1,-.146,i===1?base:paper,i===1?'#fff':ink)
+        if(i===1){
+          fruit(108,182,'#cd311b',1);fruit(145,178,'#de2f1e',1)
+        }else{skyline(208,62,'#461d12');print('N Y',128,197,61,26)}
+        print(flavor.toUpperCase(),128,241,136,17,i===1?ink:paper)
+      }
+      print('8 FL OZ  (237 ml)',128,299,121,13,i===2?ink:paper)
+    }
+    function dairy(i,name,flavor,base,accent){
+      if(i<2){
+        box(0,0,256,126,accent)
+        line(128,108,256,paper);line(128,18,256,paper)
+        print('HUDSON VALLEY',128,43,175,16)
+        print('MILK',128,96,153,41,paper,3)
+        curve('M0 186Q36 138 117 185Q196 214 260 140V230H0Z',accent)
+        curve('M121 193V151L159 141L183 163V205Z',accent)
+        box(96,141,18,48,accent);oval(105,141,9,4,accent)
+        box(141,167,18,28,paper);box(144,171,12,26,accent)
+        for(let j=0;j<10;j++)line(128,204+j*3,245,base,1)
+        box(0,231,256,52,base)
+        print((i===0?'3.25% ':'1% ')+flavor.toUpperCase(),128,264,195,23,accent)
+      }else{
+        if(i===2)rays(58,56,17,'#ffff9943')
+        print('P U R E    F R U I T',128,37,141,13)
+        title(name,127,112,208,47,1,-.118)
+        for(let j=0;j<3;j++)fruit(74+j*50,168+r()*33,i===2?'#f88111':'#c63e1e',i===2?0:1)
+        box(0,227,256,54,accent)
+        print(flavor.toUpperCase(),128,263,182,23)
+      }
+      print('32 FL OZ  (946 ml)',128,299,140,12,i<2?accent:paper)
+    }
+    function candy(i,name,flavor,base,accent){
+      if(i%2)curve('M-2 207L218 8L264 18L257 110L41 297Z',accent)
+      else{
+        for(let j=0;j<9;j++)box(14+j*28,0,8,320,'#fffadd18')
+        box(7,50,241,170,accent)
+      }
+      if(i===1||i===3||i===7)curve('M11 129Q43 15 223 59L247 198L62 231Z',base)
+      line(128,17,230,paper,6);line(128,300,230,paper,5)
+      title(name,128,179,i===1?145:196,i%2?111:101,i%4,i===2?.08:-.174,i===3?'#fff08a':paper)
+      print(flavor.toUpperCase(),128,267,116,35,paper,0,ink)
+      for(let n=0;n<4;n++)for(let x of [6+n*3,250-n*3])box(x,0,1,320,'#1b0b0661')
     }
     function fruit(x,y,color,kind){
       c.save();c.translate(x,y);c.rotate((r()-.5)*.7)
@@ -205,12 +570,15 @@ function retail(){
         print('USE & CARE',128,41,152,20)
         print('STORE IN A COOL, DRY PLACE',128,76,190,12,ink)
         print('Avoid contact with eyes.',128,94,183,11,ink,3)
-        for(let j=0;j<6;j++)for(let l=0;l<16;l++)box(22+l*13,102+j*10,3+9*r(),4,'#5e5442')
+        const care=i===6?
+          ['Apply a small amount to damp skin.', 'Massage gently and rinse thoroughly.', 'Stop using if irritation occurs.', 'Distributed by Mercer House, New York.']:
+          ['Keep away from direct sunlight.', 'Recycle outer packaging.', 'For household use only.', 'Distributed by Stanton Supply, NY.']
+        care.forEach((s,n)=>print(s,128,114+13*n,184,8,ink,3))
         curve('M128 163L92 215H164Z','#b2441c')
         print('!',128,207,8,26,paper)
         print('KEEP OUT OF REACH OF CHILDREN',128,231,212,12,ink)
         barcode(16,248,129,48)
-        print('7  14365  10486  0',81,307,117,9,ink)
+        print('7  14365  1048'+i+'  0',81,307,117,9,ink)
         print('NEW YORK',197,268,74,13,ink);print('NY 10002',197,285,68,10,ink)
         return
       }
@@ -218,18 +586,23 @@ function retail(){
       print('Nutrition Facts',128,38,214,21,ink)
       print('Amount per serving',82,55,121,9,ink)
       box(21,61,214,9,ink)
-      print('Calories',71,89,96,15,ink);print(String(75+15*i),214,89,35,15,ink)
+      print('Calories',71,89,96,15,ink);print(String([140,210,160,95,120,0][i]),214,89,35,15,ink)
       const names=['Total Fat','Sodium','Carbohydrate','Protein','Vitamin D','Calcium']
       for(let j=0;j<6;j++){
         let y=95+j*16
         box(21,y,213,1,ink)
-        print(names[j],76,y+12,103,9,ink);print((i+j*3)%13+'%',216,y+12,28,9,ink)
+        print(names[j],76,y+12,103,9,ink);print((i===5?0:(i+j*3)%13)+'%',216,y+12,28,9,ink)
       }
-      print('INGREDIENTS',66,210,93,10,ink)
-      for(let j=0;j<5;j++)for(let l=0;l<17;l++)box(16+l*13,214+j*6,3+9*r(),3,'#5e5442')
+      print('STORAGE',54,210,68,10,ink)
+      const panels=[
+        'Store in a cool, dry place. Reseal after use.', 'Protect from light and moisture.',
+        'Serve chilled. Do not freeze.', 'Refrigerate unused portion after opening.',
+        'Keep refrigerated after opening.', 'Store away from direct sunlight.']
+      print(panels[i],124,224,205,8,ink,3)
+      print('Distributed by East River Foods, New York',124,238,205,8,ink,3)
       barcode(15,248,137,49)
       print('7  18531  10'+(664+i)+'  1',84,308,122,9,ink)
-      print('BEST BY',201,259,68,10,ink);print('10.24.31',201,276,68,11,ink)
+      print('BEST BY',201,259,68,10,ink);print(['02.10.31','08.24.31','11.13.31','02.08.32','04.27.32','01.14.32'][i],201,276,68,11,ink)
       print('LOT  29'+(50+i),201,296,69,9,ink)
     }
     for(let row=0;row<7;row++)for(let i=0;i<8;i++){
@@ -237,141 +610,11 @@ function retail(){
       const dry=row===1,bag=row===0,can=row===2,wrap=row===6
       crop(i*256,rows[row],256,rows[row+1]-rows[row],()=>{
         box(0,0,256,320,base)
-        // Vary the printing plates, label silhouettes and picture motifs.
-        if(wrap){
-          box(17,32,222,10,paper);box(17,277,222,10,paper)
-          curve('M10 211L232 32L245 121L60 284Z',accent)
-          print(name,129,191,196,135,paper,i%4,ink)
-          print(flavor.toUpperCase(),128,257,100,40,paper)
-          for(let n=0;n<4;n++)for(let x of [6+n*3,250-n*3])box(x,0,1,320,'#1b0b0661')
-          return
-        }
         box(0,0,256,320,gradient(12,10,158,287,[[0,'#fff8be33'],[.6,'#7c472700'],[1,'#150c0475']]))
-        if(bag||dry){
-          const rays=10+2*i
-          for(let j=0;j<rays;j++){
-            c.save();c.translate(131,184);c.rotate(j*TAU/rays)
-            curve('M0 0L-27 -227L17 -223Z','#ffdb651c');c.restore()
-          }
-          print(dry?'S I N C E   1 9 3 9':'N E W   Y O R K   C I T Y',128,36,129,10)
-          if(dry){
-            oval(126,209,95,47,'#743214')
-            oval(126,203,93,46,'#f0dda7')
-            oval(126,198,85,37,'#572a13')
-            for(let j=0;j<63;j++){
-              const a=TAU*r(),d=Math.sqrt(r()),x=125+Math.cos(a)*d*75,y=196+Math.sin(a)*d*32
-              const long=i===4||i===5
-              oval(x,y,long?18:8,6,'#713813',a)
-              oval(x,y-1,long?17:7,5,i===2?'#b5733f':i===3&&j%3===1?'#c4462a':'#efb949',a)
-              if(!long)oval(x,y-1,3,2,'#8e4a28',a)
-            }
-          }else{
-            for(let j=0;j<8;j++)crisp(58+(j%3)*56+r()*24,169+32*Math.floor(j/3)+r()*10,i%3===1)
-            oval(205,152,22,22,paper);oval(205,152,19,19,'#ce4824')
-            print('NY',205,158,29,16,paper)
-          }
-          c.save();c.translate(128,100);c.rotate(bag?-.12:.014)
-          if(i%3===0){
-            oval(0,0,115,52,paper);oval(0,0,111,48,accent)
-          }else if(i%3===1){
-            curve('M-121 -43Q-12 -63 118 -37L110 50Q0 24 -116 49Z',accent)
-            curve('M-121 -43Q-12 -63 118 -37L118 -32Q0 -57 -121 -37Z',paper)
-          }else{
-            curve('M-117 -12L-86 -36L-64 -29L-27 -54L26 -32L73 -57L88 -23L120 -14L105 36L77 25L41 55L-8 30L-65 46L-83 26L-117 31Z',accent)
-          }
-          print(name,1,21,190,i===0?33:47,'#431507',i%4,'#431507')
-          print(name,0,17,190,i===0?33:47,'#fff4c4',i%4,ink)
-          c.restore()
-          box(9,256,238,27,accent)
-          print(flavor.toUpperCase(),128,276,154,14,paper,0,'#421a0e')
-          print(dry?'NET WT 12 OZ  (340 g)':'NET WT 2.5 OZ  (70 g)',128,297,106,8)
-        }else{
-          const pale=row===5&&i<2||can&&i===5||row===4&&i===7
-          const fg=pale?accent:paper
-          if(can){
-            if(i%2===1){
-              curve('M-16 97L0 51Q134 1 245 44L266 81V259Q120 202 -1 275Z',accent)
-              curve('M-12 264Q142 188 271 243V255Q133 201 -5 279Z',paper)
-            }else{
-              oval(127,144,132,125,accent)
-              for(let j=0;j<38;j++)oval(239*r()+8,293*r()+8,r()*3,3,'#fffed740')
-            }
-            c.save();c.translate(127,117);c.rotate(i%2?.06:-.17)
-            print(name,0,28,205,56,paper,(i+1)%4,ink)
-            c.restore()
-            print(flavor.toUpperCase(),128,191,142,16,paper,0,ink)
-            if(i===5||i===6)curve('M45 249L105 195L138 218L167 188L218 245L163 211L136 237L103 216Z','#e0f9ff')
-            else if(i!==4)fruit(129,246,i===0?'#e38a1c':i===1?'#75a936':'#bb251a',i<2?0:1)
-            else print('48 HOUR BREW',128,244,142,13)
-            print('12 FL OZ   ·   355 ml',128,297,126,11,fg)
-          }else{
-            box(8,9,240,6,fg);box(8,305,240,6,fg)
-            print(row>=4&&i>=4?'DAILY ESSENTIALS':row===5?'SHELF STABLE':'M A N H A T T A N',128,41,147,12,fg)
-            if(i%2===0){
-              oval(128,111,118,57,accent)
-              oval(128,111,113,53,paper)
-              print(name,128,130,179,43,pale?accent:base,i%4,ink)
-            }else{
-              curve('M-12 45Q126 77 261 51L270 154Q134 181 -17 140Z',accent)
-              print(name,128,130,196,52,paper,i%4,ink)
-            }
-            if(row===4&&i>=4||row===5&&i>3){
-              for(let j=0;j<8;j++)oval(128+23*Math.sin(j*.78),204+23*Math.cos(j*.78),8,20,'#fcf1c8a9',-j*.78)
-            }else if(row===5&&i<2){
-              box(0,179,256,56,accent)
-              print(i===0?'3.25%':'1%',128,225,119,35,paper)
-            }else if(row===3&&i===3){
-              oval(128,204,64,24,paper);oval(93,202,5,5,ink);curve('M173 207L222 177L217 231Z',paper)
-            }else if(row===3&&(i===1||i===2||i===7)){
-              oval(128,209,62,31,paper)
-              for(let j=0;j<31;j++){
-                const a=TAU*r(),d=Math.sqrt(r()),x=128+44*d*Math.cos(a),y=208+22*d*Math.sin(a)
-                oval(x,y,12,9,i===1?'#b05f16':i===2?'#231116':'#87390d',a)
-                oval(x-1,y-1,10,7,i===1?'#fbc32d':i===2?'#4d2920':'#d6842a',a)
-                oval(x-4,y-3,3,1.5,'#ffe7bbac',a)
-              }
-            }else if(row===3&&(i===4||i===6)){
-              for(let j=0;j<4;j++){
-                const x=79+j*31,a=-.51+j*.37
-                oval(x,204,16,34,'#25301c',a)
-                oval(x-1,202,13,31,'#8f9e37',a)
-                oval(x-5,198,3,18,'#d6d16c',a)
-              }
-            }else if(row===4&&(i===0||i===3)){
-              curve('M66 231Q98 225 129 186C161 157 195 194 166 213Q124 234 66 231Z',i===0?'#e44118':'#acc749')
-              curve('M87 226Q105 222 135 186L149 184Q119 216 87 226Z','#fff19b97')
-              curve('M152 177L178 179L194 162L200 169L181 186L175 204Z','#bfd47d')
-            }else if(row===4&&i===2){
-              oval(128,206,64,32,'#b54522',-.12)
-              print('NY',128,224,63,35,paper,1)
-            }else{
-              fruit(107,208,accent,1)
-              fruit(147,202,i===1?'#e5b93c':i===6?'#768937':'#be4224',row===5?0:1)
-            }
-            print(flavor.toUpperCase(),128,269,179,21,fg)
-            const quantity=row===5&&i>3?['6 PADS','1 LB  (454 g)','4 BARS','80 SHEETS'][i-4]
-              :row===5?'32 FL OZ  (946 ml)':row===4?'8 FL OZ  (237 ml)':'NET WT 14 OZ  (397 g)'
-            print(quantity,128,294,146,11,fg)
-          }
-        }
-        // Kinney Foods' own cheaper paper sleeves. Two-colour printing,
-        // vintage sale medallions and a separate hand-stamped lot number.
-        if(row===1&&(i===4||i===5)){
-          for(const x of [6,245])for(let y=16;y<285;y+=15){
-            box(x,y,5,5,'#fff1c0');box(x,y+6,5,5,'#ffffff77')
-          }
-          oval(196,220,30,30,'#f5d08a')
-          oval(196,220,26,26,'#ae4524')
-          print('N° '+(i===4?25:14),196,226,40,12,paper,3)
-        }
-        if(row===4&&i>3){
-          for(let j=0;j<17;j++){
-            const x=21+(j*37)%208,y=158+j*5
-            const d=2+j%6
-            oval(x,y,d,d,'#cceeff3a')
-            oval(x-d*.4,y-d*.45,d*.28,d*.21,'#fffefaac')
-          }
-        }
+        const design=[chipBag,breakfast,drinkLabel,produceLabel,pantry,dairy,candy][row]
+        if(i>=4&&(row===4||row===5))household(i,name,flavor,base,accent,row===5)
+        else design(i,name,flavor,base,accent)
+        if(wrap)return
         if(row===3||can){
           // Thin streaks descending from a rusted double seam.
           for(let j=0;j<44;j++){
@@ -443,7 +686,24 @@ function retail(){
         const g=gradient(0,0,256,0,[[0,'#999794'],[.12,'#dad7cb'],[.19,'#fff'],[.25,'#dddcd9'],[.77,'#c4c3c0'],[.9,'#fefeff'],[1,'#b7b3b3']])
         box(0,0,256,320,g)
         if(i===3||i===5)for(let x=0;x<256;x+=6)box(x,0,1.5,320,'#3224144a')
-        if(i===6)for(let y of [16,32,48,296])box(0,y,256,6,'#38302a54')
+        if(i===6){
+          // Bottle glass and the translucent ribbing at the foot.
+          // Liquid reaches the meniscus just below the bare neck.
+          box(0,0,256,111,gradient(0,0,0,111,[[0,'#1c202d95'],[.25,'#ffffff15'],[.92,'#6f533221'],[1,'#36211585']]))
+          box(0,110,256,5,'#fffbdacc')
+          for(let j=0;j<8;j++){
+            const x=j*32
+            box(x,222,29,98,gradient(x,212,26,0,[[0,'#28271d55'],[.48,'#52463304'],[.88,'#ffffdb66'],[1,'#33271433']]))
+          }
+          for(let y of [23,39,213,226,294]){
+            box(0,y,256,6,'#38302a54');box(0,y+6,256,4,'#fffcdd7f')
+          }
+          for(let n=0;n<43;n++){
+            const x=r()*256,y=r()*320,d=1+r()**2*3
+            oval(x,y,d,2.5*d,'#33273431')
+            oval(x-.3*d,y+d,d*.66,d*.94,'#ffffffae')
+          }
+        }
       }
     })
   }
@@ -495,7 +755,7 @@ function retail(){
         // Ring stains beginning at the underside of a can, and rust
         // dragged down the sleeve from the lid.
         const drip=noise2(.225*x,.024*y)*.5+noise2(.035*x,.091*y)*.38
-        const oxide=clamp(1.2-v*.05+drip*3.5-fibre*.44)
+        const oxide=clamp((row===2?.87:1.12)-v*.061+drip*2.6-fibre*.39)
         if(v<7)glint+=19*(1+Math.cos(v*.84))
         value-=.36*oxide
         rgba[i+2]*=1-.28*oxide

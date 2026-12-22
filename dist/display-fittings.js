@@ -1,52 +1,12 @@
 import * as T from 'three'
+import {orchard} from './bakery.js'
+import {item} from './goods.js'
+import {food} from './food.js'
 // Shop fixtures live in the existing 2.5 m deep bays. They inherit view,
 // shadow and depth selection from the tenement batches. Measurements local
 // to the centre of each pane bank, sill at the supplied base height.
 const steel=0xdacfb8,coal=0x282520,rust=0x8a462f,oak=0xa0764f,half=Math.PI/2
 
-// Fold the crust into a raised arc and map the cheese to the cut face.
-// Profile rows progress inwards from the heel to a thin, drooping point.
-function lastSlice(k,print,index){
-  const n=7
-  const rows=[[.2,.001],[.202,.017],[.191,.029],[.175,.024],[.171,.013],[.164,.013],[.09,.008],[.005,.003]]
-  const base=new T.PlaneGeometry(1,1,n,rows.length-1)
-  const pos=base.attributes.position,uv=base.attributes.uv,light=[]
-  const top=new T.PlaneGeometry(1,1,n,3)
-  for(let j=0;j<rows.length;j++)for(let i=0;i<=n;i++){
-    const a=(i/n-.5)*.766,nib=Math.sin(i*4+index*8+j)
-    const [d,h]=rows[j],r=d+.002*nib
-    const x=r*Math.sin(a),z=r*Math.cos(a),y=h*(1+.11*nib)
-    const p=j*(n+1)+i
-    pos.setXYZ(p,x,y,z)
-    uv.setXY(p,x/.47,z/.47)
-    const shade=[.43,.81,1,.71,.6,.5,.42,.36][j]+.12*nib
-    light.push(shade,.94*shade,.8*shade)
-    if(j>=4){
-      const l=p-4*(n+1)
-      top.attributes.position.setXYZ(l,x,y+.0008,z)
-      top.attributes.uv.setXY(l,.5+x*7,index?1-r*5.52:r*5.52)
-    }
-  }
-  // The strips face out of the crust and up across the inside.
-  for(const sheet of [base,top]){
-    sheet.index.array.reverse()
-    sheet.computeVertexNormals()
-  }
-  base.setAttribute('color',new T.Float32BufferAttribute(light,3))
-  k.mesh(base,0,0,0,0xd98a45,'cloth')
-  print('pie',0,0,0,0,0,0,0,top)
-  for(const edge of [0,n]){
-    const side=new T.PlaneGeometry(1,1,1,4)
-    for(let j=0;j<5;j++){
-      const p=(3+j)*(n+1)+edge
-      for(let i=0;i<=1;i++)side.attributes.position.setXYZ(j*2+i,
-        pos.getX(p),i?pos.getY(p):0,pos.getZ(p))
-    }
-    if(!edge)side.index.array.reverse()
-    side.computeVertexNormals()
-    k.mesh(side,0,0,0,0xaa4f21,'cloth')
-  }
-}
 export function sliceShop(k,x,base,print){
   const {box,cyl,beam,plane}=k
   k.at(x,base+.235,-.224,0,()=>{
@@ -67,18 +27,52 @@ export function sliceShop(k,x,base,print){
     }
     const m=(left+right)/2
     box(m,.467,.233,1.184,.047,.025,steel,'metal')
-    box(m,.219,.234,1.149,.018,.021,0xa79a75,'iron')
+    box(m,.036,.234,1.149,.025,.021,0xa79a75,'iron')
     plane(m,.232,.226,1.155,.431,0xffffff,k.glazing('shop'))
     plane(m,.466,-.026,1.143,.502,0xffffff,k.glazing('shop'),-half)
     for(const X of [-.555,.029]){
-      cyl(X,.034,-.034,.227,.025,0x8c8069,'metal',22)
+      cyl(X,.032,-.034,.227,.029,0x8c8069,'metal',22)
       cyl(X,.049,-.034,.215,.006,0x594033,'iron',22)
       cyl(X,.053,-.034,.162,.005,0x987457,'iron',18)
     }
-    for(let i=0;i<2;i++)k.at(.029,.0555,-.034,-.53+1.01*i,()=>lastSlice(k,print,i))
-    // Slice server on the last pan. Spare plates on top of the case.
-    cyl(-.596,.065,.016,.117,.014,steel,'metal',3)
-    beam([-.506,.069,.015],[-.314,.074,.092],.026,.019,coal,'metal')
+    orchard(k)
+    // The blade rests on the exposed half of the slice tray.
+    cyl(.007,.058,-.122,.074,.005,steel,'metal',3,0,-.976)
+    beam([.04,.061,-.122],[.113,.073,-.122],.022,.009,steel,'metal')
+    beam([.108,.073,-.122],[.253,.073,-.122],.024,.018,0x542a18,'wood')
+    for(const x of [.137,.217])cyl(x,.083,-.122,.004,.003,steel,'metal',6)
+    // Keep space clear between the metal case and the shutter jamb.
+    k.at(-1.178,.0175,-.099,0,()=>{
+      box(0,.274,-.197,.605,.548,.042,coal,'iron')
+      for(const side of [-1,1])box(side*.288,.274,0,.028,.548,.399,steel,'metal')
+      for(const j of [0,1,2]){
+        const y=[.014,.277,.535][j]
+        box(0,y,0,.549,.027,.395,0xa2a19a,'metal')
+        if(j<2)for(let i=0;i<5;i++){
+          if(j===0&&i===2)continue
+          item(k,j?'bottle':'can',-.204+.102*i,y+.0135,.074,(i>>1)+j*3,.24*Math.sin(i*9+j))
+        }
+      }
+      plane(0,.27,.198,.55,.488,0xffffff,k.glazing('shop'))
+      box(.227,.26,.216,.014,.18,.027,steel,'metal')
+      print('vent',0,.079,.199,.531,.122)
+    })
+    // Two heavy paper sacks. Pinch in both gussets and crease the folded top.
+    for(let i=0;i<2;i++)k.at(1.151+.232*i,.0175,-.108+.061*i,i?-.19:.113,()=>{
+      const bag=new T.BoxGeometry(.205,.312,.167,3,5,2)
+      const p=bag.attributes.position
+      for(let j=0;j<p.count;j++){
+        const a=p.getX(j),b=p.getY(j),c=p.getZ(j),h=b/.312+.5
+        p.setXYZ(j,a*(.95+.08*Math.sin(h*4)),b,c*(h>.99?.13:.94+.12*Math.cos(a*18+b*43)))
+      }
+      bag.computeVertexNormals()
+      k.mesh(bag,0,.156,0,i?0xc49b69:0xd7b583,'cloth')
+      box(0,.31,0,.181,.021,.025,0xcab68e,'cloth')
+      print('flour',0,.145,.091,.152,.145)
+    })
+    item(k,'sauce',1.105,.0175,.118,0,.142)
+    item(k,'sauce',1.2,.0175,.149,1,-.25)
+    item(k,'tin',1.398,.0175,.135,2,-.16)
     for(let i=0;i<4;i++)cyl(-.611,.473+.014*i,-.006,.123,.014,i%2?0xc8bc9e:0xe2d4b8,'cloth',13)
     for(let j=0;j<5;j++){
       k.at(.724+.013*Math.cos(j),.046+j*.057,-.038,.051*Math.sin(j*3.7),()=>{
@@ -86,14 +80,16 @@ export function sliceShop(k,x,base,print){
         box(0,.018,0,.482,.021,.478,0xecd4a8,'cloth')
         for(const s of [-1,1])plane(s*.166,-.006,.236,.028,.009,coal,'plain')
         print('tab',0,-.002,.241,.206,.034)
+        for(const side of [-1,1])plane(side*.198,.017,.24,.076,.012,rust,'cloth')
         if(j===4)print('carton',0,.03,0,.47,.466,0,-half)
       })
     }
-    // Empty spice shakers, with only a little chilli powder left in one.
+    // Refilled spice shakers on the carton stack.
     for(const s of [-1,1]){
       const u=.725+s*.066
-      cyl(u,.36,-.069,.05,.114,s===1?0x852f1b:0xab956b,'metal',10)
-      cyl(u,.426,-.069,.052,.02,steel,'metal',10)
+      cyl(u,.36,-.069,.05,.115,s===1?0x852f1b:0xab956b,'metal',10)
+      cyl(u,.426,-.069,.052,.02,steel,'metal',14)
+      print(s===1?'pepper':'garlic',u,.356,-.018,.061,.056)
       for(let j=0;j<7;j++)k.plane(u+.028*Math.sin(j*2.69),.437,-.069+.026*Math.cos(j*2.69),.006,.006,coal,'metal',-half,0,j)
     }
   })
@@ -124,6 +120,17 @@ export function sliceShop(k,x,base,print){
   }
   box(x-.732,2.237,-2.263,.923,.42,.125,0x74695e,'metal')
   print('grate',x-.732,2.228,-2.198,.833,.313)
+  // Dough bench and an uncovered sauce well at the far end of the pass.
+  k.at(x-.39,1.9405,-1.91,0,()=>{
+    box(0,.015,0,.428,.03,.369,oak,'wood')
+    cyl(.043,.104,-.049,.105,.148,0x908676,'metal',17,0,0,0,.119)
+    cyl(.043,.18,-.049,.123,.006,steel,'metal',22)
+    food(k,new T.CircleGeometry(.115,22),'sauce',.043,.184,-.049,0xe3cfbd,-half)
+    beam([.091,.175,-.08],[.168,.371,-.125],.016,.018,oak,'wood')
+    cyl(-.072,.068,.114,.038,.19,0xbf8756,'wood',12,0,0,half)
+    cyl(-.072,.068,.114,.015,.288,0x74412b,'wood',9,0,0,half)
+    for(let i=0;i<3;i++)item(k,'tin',-.707-.099*i,0,.097,1+i,.27*i)
+  })
   // A bundled order pad rests on the cooler. Pizza peel on a wall hook.
   box(x-.784,1.975,-1.747,.332,.068,.176,0xd6b781,'cloth',0,.061)
   box(x-.724,2.013,-1.747,.057,.011,.187,rust,'cloth',0,.061)

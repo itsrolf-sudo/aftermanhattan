@@ -1,6 +1,8 @@
 // Fixtures shared by the two corner stores. Units are metres above mean water.
 // Surface wear and printed ephemera share a seed independent of the street.
 import * as T from 'three'
+import {food} from './food.js'
+import {turning} from './turnings.js'
 import {item,basket,price} from './goods.js'
 import {posters,graffiti} from './stores.js'
 const PI=Math.PI,W=0xffffff,iron=0x40372e,tin=0xb7a78e,wood=0x95704b,ivory=0xe1ccaa
@@ -350,9 +352,12 @@ export function paperCup(k,x,y,z,turn=0){
  for(let i=0;i<t.count;i++)t.setXY(i,(a+w*t.getX(i))/1024,1-(b+h*(1-t.getY(i)))/printHeight)
  at(x,y,z,turn,()=>{
    for(let s of [0,PI])mesh(half,0,.068,0,W,print,0,s)
-   cyl(0,.003,0,.034,.006,ivory,'plain',n)
-   cyl(0,.131,0,.05,.006,0xfff0cc,'plain',n)
-   mesh(new T.CircleGeometry(.044,n),0,.1346,0,0x352019,'metal',-PI/2)
+   // The paper rolls over the lip and returns to the coffee line.
+   // No opaque cap or floating disk above a sealed cup.
+   const rim=[[.048,.129],[.05,.131],[.048,.134],[.046,.132],[.045,.116]]
+   mesh(new T.LatheGeometry(rim.map(v=>new T.Vector2(...v)),n),0,0,0,0xfff0cc,'plain')
+   mesh(new T.CircleGeometry(.0455,n),0,.118,0,0x432415,'metal',-PI/2)
+   mesh(new T.CylinderGeometry(.034,.034,.005,n,1,true),0,.0025,0,ivory,'plain')
    k.shadow(0,0,0,.158,.146,.66)
  })
 }
@@ -739,78 +744,79 @@ export function checkout(k){
  k.cyl(.929,2.146,-.086,.014,.003,0x423022,'plain',9)
  card(k,'receipt',.664,2.068,-.078,.09,.181,0,1.37,-PI/2)
 }
-// Ring profiles are swept around each roll instead of stacking ellipsoids.
-// Flatten the foot, pinch the ends and toast the crown. Bagels continue
-// down the inside of the hole. The underside is hidden against the tray.
-const filling=new T.CylinderGeometry(.049,.053,.028,7,1,true)
-const tomato=new T.CylinderGeometry(.045,.045,.011,8)
+// Sweep a cut roll, a pinched bagel or a scalloped filling into the
+// same static batch. No caps or layers buried inside the bread. A coarser
+// rear row uses the same profile and contact points as the front row.
+function kitchenStrip(k,n,m,tile,col,point){
+ const g=new T.PlaneGeometry(1,1,n,m),{position:p,uv}=g.attributes,c=[]
+ for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){
+   const [x,y,z,b,u,v]=point(i,j,i/n,j/m),q=j*(n+1)+i
+   p.setXYZ(q,x,y,z)
+   uv.setXY(q,u,v)
+   c.push(b,b*(.84+.16*b),b*(.75+.25*b))
+ }
+ g.setAttribute('color',new T.Float32BufferAttribute(c,3))
+ g.computeVertexNormals()
+ // PlaneGeometry runs down rows, so reverse the radial winding.
+ turning(g,n,Array.from({length:m+1},(_,i)=>m-i))
+ food(k,g,tile,0,0,0,col)
+}
+const tomato=new T.CylinderGeometry(.044,.046,.009,8)
+// Only skin and the cut face are exposed above the cheese.
+tomato.setIndex(Array.from(tomato.index.array).slice(0,72))
 function bakery(k,x,z,id,seed){
  const bagel=id===0||id===4,hero=id===1||id===5||id===6
- const n=z<-.34?10:12
- const arc=q=>hero?Math.sign(q)*Math.abs(q)**.64:q
- function loaf(mid,width,depth,thick,profile){
-   const g=new T.BufferGeometry(),p=[],uv=[],tint=[],index=[]
-   for(let j=0;j<profile.length;j++){
-     const [r,h,shade]=profile[j]
-     for(let i=0;i<n;i++){
-       if(!r&&i>0){
-         index.push((j-1)*n+i,(j-1)*n+(i+1)%n,j*n)
-         continue
-       }
-       let a=2*PI*i/n,d=r*(1+.027*Math.cos(5*a+seed))
-       const xx=width*arc(Math.sin(a))*d,zz=depth*arc(Math.cos(a))*d
-       p.push(xx,thick*h*(1+.035*r*Math.sin(a*3+seed)),zz)
-       uv.push(.5+xx*2,.4+zz*4)
-       let b=shade*(.87+.13*Math.sin(seed+4*a+j))
-       tint.push(b,b*(.82+.18*shade),b*(.75+.25*shade))
-       if(j){
-         let u=(j-1)*n+i,v=(j-1)*n+(i+1)%n
-         if(r===0)index.push(u,v,j*n)
-         else index.push(u,v,v+n,v+n,u+n,u)
-       }
-     }
-   }
-   g.setAttribute('position',new T.Float32BufferAttribute(p,3))
-   g.setAttribute('color',new T.Float32BufferAttribute(tint,3))
-   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-   g.setIndex(index);g.computeVertexNormals()
-   k.mesh(g,0,mid,0,id===2?0xb56f38:0xe2a858,'cloth')
- }
+ const near=z>-.34
  k.at(x,1.734,z,.067*Math.sin(seed),()=>{
    k.shadow(0,0,0,bagel?.186:.388,.157,.5)
    if(bagel){
-     loaf(0,.069,.061,.057,[[.74,0,.32],[1,.38,.87],[.84,.87,.92],[.53,1,.57],[.24,.78,.68],[.17,.24,.43],[.29,0,.26]])
-     if(!id)for(let j=0;j<17;j++){
-       const a=j*4.81+seed,d=.545+.083*Math.sin(j*7)
-       k.plane(.069*d*Math.sin(a),.0577,.061*d*Math.cos(a),.0035,.006,0xffde91,'plain',-PI/2,0,a)
-     }
-   }else{
-     if(hero){
-       loaf(0,.145,.053,.038,[[.81,0,.35],[1,.47,.94],[.97,1,1]])
-       // Ripple the folded pastrami and turkey along the cut face. The
-       // tomato and cheddar corners extend past the uneven lettuce edge.
-       const meat=id===1?0xe6a483:id===5?0xab3824:0x75422c
-       for(let j=-1;j<=1;j++){
-         const corner=.22*Math.sin(seed+j*2)
-         k.box(j*.084,.042,.001,.098,.007,.111,0xffc660,'cloth',.038,corner)
-         // The meat is enclosed by bread and cheese. Tomato slices overhang.
-         k.mesh(filling,j*.087,.055,.004,meat,'cloth',.022,0,corner*.17)
-         k.mesh(tomato,j*.086,.071,.019,0xd94120,'cloth',.04,0,corner*.19)
-       }
-       for(let m=0;m<2;m++){
-         const g=new T.PlaneGeometry(.278,.121,13,1),p=g.attributes.position
-         for(let i=0;i<p.count;i++){
-           p.setY(i,p.getY(i)+.009*Math.sin(i*13+seed+m*3))
-           p.setZ(i,.009*Math.sin(i*5+seed+m))
-         }
-         g.computeVertexNormals()
-         k.mesh(g,0,.056+m*.022,.009,m?0x89a22e:meat,'cloth',-PI/2)
-       }
-     }
-     const h=hero?.077:0
-     loaf(h,.148,.055,hero?.046:.074,[[.91,0,.82],[1,.32,1],[.84,.78,.76],[.47,.97,.62],[0,1,.56]])
-     for(let s of [-1,1])k.plane(s*.046,h+(hero?.046:.074),0,.009,.037,0xedbf89,'cloth',-PI/2,0,.55)
+     // The inside lip is a continuous return of the crust. Keep the
+     // angular texture seam along the back edge, below the crown.
+     const section=[[.74,0,.45],[1,.38,.98],[.84,.87,1],[.53,1,.91],
+       [.24,.78,.82],[.17,.24,.43],[.29,0,.26]]
+     kitchenStrip(k,near?14:10,6,id?'pastry':'roll',id?0xffeed3:W,(i,j,u,v)=>{
+       const [r,h,b]=section[j],a=PI*(1-2*u),d=r*(1+.035*Math.cos(4*a+seed))
+       return [.069*d*Math.sin(a),.057*h*(1+.044*Math.sin(a*3+seed)),.061*d*Math.cos(a),b,u,v]
+     })
+     return
    }
+   if(hero){
+     // Cut bottom, crushed where the sandwich is resting on its paper.
+     const base=[[.83,0,.45],[1,.017,.9],[.98,.038,1]]
+     kitchenStrip(k,near?12:10,2,'crumb',0xf8d19d,(i,j,u,v)=>{
+       const [r,h,b]=base[j],a=PI*(1-2*u)
+       const arc=q=>Math.sign(q)*Math.abs(q)**.6
+       return [.145*arc(Math.sin(a))*r,h,.054*arc(Math.cos(a))*r,b,u,v*.52]
+     })
+     // Drape the slices over each other. The pleated lip of cold meat
+     // is visible from below, the ruffled lettuce folds over the tomato.
+     const meat=id===1?0xffefdc:id===5?0xf5b194:0x995438
+     const folds=[[-.052,.066,.6],[.047,.069,.83],[.061,.059,1],[.052,.052,.55],[.058,.042,.9],[-.05,.04,.58]]
+     const greens=[[-.048,.077,.67],[.043,.084,.81],[.065,.078,1],[.069,.067,.89]]
+     for(const leaf of [false,true]){
+       const profile=leaf?greens:folds
+       kitchenStrip(k,near?14:10,profile.length-1,leaf?'lettuce':'ham',leaf?W:meat,(i,j,u,v)=>{
+         const [d,h,b]=profile[j],a=u*2-1,s=Math.sin(7*i+seed+j*4.6)
+         const depth=(d+.006*s)*(1-.98*a**8),lift=leaf?.007:.004
+         return [.142*a,h+lift*Math.cos(i*4+seed+j),depth,b*(.9+.1*s),u,1-v]
+       })
+     }
+     for(let j=-1;j<=1;j++){
+       const roll=.17*Math.sin(seed+j*2)
+       k.box(j*.085,.04,.001,.097,.006,.106,id===5?0xffe6b0:0xffc660,'cloth',.038,roll)
+       food(k,tomato,'slice',j*.085,.071,j===0?.019:.01,W,.036,seed+j,.013)
+     }
+   }
+   // Pull the upper crust down at both ends. The thin cut edge and
+   // darker, baked shoulders follow the silhouette instead of decals.
+   const section=[[-.88,0,.77],[-1,.34,.89],[-.75,.79,.99],[0,1,.87],
+     [.75,.79,1],[1,.34,.96],[.88,0,.77]]
+   kitchenStrip(k,near?10:8,6,id===5?'roll':'pastry',id===2?0xd4a26e:0xffe9cb,(i,j,u,v)=>{
+     const [d,h,b]=section[j],a=u*2-1,r=Math.sqrt(Math.max(0,1-a**4))
+     const mark=.5+.5*Math.cos(i*2.8+j*.61+seed)
+     return [.148*a,(hero?.077-.014*a**8:0)+r*h*(hero?.046:.074)*(.92+.08*mark),
+       d*.055*r*(1+.046*Math.sin(i+seed)),b*(.76+.24*mark),u,v]
+   })
  })
 }
 // A removable half shelf clips into the centre and end mouldings.
@@ -1086,15 +1092,15 @@ function marketScale(k,old){
      k.ball(.102*Math.sin(a),2.668,.102*Math.cos(a),.049,.049,.049,n%3?0xe87a1b:0xcc6318,'cloth',7)
    }
    k.ball(0,2.656,0,.05,.051,.05,0xc3611d,'cloth',7)
-   for(let i=0;i<3;i++)k.mesh(fruit(false),.061*Math.sin(i*2.094),2.745,.061*Math.cos(i*2.094),i===1?0xfc9b26:0xf4801f,'cloth',0,i)
+   for(let i=0;i<3;i++)food(k,fruit(0),'orange',.061*Math.sin(i*2.094),2.745,.061*Math.cos(i*2.094),i===1?W:0xffddbe,0,i)
  })
 }
 // Shallow stem wells, pleated shoulders and browned undersides. Reuse
 // the same two profiles for the exposed fruit on the stand and scale.
 const fruitProfiles=[]
-function fruit(apple){
- const key=apple?1:0
+function fruit(key){
  if(fruitProfiles[key])return fruitProfiles[key]
+ const apple=key===2||key===3
  const rings=apple?[[.003,-.043],[.031,-.039],[.049,.012],[.036,.044],[.024,.047],[0,.033]]:
    [[.003,-.048],[.035,-.033],[.049,.005],[.038,.033],[.017,.046],[0,.042]]
  const g=new T.LatheGeometry(rings.map(v=>new T.Vector2(...v)),8)
@@ -1103,14 +1109,22 @@ function fruit(apple){
  const p=g.attributes.position,tint=[]
  for(let i=0;i<p.count;i++){
    const a=Math.floor(i/rings.length)*PI/4,j=i%rings.length
-   const ripple=Math.cos(a*3)*.003
-   p.setXYZ(i,p.getX(i),p.getY(i)+(apple?ripple:0),p.getZ(i))
-   const b=[.23,.51,1,.89,.88,.22][j]*(.91+.09*Math.cos(a*3+j))
-   tint.push(b,b*(.83+.16*Math.cos(a)),b*.72)
-   g.attributes.uv.setXY(i,p.getX(i)*2+.5,p.getZ(i)*2+.5)
+   // Lobes converge to a single indented calyx. Streaks of blush,
+   // green shoulders and bruising below the core follow the fruit.
+   const lobe=Math.cos(a*3+key),d=1+(apple?.046:.022)*lobe
+   p.setXYZ(i,p.getX(i)*d,p.getY(i)+(apple&&j>0&&j<5?.003*lobe:0),p.getZ(i)*d)
+   const b=[.26,.68,1,.96,.84,.31][j]*(.92+.08*lobe)
+   tint.push(b,b*(.89+.11*Math.cos(a)),b*.82)
+   g.attributes.uv.setXY(i,Math.floor(i/rings.length)/8,j*.2)
  }
  g.setAttribute('color',new T.Float32BufferAttribute(tint,3))
  g.computeVertexNormals()
+ turning(g,8,[0,2,3],true)
+ // End each coarse sector on the same pole vertex as its full-detail
+ // triangle. The duplicate at the far side of the seam has no normal.
+ const far=Array.from(g.userData.farIndex)
+ for(let i=0;i<8;i+=2)far.push(i*6+3,(i+2)*6+3,i*6+5)
+ g.userData.farIndex=new Uint16Array(far)
  fruitProfiles[key]=g
  return g
 }
@@ -1130,11 +1144,12 @@ function plantains(k){
      const d=r*Math.cos(a)
      p.setXYZ(i,x+r*Math.sin(a),y+d*Math.cos(slope),z-d*Math.sin(slope))
      g.attributes.uv.setXY(i,(i%7)*.058,(z+.16)*2.1)
-     const shade=b*(.81+.19*Math.cos(3*a+j))
-     tint.push(shade*(t<-.7?.66:1),shade,shade*.62)
+     const shade=b*(.78+.18*Math.cos(3*a+j)+.04*Math.sin(5*t+j))
+     tint.push(shade*(t<-.7?.66:1),shade*(t>.82?.67:1),shade*.64)
    }
    g.setAttribute('color',new T.Float32BufferAttribute(tint,3))
    g.computeVertexNormals()
+   turning(g,6,[0,2,4,5,7,9,10].reverse())
    k.mesh(g,0,0,0,[0xedb727,0xffdc36,0xffc02a,0xf6ce28,0xd7b629][j+2],'cloth')
  }
  k.rod([-.076,.284,-.155],[.076,.284,-.155],.014,0x817432,'cloth',7)
@@ -1202,13 +1217,18 @@ function produce(k,old){
        x+=gap?0:r()*.012-.006;z+=gap?0:r()*.025-.012
        const h=.198+.004*Math.cos(a*2+j)
        const apple=i===2||i===3
-       k.mesh(fruit(apple),x,h,z,!gap&&r()<.42?c-0x251609:c,'cloth',0,a*6+j)
+       const bruised=!gap&&r()<.42
+       if(i===0||i===3){
+         const tone=i===3?(bruised?0xac7142:0xf0cc8f):(bruised?0xe8be87:W)
+         food(k,fruit(i),i===3?'tomato':'orange',x,h,z,tone,.07*Math.sin(j+a),a*6+j)
+       }else k.mesh(fruit(i),x,h,z,bruised?c-0x251609:c,'cloth',0,a*6+j)
        if(apple)rod([x,h+.033,z],[x+.007,h+.057,z],.0035,0x454121,'plain',4)
        if(apple&&(i+a+j)%3===1)k.plane(x+.019,h+.057,z,.028,.052,0x899845,'leaf',-1.423,j*.724,.183)
      }
      if(full)for(let n=0;n<3;n++){
        const dx=(n-1)*.094,dz=n===1?.051:-.054
-       k.mesh(fruit(i===2),dx,.265,dz,n===2?color-0x120603:color,'cloth',0,n*5)
+       if(i===0)food(k,fruit(0),'orange',dx,.265,dz,n===2?0xf9ddb8:W,0,n*5)
+       else k.mesh(fruit(i),dx,.265,dz,n===2?color-0x120603:color,'cloth',0,n*5)
        if(i===2)rod([dx,.298,dz],[dx-.005,.327,dz],.003,0x503421,'plain',4)
      }
    })

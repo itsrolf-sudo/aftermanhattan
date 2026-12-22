@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {turned} from './handling.js'
 
 // One non-updating texture for route charts, plant readouts and camera legends.
 // The indicators and input levels are driven by uniforms on the display glass.
@@ -389,10 +390,13 @@ export function refugeStation(k,r){
     }else k.mesh(g,4.663,2.599,-10.584,white,info)
   }
   for(const [x,z,h,t] of [[4.519,-10.486,.198,0x70412a],[4.628,-10.51,.145,0x6f4834],[4.729,-10.514,.205,0xa0783e],[4.586,-10.358,.105,0x644339]]){
-    cyl(x,2.47+h*.437,z,.043,h*.874,t,steel,12)
-    cyl(x,2.47+h*.45,z,.044,h*.48,ivory,fabric,12)
-    cyl(x,2.47+h*.53,z,.045,.014,blue,fabric,12)
-    cyl(x,2.47+h*.924,z,.035,h*.152,ivory,steel,12)
+    const Y=h*1000
+    k.mesh(turned([[41,0,ash],[43,Y*.18,t],[44,Y*.21,ivory],[44,Y*.48,ivory],
+      [44,Y*.5,blue],[44,Y*.56,blue],[44,Y*.59,ivory],[43,Y*.68,ivory],
+      [43,Y*.7,t],[40,Y*.78,t],[31,Y*.86,ash],[35,Y*.88,ivory],[35,Y*.99,ivory],
+      [30,Y,0xb09875],[0,Y,ivory]],10),x,2.47,z,white,steel)
+    // Inventory slip cut from the same medical-box print.
+    k.mesh(decal(.052,.017,15,2,347,64),x,2.47+h*.354,z+.045,white,info)
     shadow(x,2.47,z,.152,.152)
   }
   for(let i=0;i<3;i++){

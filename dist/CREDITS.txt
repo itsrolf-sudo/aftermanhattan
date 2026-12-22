@@ -38,3 +38,9 @@ https://opengameart.org/content/wind-loop
 Thunder, Very Close, Rain, 01.wav by InspectorJ (www.jshaw.co.uk)
 https://opengameart.org/content/thunder-very-close-rain-01
 Both excerpts were edited, retimed, filtered and mixed into the game.
+
+Kitchen materials
+The original square food surface study in tools/kitchen-source.webp was
+generated with OpenAI ImageGen for After Manhattan. tools/bake-food.cjs
+builds the colour, detail normal and roughness tiles from that study.
+The meshes, fictional labels and package art are part of this game.

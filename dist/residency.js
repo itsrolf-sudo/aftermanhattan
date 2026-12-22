@@ -42,7 +42,7 @@ const sizes=new Map([
   ['canyon',18],['brick_wall_006',16],['red_bricks_04',16],['rough_wood',16],
   ['wood_planks_grey',16],['goods',16],['irradiance',10],['orchard-flat',9],
   ['frontages',8],['flatwalls',7],['flatwalls_n',7],['flatwalls_r',7],
-  ['wharf',6],['loft-art',6],['room-returns',8],['lamp-depth',6]
+  ['kitchen',2.25],['kitchen-n',1],['wharf',6],['loft-art',6],['room-returns',8],['lamp-depth',6]
 ])
 const MiB=1048576,capacity=18*MiB
 export function surfaceBytes(url){

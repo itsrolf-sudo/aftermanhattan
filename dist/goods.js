@@ -29,7 +29,8 @@ function makeMaterial(k){
   const N=512,surface=new Uint8Array(N*N*4),normal=new Uint8Array(surface.length)
   const random=generator(313)
   const roughness=[99,191,79,114,112,160,88,154,202,76,92,87,119,180,92,49,65]
-  const metalness=[35,0,70,10,0,0,12,0,0,171,117,147,0,0,139,0,15]
+  const metalness=[35,0,65,10,0,0,18,0,0,171,29,147,0,0,139,0,124]
+  const ridge=(a,b)=>Math.max(0,1-Math.abs((a-b)*11))
   for(let y=0;y<N;y++){
     const row=rows.findIndex(v=>v>2046-y*4)-1
     for(let x=0;x<N;x++){
@@ -58,12 +59,30 @@ function makeMaterial(k){
         dx=47*rib*u;dy=47*rib*v
         surface[i+1]+=rib*28
         surface[i]=255-52*Math.max(0,-rib)
+        if(t===0&&r<.72){
+          // Raised ring pull, finger hole and recessed score, in lid space.
+          const a=(v-.14)*.57,b=(v-.306)*.95,c=(v+.294)*1.52
+          const tab=ridge(Math.hypot(u,a),.24)
+          const hole=ridge(Math.hypot(u,b),.153)
+          const slot=ridge(Math.hypot(u,c),.416)*(1-tab)
+          dx+=u*(234*tab-310*hole-140*slot)
+          dy+=a*146*tab-b*257*hole-c*112*slot
+          surface[i]=255-77*Math.max(hole,slot)
+        }
       }else if(row===9&&t===3)dx=44*Math.cos(x*2.8)
+      else if(row===9&&t===4){
+        const a=32-Math.abs(x%64-31.5),b=13-Math.abs(y-12.5)
+        const fold=Math.max(0,1-Math.abs(a-b*1.35)*.42)
+        dx=fold*(x%64<32?-19:19);dy=fold*(y<13?17:-17)
+        surface[i]=255-fold*35
+      }
       else if(row===9&&t===6){
         // Blow-mould seam, reinforcing rings and subtle waviness of PET.
         const u=x%64,v=y/26
         dx=11*Math.sin(u*.63)+29*Math.exp(-((u-5)**2)*.54)
-        dy=31*Math.cos(v*23)*Math.max(0,1-v*2.3)+7*Math.sin(v*9+u*.39)
+        const line=Math.max(0,1-Math.abs(v-.65)*18)
+        dy=31*Math.cos(v*23)*Math.max(0,1-v*2.3)+7*Math.sin(v*9+u*.39)-line*42
+        surface[i]=255-line*53
         surface[i+1]=62+grain*41
       }
       else if(row===3||row===2){
@@ -139,10 +158,23 @@ const sizes={
   can:[.067,.131],bottle:[.084,.233],tin:[.087,.117],
   jar:[.096,.139],sauce:[.074,.231],soap:[.086,.222]
 }
+// The back panels have separate handling copy for dry goods, chilled
+// drinks, shelf-stable food, personal care and household products.
+function reversePanel(type,i){
+  switch(type){
+    case 'chips':case 'bar':return 1
+    case 'can':case 'bottle':return i===5||i===6?5:2
+    case 'tin':case 'jar':return 3
+    case 'sauce':case 'carton':return 4
+    case 'soap':return i===5?7:6
+    case 'box':return i===6?6:7
+    default:return 0
+  }
+}
 const white=0xffffff
 function packageMesh(type,i,size,damage=false,rear=false){
   const [width,height,depth]=size
-  const p=[],uv=[],colors=[],indices=[],seams=[],color=new T.Color()
+  const p=[],uv=[],colors=[],indices=[],rings=[],color=new T.Color()
   function vertex(point,[row,cell],u,v,tint=white){
     const w=row===8?128:256
     uv.push((cell*w+4+u*(w-8))/2048,1-(rows[row]+4+(1-v)*(rows[row+1]-rows[row]-8))/2048)
@@ -154,14 +186,13 @@ function packageMesh(type,i,size,damage=false,rear=false){
     return p.length/3-1
   }
   function connect(a,b,c,d){indices.push(a,b,c,c,d,a)}
-  function quad(A,B,C,D,cell,tint){
-    connect(vertex(A,cell,0,0,tint),vertex(B,cell,1,0,tint),vertex(C,cell,1,1,tint),vertex(D,cell,0,1,tint))
+  function quad(A,B,C,D,cell,tint,v0=0,v1=1){
+    connect(vertex(A,cell,0,v0,tint),vertex(B,cell,1,v0,tint),vertex(C,cell,1,v1,tint),vertex(D,cell,0,v1,tint))
   }
   // All package origins rest flush on a solid shelf, basket or another
   // package. Skip the hidden base caps but keep the rims on every tin.
-  const household=type==='soap'||type==='box'
-  const x=width/2,z=depth/2,h=height,back=[7,household?6+(i&1):i%6],plain=[9,4]
-  const fold=[9,7]
+  const x=width/2,z=depth/2,h=height
+  const back=[7,reversePanel(type,i)],fold=[9,4]
   if(type==='price'){
     quad([-x,-h/2,0],[x,-h/2,0],[x,h/2,0],[-x,h/2,0],[8,i])
   }else if(type==='chips'){
@@ -172,14 +203,16 @@ function packageMesh(type,i,size,damage=false,rear=false){
       for(let j=0;j<levels.length;j++)for(let l=0;l<=6;l++){
         const u=l/6,v=levels[j],a=Math.sin(Math.PI*u)
         const flex=a*Math.min(1,Math.sin(Math.PI*v)*2.6)
+        // Diagonal puckers at the ends taper off over the printed logo.
         const t=(2*u-1)*side,crush=damage?Math.max(0,v-.34):0
+        const gather=(v-.5)**2*Math.sin(6.5*t+v+i)*a
         // Seal lines bend as one across both faces. Keep the four long
         // edges welded even where the lower half collapses into a fold.
         const seal=(j===0||j===6)?Math.sin(t*7.4+i):0
         const point=[
-          x*t*(1-.127*Math.sin(Math.PI*v))+.007*Math.sin(v*6+i)+crush*.015,
+          x*t*(1-.127*Math.sin(Math.PI*v))+.007*Math.sin(v*6+i)+crush*.015+.017*gather,
           v*h+flex*(rng()-.5)*.013-crush*(.084+.044*t)+(j===6?.003*seal:0),
-          z*side*flex*(.84+.24*rng())+.007*Math.sin(t*4+i)+.009*Math.sin(v*7+i)-.081*crush+.004*seal
+          z*side*flex*(.84+.24*rng())+.007*Math.sin(t*4+i)+.009*Math.sin(v*7+i)-.081*crush+.004*seal+.023*gather
         ]
         const n=vertex(point,side===1?[0,i]:back,u,v)
         if(l&&j)connect(n-8,n-7,n,n-1)
@@ -197,31 +230,35 @@ function packageMesh(type,i,size,damage=false,rear=false){
       const lo=[side*x,.002,0],hi=[side*x,h-.002,0]
       quad(a,lo,hi,d,[9,5],tint);quad(lo,b,c,hi,[9,5],tint)
       for(const [u,v,w] of [[a,b,lo],[c,d,hi]])
-        indices.push(vertex(u,fold,0,0,tint),vertex(v,fold,1,0,tint),vertex(w,fold,.5,1,tint))
+        indices.push(vertex(u,[9,5],0,0,tint),vertex(v,[9,5],1,0,tint),vertex(w,[9,5],.5,1,tint))
     }
   }else if(depth){
     const row=type==='cereal'?1:5
     const carton=type==='carton',v=carton?h-.048:h
     const label=[row,i],tint=edge[row][i]
     const A=[-x,0,z],B=[x,0,z],C=[x,0,-z],D=[-x,0,-z]
-    const E=damage?[-x+.016,v-.043,z*.35]:[-x,v,z],F=[x,v,z]
+    const E=damage?[-x+.012,v-(carton?.019:.043),z*(carton?.66:.35)]:[-x,v,z],F=[x,v,z]
     const G=[x,v,-z],H=[-x,v,-z]
-    quad(A,B,F,E,label);quad(B,C,G,F,back);quad(C,D,H,G,back)
-    quad(D,A,E,H,fold,tint)
+    quad(A,B,F,E,label);quad(C,D,H,G,back)
+    // Print bleed carries around the spine, leaving the nutrition panel
+    // on the broad rear face. Crop the unprinted flap for the glue side.
+    if(carton)quad(B,C,G,F,label)
+    else quad(C,G,F,B,label,0xeadbc4,.5,.98)
+    quad(D,A,E,H,fold,tint,.73,.98)
     if(carton){
       const M=[-x,h-.011,0],N=[x,h-.011,0],O=[-x,h,0],P=[x,h,0]
-      quad(E,F,N,M,fold,tint);quad(G,H,M,N,fold,tint)
-      quad(M,N,P,O,fold);quad(N,M,O,P,fold)
-      for(let [a,b,c] of [[F,G,N],[H,E,M]])indices.push(vertex(a,fold,0,0),vertex(b,fold,1,0),vertex(c,fold,.5,1))
+      quad(E,F,N,M,fold);quad(G,H,M,N,fold,tint,.68,.99)
+      quad(M,N,P,O,fold,tint,.86,1);quad(N,M,O,P,fold,tint,.86,1)
+      for(let [a,b,c] of [[F,G,N],[H,E,M]])indices.push(vertex(a,fold,0,.72),vertex(b,fold,1,.72),vertex(c,fold,.5,1))
     }else if(damage){
       // Wet glue fails at the folded end. Leave the crushed flap open,
       // with a dark inner liner just below the rip.
       const L=[-x+.008,h-.014,z*.09],R=[x,h+.021,z*.24]
       const l=[-x,h+.016,-z*.26],r=[x,h+.011,-z*.29]
-      quad(E,F,R,L,plain,tint)
-      quad(G,H,l,r,fold,0xa98054)
-      quad([-x,h-.048,z],[x,h-.048,z],[x,h-.048,-z],[-x,h-.048,-z],plain,0x362215)
-    }else quad(E,F,G,H,plain,tint)
+      quad(E,F,R,L,fold,tint)
+      quad(G,H,l,r,fold,0xa98054,.73,.99)
+      quad([-x,h-.048,z],[x,h-.048,z],[x,h-.048,-z],[-x,h-.048,-z],fold,0x362215)
+    }else quad(E,F,G,H,fold,tint)
   }else{
     // Lower tessellation only deep in the second row. Profiles stay full
     // size so missing front stock reveals the right silhouettes.
@@ -230,13 +267,13 @@ function packageMesh(type,i,size,damage=false,rear=false){
       const bend=damage?Math.max(0,1-y/h)*Math.max(0,Math.cos(a+i))**4:0
       return [r*Math.sin(a),y,r*Math.cos(a)*(1-.39*bend)*(type==='soap'?.71:1)]
     }
-    function band(y,r,y2,r2,cell,tint,reverse=cell){
+    function band(y,r,y2,r2,cell,tint,reverse=cell,v0=0,v1=1,tint2=tint,smooth=false){
       const a=p.length/3
-      seams.push(a,a+2*n+2,a+n,a+n+2)
+      rings.push({a,n,smooth})
       for(let half=0;half<2;half++)for(let j=0;j<=n/2;j++){
         const u=j*2/n,a=(half-.5+u)*Math.PI,face=half?reverse:cell
-        const b=vertex(circle(y,r,a),face,u,0,tint)
-        vertex(circle(y2,r2,a),face,u,1,tint)
+        const b=vertex(circle(y,r,a),face,u,v0,tint)
+        vertex(circle(y2,r2,a),face,u,v1,tint2)
         if(j)connect(b-2,b,b+1,b-1)
       }
     }
@@ -271,15 +308,18 @@ function packageMesh(type,i,size,damage=false,rear=false){
       const finish=h-(jar?.014:pump?.049:soap?.03:drink?.018:[.032,.029,.038,.021][i])
       const lower=h*(jar?.15:drink?.225:.094)
       const foot=x*(row===4&&i===2?.77:.89)
-      band(0,foot,lower,x,glass,fluid)
+      band(0,foot,lower,x,glass,fluid,glass,0,.47)
       band(lower,x,shoulder,x,[row,i],white,back)
       if(jar||rear)band(shoulder,x,finish,ring,glass,fluid)
       else{
         const neck=finish-(soap?.009:drink?[.026,.032,.051,.057,.026,.021,.026,.018][i]:[.045,.012,.011,.029][i])
         const taper=shoulder+(neck-shoulder)*.27
-        band(shoulder,x,taper,x*.965,glass,fluid)
-        band(taper,x*.965,neck,ring*.89,glass,fluid)
-        band(neck,ring*.89,finish,ring,glass,fluid)
+        // A single continuous glass profile with a liquid line below the
+        // throat. Lighten the air pocket instead of adding alpha passes.
+        const throat=soap?fluid:new T.Color(fluid).lerp(new T.Color(0xdce8d8),drink?.38:.15)
+        band(shoulder,x,taper,x*.965,glass,fluid,glass,.29,.49)
+        band(taper,x*.965,neck,ring*.89,glass,fluid,glass,.49,.69,fluid,true)
+        band(neck,ring*.89,finish,ring,glass,throat,glass,.69,1,throat,true)
       }
       if(pump){
         band(finish,ring,h-.034,ring,cap,top)
@@ -287,11 +327,11 @@ function packageMesh(type,i,size,damage=false,rear=false){
         band(h-.034,.007,h-.011,.007,metal,top)
         const a=[-.052,h-.016,.008],b=[.014,h-.011,.008],c=[.014,h-.011,-.008],d=[-.052,h-.016,-.008]
         const A=[-.052,h-.006,.008],B=[.014,h,.008],C=[.014,h,-.008],D=[-.052,h-.006,-.008]
-        quad(A,B,C,D,fold,top);quad(a,b,B,A,fold,top);quad(c,d,D,C,fold,top)
-        quad(d,a,A,D,fold,top);quad(b,c,C,B,fold,top)
+        quad(A,B,C,D,glass,top,0,.4);quad(a,b,B,A,glass,top,0,.4);quad(c,d,D,C,glass,top,0,.4)
+        quad(d,a,A,D,glass,top,0,.4);quad(b,c,C,B,glass,top,0,.4)
       }else if(type==='sauce'&&i===2){
         band(finish,ring,h-.025,ring,cap,top)
-        band(h-.025,ring,h,.006,metal,top)
+        band(h-.025,ring,h,.006,glass,top,glass,0,.4)
         lid(h,.006,1,top)
       }else{
         band(finish,ring,h,ring,cap,top)
@@ -304,19 +344,50 @@ function packageMesh(type,i,size,damage=false,rear=false){
   g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   g.setIndex(indices);g.computeVertexNormals()
-  // A printed sleeve needs a UV split, but no crease in the cylinder.
-  // Join only the two half-rings; the lip and shoulder remain sharp.
-  if(seams.length){
+  if(type==='bottle'&&!rear){
+    // Leave the label seams and every profile station intact. At shelf
+    // distance two adjacent sectors share a single span, including the lid.
+    const far=[]
+    for(const {a,n} of rings){
+      for(const start of [a,a+n+2])for(let j=0;j<n;j+=4){
+        const b=start+j
+        far.push(b,b+4,b+5,b+5,b+1,b)
+      }
+    }
+    const cap=p.length/3-12
+    for(let j=4;j<12;j+=2)far.push(cap,cap+j-2,cap+j)
+    g.userData.shelfIndex=far
+  }
+  // Remove diagonal shading seams on low-cost round profiles by welding
+  // the split UV edges and balancing each vertical pair. Only the blown
+  // shoulder blends between bands. Keep cap and heel edges sharp.
+  if(rings.length){
     const normals=g.attributes.normal,a=new T.Vector3(),b=new T.Vector3()
-    for(let j=0;j<seams.length;j+=2)for(let t=0;t<2;t++){
-      const x=seams[j]+t,y=seams[j+1]+t
+    function weld(x,y){
       a.fromBufferAttribute(normals,x).add(b.fromBufferAttribute(normals,y)).normalize()
       normals.setXYZ(x,a.x,a.y,a.z);normals.setXYZ(y,a.x,a.y,a.z)
+    }
+    for(const {a,n,smooth} of rings){
+      for(let t=0;t<2;t++){
+        weld(a+t,a+2*n+2+t)
+        weld(a+n+t,a+n+2+t)
+      }
+      for(let j=0;j<2*n+4;j+=2){
+        weld(a+j,a+j+1)
+        if(smooth)weld(a+j,a+j-2*n-3)
+      }
     }
   }
   return g
 }
 
+// Apply once per cached pose so leaning stock rests on the deepest fold.
+function settle(geometry){
+  const positions=geometry.attributes.position
+  let low=Infinity
+  for(let n=0;n<positions.count;n++)low=Math.min(low,positions.getY(n))
+  return geometry.translate(0,-low,0)
+}
 function put(k,key,make,x,y,z,yaw,roll=0,tint=white){
   const {mat,models}=state(k)
   if(!models.has(key))models.set(key,make())
@@ -384,8 +455,8 @@ export function chips(k,x,y,z,i){
   // Different leans cast uneven shadows across the wire basket.
   const lean=crushed?-.203:-.036-Math.floor(r()*3)*.07
   const key='bag/'+i+'/'+lean
-  put(k,key,()=>packageMesh('chips',i,sizes.chips,crushed)
-    .rotateX(lean),x,y+.002,z,yaw)
+  put(k,key,()=>settle(packageMesh('chips',i,sizes.chips,crushed)
+    .rotateX(lean)),x,y,z,yaw)
   k.shadow(x,y,z,.205,.123,.47)
 }
 export function impulse(k,x,y,z,i){
@@ -450,8 +521,8 @@ export function stockShelf(k,w,y,j,back=false){
       const tipped=(type==='tin'||type==='can')&&j<=2&&(l+i+j)%7===1
       if(tipped){
         const slot=type==='tin'?i&3:i
-        put(k,'rolled/'+type+slot,()=>packageMesh(type,slot,sizes[type],true)
-          .rotateY(Math.PI).rotateX(Math.PI/2).translate(0,width/2,-height/2),
+        put(k,'rolled/'+type+slot,()=>settle(packageMesh(type,slot,sizes[type],true)
+          .rotateY(Math.PI).rotateX(Math.PI/2).translate(0,0,-height/2)),
           x,top,Math.max(-.182,z),yaw*.041)
       }else stock(k,type,x,top,z,i,yaw,scale,damage,z<-.182)
       k.shadow(x,top,z,width*1.58,depth*1.57,.5)

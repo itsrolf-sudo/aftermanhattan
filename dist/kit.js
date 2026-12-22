@@ -375,6 +375,14 @@ export function createKit(scene,loader=new T.TextureLoader(),prints,survey){
     }
     if(g.index){let a=g.index.array;for(let j=0;j<a.length;j++)b.i[b.count++]=base+a[j]}
     else for(let j=0;j<N;j++)b.i[b.count++]=base+j
+    if(g.userData.shelfIndex){
+      // Keep shelf LODs separate until the enclosed-face bake has packed
+      // the high-detail vertices. Never edit the shared source mesh.
+      b.shelf??=new Map()
+      // Join each pan's UV islands. Toppings keep a shorter visibility range.
+      const tray=g.userData.tray?g.userData.tray+centre[12]+','+centre[13]+','+centre[14]:null
+      b.shelf.set(b.ends.length,{base,tri:g.userData.shelfIndex,tray})
+    }
     if(g.userData.farIndex){
       b.simple??=new Map()
       b.simple.set(b.ends.length,{base,tri:g.userData.farIndex})

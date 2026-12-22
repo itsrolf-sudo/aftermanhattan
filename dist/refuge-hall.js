@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {slip} from './flat-textiles.js'
-import {canteen,messKit} from './handling.js'
+import {food} from './food.js'
+import {stew} from './camp.js'
+import {canteen,messKit,turned} from './handling.js'
 
 const {sin,cos,abs,PI}=Math,H=PI/2,white=0xffffff
 const brass=0xc99752,cast=0x292421,steel=0xb7b1a8,oak=0xb68963,ivory=0xe4d4b1,ink=0x243633
@@ -170,7 +172,7 @@ function printing(k){
   },{roughness:.75})
   return (i,x,y,z,w,h,rz=0,radius=0)=>{
     const paper=i===18||i===19
-    const g=new T.PlaneGeometry(w,h,paper?4:radius?6:1,paper?6:1)
+    const g=new T.PlaneGeometry(w,h,paper?4:radius&&i>=8?6:radius?4:1,paper?6:1)
     const uv=g.attributes.uv,p=g.attributes.position
     const X=i<8?(i%4)*.25:i<10?(i-8)*.5:(i-10)%4*.25
     const Y=i<8?(i>>2)*.25:i<10?.5:.875+((i-10)>>2)*.0625
@@ -341,10 +343,10 @@ export function refugeHall(k,r){
     mesh(g,x,y,z,tint,material,rx,ry,rz)
   }
   function mug(x,y,z,c=ivory,liquid=0x3b2718){
-    cyl(x,y+.049,z,.039,.098,c,'metal',10,0,0,0,.045)
-    cyl(x,y+.099,z,.041,.002,liquid,'plain',10)
-    cyl(x,y+.094,z,.0456,.006,ink,'metal',10)
-    mesh(new T.TorusGeometry(.027,.005,4,8,3.62),x+.038,y+.054,z,c,'metal',0,0,-1.81)
+    mesh(turned([[34,0,ink],[39,3,c],[45,91,c],[46,93,ink],[45,97,ink],[42,98,c],
+      [41,94,c],[40,76,0x91724a],[38,73,liquid],[0,73,liquid]],12),
+      x,y,z,white,'metal')
+    mesh(new T.TorusGeometry(.027,.005,4,8,3.42),x+.041,y+.054,z,c,'metal',0,0,-1.71)
     shadow(x,y,z,.13,.125,.59)
   }
   function candle(x,y,z,h){
@@ -702,9 +704,11 @@ export function refugeHall(k,r){
     k.tick(t=>{
       const a=k.pov?.reach
       const p=a?.item?.socket?.tap===tap?a.age-a.contact:-1
+      tap.liquid(p>=0&&a.filled?p:-1)
       jet.visible=p>=0&&p<.53&&a.filled
       if(!jet.visible)return
-      jet.scale.y=Math.min(1,p*13)
+      // End the stream at the rising surface, slightly below the meniscus.
+      jet.scale.y=Math.min(1,p*13)*(.159-.011*p/.53)/.118
       jet.position.y=outlet-.059*jet.scale.y
       jet.scale.x=jet.scale.z=Math.min(1,(.53-p)*12)*(1+.1*sin(p*53))
     })
@@ -731,18 +735,22 @@ export function refugeHall(k,r){
       const indicator=new T.MeshBasicMaterial({color:0xffffff})
       const face=new T.Mesh(new T.BoxGeometry(.118,.009,.005),indicator)
       face.position.copy(k.world(0,.062,.275));face.rotation.y=k.yaw();k.scene.add(face)
-      cyl(0,.242,0,.168,.229,steel,'metal',16)
-      cyl(0,.358,0,.176,.018,ivory,'metal',16)
-      cyl(0,.368,0,.165,.005,0xbf5e26,'plain',16)
-      for(let i=0;i<17;i++){
-        const a=rand()*2*PI,m=rand()*.149
-        ball(m*cos(a),.368,m*sin(a),.012,.007,.009,[0xdfaa40,0x8b390f,0x5b7533][i%3],'plain',5)
-      }
+      // Sooted foot, a spun shoulder and the inside edge of the pot.
+      mesh(turned([[151,126,cast],[165,131,0x50423a],[168,144,0x77604e],
+        [168,161,0x918172],[168,177,steel],[168,348,0xaba69d],
+        [176,354,ivory],[176,361,steel],[170,364,0xe8e5d5],[164,363,steel],
+        [162,354,0x8c8171],[162,315,0x65482f]],22),0,0,0,white,'metal')
+      // Use the original 17 garnish samples, so the rest of the room
+      // keeps its placement seed after the change in surface detail.
+      let blend=0
+      for(let j=0;j<17;j++)blend+=rand()*rand()
+      stew(k,0,.344,0,.163,blend)
       for(const s of both){
         for(const t of both)rod([s*.159,.294,t*.048],[s*.211,.294,t*.048],.008,brass,'metal')
         rod([s*.211,.294,-.053],[s*.211,.294,.053],.011,cast,'metal')
       }
-      rod([.071,.353,-.03],[.17,.601,.001],.011,oak,'wood')
+      rod([.066,.321,-.03],[.17,.601,.001],.011,oak,'wood')
+      ball(.071,.332,-.03,.029,.029,.014,0x885228,'wood',7)
       steam(0,.373,0,.358,.51,true)
       k.spill(0,.109,.341,0xff5624,.073,.58,'cooker')
       k.tick(()=>{
@@ -808,19 +816,24 @@ export function refugeHall(k,r){
           at(x,y+.03,.192+rand()*.061,rand()*.65-.325,()=>{
             if(kind===4||kind===7){
               const color=kind===4?0x5b3422:0x30492e
-              cyl(0,.113,0,.05,.226,color,'metal',8)
-              cyl(0,.245,0,.05,.038,color,'metal',8,0,0,0,.022)
-              cyl(0,.313,0,.021,.098,color,'metal',8)
-              cyl(0,.36,0,.024,.028,brass,'metal',8)
-              print(kind,0,.127,0,.129,.111,0,.051)
+              mesh(turned([[46,0,cast],[50,6,color],[50,213,color],[46,232,color],
+                [21,266,color],[21,342,color],[24,346,cast],[23,372,brass],[0,372,0x725033]],9),
+                0,0,0,white,'metal')
+              print(kind,0,.127,0,.143,.111,0,.0512)
+              shadow(0,.001,0,.158,.158,.51)
             }else{
               const color=[0x8e4823,0x776335,0xada18b,0x8d4439,0x484836,0xb7844b][j%6]
-              cyl(0,h*.5,0,rad,h,color,'metal',10)
-              // Rolled can seams are hollow collars. A single inset disk
-              // seals each end and a curved lithograph wraps the body.
-              const lip=new T.CylinderGeometry(rad+.002,rad+.002,.007,10,1,true)
-              for(const a of [.0035,h-.0035])mesh(lip,0,a,0,steel,'metal')
-              print(kind,0,h*.495,0,rad*2.57,h*.716,0,rad+.0018)
+              // Match the face angles of the printed wrap and leave
+              // the hidden base open. The lid sits below its rolled seal.
+              const R=rad*1000,Y=h*1000
+              mesh(turned([[R+2,0,steel],[R,6,color],[R,Y-6,color],
+                [R+2,Y,ivory],[R-2,Y-2,0x7c7062],[0,Y-3,steel]],9),
+                0,0,0,white,'metal')
+              if(y<2){
+                plane(0,h-.0015,rad*.41,.015,.023,0x574c3f,'metal',-H,0,-.15)
+                plane(0,h-.001,rad*.41,.009,.016,steel,'metal',-H,0,-.15)
+              }
+              print(kind,0,h*.495,0,(rad+.001)*2.793,h*.716,0,rad+.001)
             }
           })
         }
@@ -858,22 +871,43 @@ export function refugeHall(k,r){
         const x=.173+.096*sin(j*4.37)
         plane(x,.9577,.479,.0015,.155+.047*cos(j),j%3?0x976939:0xb9885b,'wood',-H,0,.47*cos(j*.42))
       }
-      ball(.294,.975,.448,.043,.018,.042,0xd39858,'plain',9)
-      cyl(.294,.976,.448,.037,.029,0xe6d79a,'plain',12)
-      for(let j=0;j<3;j++)mesh(new T.TorusGeometry(.014+j*.01,.0012,3,12),.294,.9908,.448,0x9a763e,'plain',-H)
+      // Half an onion and translucent concentric rings on its cut face.
+      mesh(turned([[18,0,0xb27c3b],[34,9,0xc28847],[43,25,0xd09959],[43,34,0xccac64],
+        [40,34,0xffecba],[37,34,0xcfb582],[32,34,0xfef4ce],[30,34,0xcca675],
+        [26,34,0xfdf5d5],[23,34,0xba9566],[19,34,0xf7edc0],[12,34,0xb99461],[0,34,ivory]],14),
+        .294,.957,.448,white,'metal')
+      shadow(.294,.959,.448,.116,.117,.66)
       for(let j=0;j<6;j++){
         const x=.398+j*.017,z=.4+.047*cos(j*.95)
         plane(x,.928,z,.019,.043,j%2?0x8e461d:0xab6138,'cloth',-H,0,.63*j)
       }
       for(let j=0;j<5;j++){
         const x=j*.059-.061,z=.452+cos(j*2.1)*.033
-        ball(x,.984,z,.031,.028,.031,j%2?0x862111:0xb33f28,'plain',7)
-        if(j%2===0)ball(x,1.011,z,.009,.004,.008,0x587132,'plain',5)
+        shadow(x,.959,z,.087,.097,.65)
+        if(j===3){
+          const half=new T.SphereGeometry(1,12,4,0,PI*2,H,H).scale(.031,.027,.031)
+          food(k,half,'tomato',x,.984,z)
+          food(k,new T.CircleGeometry(.031,12),'slice',x,.984,z,white,-H)
+        }else{
+          const g=new T.SphereGeometry(1,8,5).scale(.029+.003*sin(j),.0284,.031)
+          food(k,g,'tomato',x,.985,z,j%2?0xd88c77:white,.14,2.16*j)
+          if(j%2===0)ball(x,1.011,z,.009,.004,.008,0x587132,'plain',5)
+        }
       }
-      box(.124,.963,.579,.237,.008,.048,steel,'metal',0,.082)
-      box(.124,.963,.601,.231,.004,.004,ivory,'metal',0,.082)
-      for(let x of [-.116,-.066,-.016])cyl(x,.981,.591-.082*x,.004,.002,brass,'metal',6)
-      box(-.066,.969,.596,.156,.024,.037,0x654425,'wood',0,.082)
+      at(.124,.964,.579,.082,()=>{
+        const blade=new T.BoxGeometry(.237,.005,.049,3,1,1),p=blade.attributes.position
+        for(let j=0;j<p.count;j++){
+          const u=p.getX(j),v=p.getZ(j),spine=v<0
+          p.setXYZ(j,u,p.getY(j)*(spine?1:.21)-u*.038,
+            spine?v:v-.045*Math.max(0,u/.1185)**3)
+        }
+        blade.computeVertexNormals()
+        mesh(blade,0,0,0,0xe9e3d7,'metal')
+        box(-.19,.005,0,.156,.024,.037,0x654425,'wood')
+        for(const x of [-.24,-.19,-.14])cyl(x,.018,0,.004,.002,brass,'metal',6)
+        box(-.114,.004,0,.011,.021,.038,steel,'metal')
+      })
+      shadow(.03,.959,.592,.58,.087,.67)
       cyl(-1.59,1.031,.305,.094,.208,0x8f5031,'metal',9)
       for(let i=0;i<7;i++){
         const x=-1.59+.145*sin(3.17*i+.5),h=1.238+rand()*.119,z=.305+cos(i*2.41)*.111
@@ -1018,13 +1052,13 @@ export function refugeHall(k,r){
         const [x,z]=places[i]
         at(x,.793,z,i===2?PI:rand()*.17,()=>{
           shadow(0,.002,0,.41,.39)
-          cyl(0,.011,0,.122,.022,ivory,'metal',16,0,0,0,.155)
-          cyl(0,.029,0,.054,.018,ink,'metal',14)
-          cyl(0,.064,0,.055,.073,ivory,'metal',14,0,0,0,.1)
-          cyl(0,.099,0,.09,.004,0x954f29,'plain',16)
-          cyl(0,.091,0,.097,.006,i===2?0x803c28:ink,'metal',16,0,0,0,.1)
-          mesh(new T.TorusGeometry(.096,.005,3,16),0,.1,0,ivory,'metal',H)
-          for(let j=0;j<7;j++)ball(.069*sin(j*2.86),.101,.051*cos(j*4.22),.013,.007,.015,[0xc68944,0xee9a39,0x677335][j%3],'plain',5)
+          const band=i===2?0x803c28:ink
+          mesh(turned([[91,0,0x807561],[103,4,ivory],[155,22,ivory],[154,26,band],
+            [148,25,ivory],[97,9,0xc4b391],[0,9,0x918369]],16),0,0,0,white,'metal')
+          mesh(turned([[50,9,band],[54,17,band],[54,21,0x99856c],[84,52,ivory],
+            [98,89,ivory],[99,92,band],[100,97,band],[101,102,ivory],[99,106,ivory],
+            [94,105,0xf6ebce],[92,99,ivory],[87,79,0x935c38]],18),0,0,0,white,'metal')
+          stew(k,0,.097,0,.092,2.19*i)
           box(.22,.006,0,.102,.011,.216,0xae9e81,'cloth',0,.071)
           rod([.204,.016,-.094],[.228,.016,.059],.007,steel,'metal')
           ball(.231,.019,.071,.018,.006,.032,steel,'metal',7)
@@ -1036,8 +1070,26 @@ export function refugeHall(k,r){
         })
       }
       box(.487,.812,.28,.465,.037,.326,0xdfa965,'wood',0,-.13)
-      ball(.517,.881,.29,.159,.061,.097,0xaf6628,'plain',10)
-      for(let j=0;j<5;j++)ball(.413+.046*j,.929,.286,.012,.008,.056,0xe1af76,'plain',6)
+      // Scored country loaf flattened against the board, with crispy
+      // ears on the slashes and a warmer heel. Crumbs follow the cut.
+      shadow(.517,.832,.29,.419,.279,.73)
+      const loaf=new T.SphereGeometry(1,24,10),lp=loaf.attributes.position
+      const crust=new Float32Array(3*lp.count)
+      for(let j=0;j<lp.count;j++){
+        const u=lp.getX(j),v=lp.getY(j),w=lp.getZ(j)
+        const score=Math.max(0,v)*Math.max(0,cos(17*u-4*w))**3
+        const t=.82+.124*v+.05*sin(42*w+16*u)
+        crust.set([t+.18*score,t+.23*score,t+.25*score],3*j)
+        lp.setXYZ(j,.159*u,Math.max(0,.041+.063*v-.009*score+.0025*sin(18*u+4*w)),
+          .096*w*(1+.04*sin(13*u)))
+      }
+      loaf.setAttribute('color',new T.BufferAttribute(crust,3))
+      loaf.computeVertexNormals()
+      food(k,loaf,'roll',.517,.831,.29,white,0,-.13)
+      for(let j=0;j<12;j++){
+        box(.328+.029*sin(8.2*j),.833,.278+.103*cos(4.8*j),.005,.004,.003,
+          j%3?0xba793b:0xebca8a,'plain',0,2*j)
+      }
       candle(.105,.794,-.037,.159)
       canteen(k,1.24,.792,.06)
       candle(.249,.794,.097,.09)

@@ -7,7 +7,7 @@ const pizza=[384,0], spin=[768,768], thrift=[0,1152]
 // other trades' artwork. Keep four pixels between the inks for mip bleed.
 const service=[1536,1536]
 const stock={
-  pie:[service,3,3,124,122],sleeve:[service,131,3,122,122],
+  flour:[service,3,3,124,84],pepper:[service,3,90,60,35],garlic:[service,66,90,61,35],sleeve:[service,131,3,122,122],
   flash:[service,257,3,119,122],rinse:[service,380,3,129,122],
   menu:[pizza,3,3,378,154],carton:[pizza,3,164,208,208],vent:[pizza,219,164,161,63],
   tab:[pizza,219,233,161,43],dial:[pizza,219,282,98,98],char:[pizza,322,282,58,98],
@@ -29,16 +29,17 @@ export function printShop(g,line){
   function strip(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
   function edge(x,y,w,h,c,n=2){g.strokeStyle=c;g.lineWidth=n;g.strokeRect(x,y,w,h)}
   function disc(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fill()}
-  card('pie','#c35f24',()=>{
-    for(let j=0;j<192;j++){
-      const x=2+(j*31+j*j*7)%119,y=(j*89+Math.floor(j/11)*17)%114
-      disc(x,y,2+(j*17)%9,['#ffe8989e','#bf3712a9','#f2bd64bd','#63290951'][j%4])
-    }
-    for(const [x,y] of [[21,31],[83,18],[51,79],[112,72]]){
-      disc(x,y,16,'#903016');disc(x,y-1,13,'#c4411e')
-      for(let j=0;j<11;j++)disc(x+8*Math.cos(j*4),y+9*Math.sin(j*7),.91+j%3,'#7c1a0f99')
-    }
-    for(let j=0;j<86;j++)strip(j*63%123,j*41%121,1+j%3,1+j%4,j%2?'#553914b9':'#fcd69797')
+  card('flour',bone,(w,h)=>{
+    edge(2,2,w-4,h-4,teal)
+    line(g,'H U D S O N   M I L L S',62,13,98,9,teal)
+    strip(4,23,116,33,red)
+    line(g,'FARINA',62,39,98,23,bone,'900','serif')
+    line(g,'00  /  PIZZA FLOUR',62,68,101,11,teal)
+  })
+  for(const key of ['pepper','garlic'])card(key,bone,()=>{
+    strip(1,1,58,8,key==='pepper'?red:teal)
+    line(g,key.toUpperCase(),30,19,53,12,ink)
+    strip(1,29,58,5,key==='pepper'?red:teal)
   })
   card('sleeve','#cbad79',()=>{
     strip(5,5,112,112,ink)

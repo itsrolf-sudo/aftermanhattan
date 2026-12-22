@@ -3,6 +3,34 @@
 import * as T from 'three'
 
 const Y=new T.Vector3(0,1,0),H=Math.PI/2
+// Turn a millimetre-scale cross section. Enamel bands, copper seams and
+// concave edges get vertex pigment, without coplanar sleeves or hidden caps.
+export function turned(profile,n){
+  const g=new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(.001*r,.001*h)),n)
+  const {position,uv}=g.attributes,color=new Float32Array(3*position.count)
+  const strip=profile.map(([,,tint])=>new T.Color(tint))
+  // LatheGeometry emits a degenerate triangle per sector at each pole.
+  // Close each cap as a fan, keeping the same silhouette and normals.
+  if(profile[0][0]===0||profile.at(-1)[0]===0){
+    const a=g.index.array
+    const pole=idx=>profile[idx%profile.length][0]===0?1:0
+    let w=0
+    for(let i=0;i<a.length;i+=3){
+      if(pole(a[i])+pole(a[i+1])+pole(a[i+2])>1)continue
+      a[w++]=a[i];a[w++]=a[i+1];a[w++]=a[i+2]
+    }
+    g.setIndex(new T.BufferAttribute(a.subarray(0,w),1))
+  }
+  for(let j=0;j<position.count;j++){
+    strip[j%strip.length].toArray(color,3*j)
+    // Use object-space height. Thin rolled edges shouldn't stretch
+    // the scratches in the brushed-metal surface.
+    uv.setY(j,position.getY(j)+.32)
+  }
+  g.setAttribute('color',new T.BufferAttribute(color,3))
+  return g
+}
+
 function stock(k,name,origin,material,draw){
   const p=[],n=[],c=[],uv=[],rim=[],index=[]
   const colour=new T.Color(),v=new T.Vector3()
@@ -14,6 +42,7 @@ function stock(k,name,origin,material,draw){
     const bevel=span=>radius?Math.min(127,Math.round(8*Math.log2(span/radius))):0
     colour.set(tint)
     for(let i=0;i<position.count;i++){
+      if(g.attributes.color)colour.fromBufferAttribute(g.attributes.color,i)
       v.fromBufferAttribute(position,i)
       p.push(v.x+x,v.y+y,v.z+z)
       v.fromBufferAttribute(normal,i)
@@ -169,25 +198,58 @@ export function messKit(k,x,y,z){
   const base=k.world(x+.221,y+.061,z+.016),yaw=k.yaw()
   const enamel=0xd9cead,rim=0x244445
   const cup=stock(k,'Filter cup',base,'metal',(_,cyl,part)=>{
-    const section=[[0,-50],[33,-50],[38,-49],[39,-46],[42,45],[42,48],
-      [39,48],[38,45],[36,-43],[33,-45],[0,-45]]
-    const shell=new T.LatheGeometry(section.map(([r,v])=>new T.Vector2(.001*r,.001*v)),32)
+    const shell=turned([[0,-50,0x252623],[33,-50,rim],[38,-49,rim],[39,-46,rim],
+      [39,-44,enamel],[42,35,enamel],[42.2,36,rim],[42,37,enamel],[42,44,enamel],
+      [43,45,rim],[44,48,rim],[42,50,rim],[39,49,rim],[38,46,rim],
+      [38,44,enamel],[36,-43,0xa59373],[33,-45,0x94805f],[0,-45,0xd9c494]],32)
     part(shell,0,0,0,enamel,.26,.098)
     const loop=new T.TorusGeometry(.027,.0046,7,20,3.56).rotateZ(Math.PI-1.78)
     part(loop,-.045,.003,0,enamel,.163,.029)
-    for(const [h,r,w] of [[.048,.041,.003],[-.046,.038,.0017],[.036,.042,.001]]){
-      const ring=new T.TorusGeometry(r,w,6,32).rotateX(Math.PI/2)
-      part(ring,0,h,0,rim,.26,.012)
-    }
-    cyl(0,.021,0,.038,.001,0x859b99,32)
+    for(const dy of [-.023,.029])cyl(-.041,dy,0,.006,.006,rim,8,H)
+    // The water is the last two rings and centre of the same draw.
+    part(turned([[38.6,8,0x596864],[35.5,6,0xacbcb4],[0,6,0x6c8988]],32),
+      0,0,0,enamel,.24,.07)
   })
+  const {position,normal}=cup.geometry.attributes,first=position.count-99
+  const up=Y.clone(),inverse=new T.Quaternion()
+  const channels=[position,normal]
+  let settled=true
+  function liquid(t){
+    if(t<0&&settled)return
+    settled=t<0
+    // Keep the meniscus level in world space. Limit the rise to the rim
+    // at steep drinking angles and let the last small wave damp away.
+    up.copy(Y)
+    if(!settled)up.applyQuaternion(inverse.copy(cup.quaternion).invert())
+    const slope=Math.max(up.y,Math.hypot(up.x,up.z)*1.09,.01)
+    const fill=t<0?0:Math.min(1,t/.53)*Math.min(1,Math.max(0,(1.68-t)*5))
+    const wave=t<0?0:Math.sin(t*23)*.0024*Math.exp(-2.6*Math.abs(t-.54))
+    up.set(up.x/slope,1,up.z/slope).normalize()
+    for(let j=first;j<position.count;j++){
+      const ring=(j-first)%3
+      const h=.006+.011*fill+(ring===0?.002:ring===2?wave:0)
+      const tilt=(position.getX(j)*up.x+position.getZ(j)*up.z)/up.y
+      const y=Math.min(.046,h-tilt)
+      position.setY(j,y)
+      if(!ring){
+        const r=.03725+.023*y,a=(j-first)/3*Math.PI/16
+        position.setX(j,r*Math.sin(a));position.setZ(j,r*Math.cos(a))
+      }
+      normal.setXYZ(j,up.x,up.y,up.z)
+    }
+    for(const attr of channels){
+      attr.needsUpdate=true
+      attr.clearUpdateRanges()
+      attr.addUpdateRange(first*3,297)
+    }
+  }
   const lever=stock(k,'Cold tap',k.world(x,y+.094,z),'metal',(_,cyl,part)=>{
     cyl(-.035,0,.011,.009,.073,0x898071,12,Math.PI/2)
     part(new T.SphereGeometry(.016,12,8),-.072,0,.02,0x427895,.08,.05)
   })
   k.scene.add(cup,lever)
   const rotation=cup.quaternion.clone()
-  return {cup,lever,base,rotation,
+  return {cup,lever,base,rotation,liquid,
     press(t,out){
       lever.rotation.y=yaw+.48*t
       out.set(-.072,0,.036).applyQuaternion(lever.quaternion).add(lever.position)
@@ -196,22 +258,21 @@ export function messKit(k,x,y,z){
       lever.rotation.y=yaw
       cup.position.copy(base)
       cup.quaternion.copy(rotation)
+      liquid(-1)
     }
   }
 }
 
 export function canteen(k,x,y,z){
   const base=k.world(x,y,z),yaw=k.yaw(),pos=base.clone()
-  const mesh=stock(k,'Field canteen',base,'metal',(box,cyl)=>{
+  const mesh=stock(k,'Field canteen',base,'metal',(box,cyl,part)=>{
     const teal=0x376762,steel=0xaaa08b,dark=0x383731
-    cyl(0,-.102,0,.032,.008,steel,20,0,.035)
-    cyl(0,-.015,0,.034,.168,teal,20)
-    cyl(0,.077,0,.034,.016,teal,20,0,.031)
-    cyl(0,.094,0,.031,.018,teal,20,0,.021)
-    for(const h of [-.096,.067])cyl(0,h,0,.035,.005,steel,20)
-    cyl(0,.106,0,.019,.011,steel,16)
-    cyl(0,.122,0,.022,.024,dark,16)
-    cyl(0,.135,0,.021,.003,0x79684f,16)
+    const bottle=turned([[0,-106,dark],[30,-106,steel],[34,-104,steel],
+      [35,-99,0x74644e],[35,-96,steel],[34,-94,teal],[34,63,teal],[35,65,steel],
+      [35,68,steel],[34,70,teal],[33,80,teal],[29,91,0x42726a],[20,101,teal],
+      [19,102,steel],[19,109,steel],[22,110,dark],[22,131,dark],[20,135,0x837460],
+      [18,135,dark],[17,134,0x715f49],[0,134,0x514839]],20)
+    part(bottle,0,0,0,steel,.21,.24)
     for(let j=0;j<16;j++){
       const a=Math.PI*j/8
       cyl(.021*Math.cos(a),.122,.021*Math.sin(a),.0018,.019,0x585449,4)

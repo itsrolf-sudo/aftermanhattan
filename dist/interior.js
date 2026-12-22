@@ -538,30 +538,65 @@ function shopfront(k,deli){
    label(k,'caution',x,2.071,.276,.183,.076)
  }
 }
+// Crossbars terminate inside the moulded rims. Use only the four long
+// faces for the welded spans, with UVs in metres along the steel.
+const rails=new Map()
+function rail(k,x,y,z,w,h,d,col,material,rx=0){
+ const key=[w,h,d].join('/')
+ let g=rails.get(key)
+ if(!g){
+   g=new T.BoxGeometry(w,h,d)
+   const spans=w>h?[1,2]:[0,2]
+   const {uv}=g.attributes,idx=[]
+   for(const face of spans){
+     const start=face*12
+     for(let i=start;i<start+12;i++)idx.push(g.index.getX(i))
+     for(let i=face*8;i<face*8+8;i++)
+       uv.setXY(i,uv.getX(i)*(face===0?d:w),uv.getY(i)*(face===1?d:h))
+   }
+   g.setIndex(idx)
+   rails.set(key,g)
+ }
+ k.mesh(g,x,y,z,col,material,rx)
+}
 function boxOf(k,x,y,z,w=.43,d=.32,h=.29){
  const {box,rand:r}=k
  box(x,y+h*.5,z,w,h,d,0xad8253,'cloth')
- box(x,y+h+.002,z,w*.99,.004,.049,0xe2c396,'cloth')
- label(k,'dispatch',x,y+h*.82,z+d*.5+.002,.161,.078)
- for(let s of [-1,1])box(x+s*w*.5,y+h*.85,z,.006,h*.3,.05,0xd9b680,'cloth')
+ const stain=.21+.08*Math.sin(17*x+y)
+ // One unbroken strip of kraft tape over the lid and both flaps.
+ const tape=new T.PlaneGeometry(.052,w,1,3),p=tape.attributes.position
+ for(let i=0;i<p.count;i++){
+   const j=i>>1,u=j<2?-1:1,fold=j===0||j===3
+   p.setXYZ(i,u*(w*.5+.001),h+.001-(fold?h*stain:0),-p.getX(i))
+ }
+ tape.computeVertexNormals()
+ k.mesh(tape,x,y,z,0xdcb579,'cloth')
+ label(k,'dispatch',x,y+h*.8,z+d*.5+.002,.161,.078,0,.026*Math.sin(x*9+z))
+ k.plane(x,y+h*.55,z+d*.5+.002,.022,.012,0x61391b,'cloth',0,0,.17)
  for(let n=0;n<9;n++)r() // keep the district seed independent of barcode geometry
 }
 function milk(k,x,y,z,col){
  const {box}=k
  box(x,y+.016,z,.39,.03,.39,col,'plain')
  for(let i=0;i<4;i++)k.at(x,y,z,i*PI/2,()=>{
-   for(let yy of [.098,.201,.29,.319])box(0,yy,.186,.39,.019,.017,col)
-   for(let j=-2;j<=2;j++)box(j*.092,.159,.186,.015,.313,.017,col)
+   for(let yy of [.098,.201,.29,.319])rail(k,0,yy,.186,.39,.019,.017,col,'plain')
+   for(let j=-2;j<=2;j++)rail(k,j*.092,.159,.186,.015,.313,.017,col,'plain')
  })
 }
 function mug(k,x,y,z){
  // The dark coffee surface closes the vessel below its flared rim.
- const profile=[[.031,0],[.044,.016],[.046,.097],[.045,.102],[.041,.101],[.04,.08]]
+ const profile=[[.031,0],[.039,.005],[.044,.016],[.046,.097],[.045,.102],[.041,.101],[.04,.08]]
  const glaze=x<0?0xe3dabe:0x71958d
  k.mesh(new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),12),x,y,z,glaze,'metal')
  k.mesh(new T.TorusGeometry(.03,.006,5,9,PI),x+.041,y+.053,z,glaze,'metal',0,0,-PI/2)
  k.mesh(new T.CylinderGeometry(.0465,.0465,.005,12,1,true),x,y+.09,z,0x355061,'metal')
- k.mesh(new T.CircleGeometry(.041,12),x,y+.081,z,0x342921,'plain',-PI/2)
+ const coffee=new T.CircleGeometry(.0405,12),tone=[.16,.12,.1]
+ for(let i=0;i<=12;i++){
+   const b=.58+.28*Math.sin(i*PI/3)
+   tone.push(b,b*.55,b*.27)
+ }
+ coffee.setAttribute('color',new T.Float32BufferAttribute(tone,3))
+ k.mesh(coffee,x,y+.081,z,0xa46a38,'metal',-PI/2)
  k.shadow(x,y,z,.139,.139,.63)
 }
 function fridge(k,count,coffee=false){
@@ -630,7 +665,7 @@ function fridge(k,count,coffee=false){
    for(let l=0;l<6;l++){
      const y=1.309+l*.305
      box(x+d/2,y-.009,-.011,d-.094,.012,.019,0xa9a386,'metal')
-     for(let m=0;m<4;m++)box(x+.078+.194*m,y+.008,-.052,.008,.072,.009,0x927f64,'metal')
+     for(let m=0;m<4;m++)rail(k,x+.078+.194*m,y+.02,-.052,.008,.048,.009,0x927f64,'metal')
      box(x+d/2,y+.044,-.054,d-.09,.008,.009,0xa9a386,'metal')
    }
  }
@@ -652,7 +687,7 @@ function rack(k){
    const y=1.222+i*.372
    box(0,y,-.086,.6,.012,.322,0x685744,'metal')
    for(let j=-1;j<=1;j++)chips(k,j*.197,y+.006,-.056+.035*Math.sin(i*7+j*3.47),flavors[i][j+1])
-   for(let j=-4;j<=4;j++)box(j*.067,y+.05,.078,.006,.099,.008,steel,'metal',.117)
+   for(let j=-4;j<=4;j++)rail(k,j*.067,y+.05,.078,.006,.099,.008,steel,'metal',.117)
    box(0,y+.102,.085,.61,.011,.013,steel,enamel)
    box(0,y+.042,.077,.601,.006,.009,0xae9173,'metal')
    box(0,y,.078,.605,.017,.016,0x938777,'metal')
@@ -980,11 +1015,23 @@ function griddle(k,x){
    cyl(u,2.852,z,.018,.171,i===3?0x803c20:0x4b3324,'wood',7)
    rod([u,2.797,z],[u,y+.024,z],.009,steel,'metal',5)
    if(i%2===0){
-     const h=i===2?.162:.122,w=i===2?.084:.067
-     box(u,y,z,w,h,.009,0xafa991,'metal',-.064)
-     if(i===2)for(let j=-1;j<2;j++)box(u+.019*j,y,z+.005,.006,.099,.002,0x2e2119,'iron',-.064)
+     // Bevel the spatula toe, taper its heel and cut real slots.
+     const h=i===2?.081:.061,w=i===2?.042:.034
+     const blade=new T.Shape()
+     blade.moveTo(-w+.006,-h)
+     for(const [a,b] of [[w-.006,-h],[w,.005-h],[w,.52*h],[.012,h],
+       [-.012,h],[-w,.52*h],[-w,.005-h]])blade.lineTo(a,b)
+     if(i===2)for(let j=-1;j<2;j++){
+       const slot=new T.Path(),a=.019*j
+       slot.moveTo(a-.004,-.055);slot.lineTo(a-.004,.034)
+       slot.lineTo(a+.004,.034);slot.lineTo(a+.004,-.055)
+       blade.holes.push(slot)
+     }
+     const g=new T.ExtrudeGeometry(blade,{depth:.002,steps:1,bevelEnabled:false})
+     k.mesh(g,u,y,z,0xc7bfaa,'metal',-.064)
    }else{
-     const bowl=new T.SphereGeometry(.061,10,4,0,PI*2,0,PI/2)
+     const bowl=new T.SphereGeometry(.061,12,4,0,PI*2,0,PI/2)
+     bowl.scale(i===1?.68:.9,i===1?.32:.78,1)
      k.mesh(bowl,u,y,z,steel,'metal',PI/2+.1)
    }
  }
@@ -997,7 +1044,15 @@ function griddle(k,x){
  k.at(x-.329,2.24,-10.15,-.559,()=>{
    const section=[[.001,.001],[.123,.001],[.153,.027],[.16,.062],[.154,.062],[.148,.031],[.119,.009],[.001,.009]]
    const pan=new T.LatheGeometry(section.map(([r,y])=>new T.Vector2(r,y)),18)
-   k.mesh(pan,0,0,0,0x302f29,'iron')
+   const seasoning=[]
+   for(let i=0;i<pan.attributes.position.count;i++){
+     const row=i%section.length,b=[.26,.45,.56,1,.97,.74,.47,.31][row]
+     seasoning.push(b,b*(.89+.11*b),b*(.76+.24*b))
+   }
+   pan.setAttribute('color',new T.Float32BufferAttribute(seasoning,3))
+   k.mesh(pan,0,0,0,0x544938,'iron')
+   for(let s of [-1,1])cyl(.012*s,.065,.178,.0035,.004,steel,'metal',6)
+   for(let i=0;i<2;i++)cyl(0,.087+.008*i,.282+.061*i,.005,.007,brass,'metal',6)
    box(0,.062,.224,.044,.019,.152,0x4a4538,'iron',-.128)
    box(0,.075,.312,.052,.032,.136,0x35291e,'wood',-.128)
    k.shadow(0,0,0,.415,.409,.82)

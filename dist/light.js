@@ -572,6 +572,11 @@ export function atmosphere(k,renderer,camera,sunRay){
       }
       Object.assign(shader.uniforms,uniform)
       const normals=ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;',`
+        #ifdef TT_KITCHEN
+          // Blue stores the variation in roughness across the surface.
+          float foodRoughness=clamp(.5*mapN.z+.5,.17,.95);
+          mapN.z=sqrt(max(.08,1.-dot(mapN.xy,mapN.xy)));
+        #endif
         #if defined(STREET_PACK) && !defined(TT_WHARF)
           float micro=.21*(1.-smoothstep(1.5,7.,length(vViewPosition)));
           if(micro>0.&&quality>0){
@@ -601,7 +606,10 @@ export function atmosphere(k,renderer,camera,sunRay){
           if(abs(part-4.)<.5&&!gl_FrontFacing)normal=-normal;
         #endif
         vec3 nWorld=transpose(mat3(viewMatrix))*normal;
-        #if defined(STREET_PACK) && !defined(TT_PLASTER) && !defined(TT_MASONRY)
+        #ifdef TT_KITCHEN
+        roughnessFactor=foodRoughness;
+        float stain=foodRoughness,grainNoise=.5;
+        #elif defined(STREET_PACK) && !defined(TT_PLASTER) && !defined(TT_MASONRY)
         // On interior trim the baked wear mask already follows the
         // moulding and weave. Derive its grain from the same texel.
         float stain=clamp(.62+.53*(texelRoughness.g-.54),.2,.9);
@@ -736,6 +744,10 @@ export function atmosphere(k,renderer,camera,sunRay){
         float refSky=smoothstep(-.3,.75,reflectedDir.y);
         vec3 sheen=mix(vec3(.084,.066,.049),vec3(.28,.404,.56),refSky)*ttFill;
         sheen*=(.047+.47*edge+.32*surfaceWet)*spec*spec*ambientVisibility*skyView*cavities;
+        #ifdef TT_KITCHEN
+          // Approximate warm wrap on thin, moist edges with existing local irradiance.
+          sheen+=ttFill*diffuseColor.rgb*vec3(.19,.104,.053)*edge*(1.-foodRoughness)*ambientVisibility;
+        #endif
         #ifdef TT_POLY
           // Warm light through the thin gathered neck. Keep an opaque
           // depth-writing shell, so the contents never bleed through.

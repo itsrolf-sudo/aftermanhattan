@@ -2,7 +2,7 @@
 // All heights are relative to the relevant finished floor.
 import * as T from 'three'
 import {slip} from './flat-textiles.js'
-import {lockerDoor,toolDrawer} from './handling.js'
+import {lockerDoor,toolDrawer,turned} from './handling.js'
 const {PI,sin,cos}=Math,H=PI/2,white=0xffffff,black=0x2a2620,
   bronze=0xc59254,ivory=0xf2e0bb,mid=0x847764,steel=0x554f49,
   ash=0xccac83,teal=0x396564,red=0xaa402b,gold=0xe6b964
@@ -390,16 +390,15 @@ export function refugeLoft(k,r){
   function watch(x,y,z,yaw,flask=false){
     at(x,y,z,yaw,()=>{
       shadow(0,0,0,.21,.175,.65)
-      cyl(0,.048,0,.047,.096,ivory,'metal',12)
-      cyl(0,.096,0,.049,.006,teal,'metal',12)
-      cyl(0,.0995,0,.044,.002,0x37231a,'metal',12)
+      k.mesh(turned([[43,0,steel],[47,5,ivory],[47,92,ivory],[50,96,teal],[44,99,teal],
+        [43,94,ivory],[43,76,0xb99b70],[40,74,0x76462e],[0,74,0x27190f]],12),0,0,0,white,'metal')
       k.mesh(new T.TorusGeometry(.028,.006,4,9,PI),.045,.051,0,ivory,'metal',0,0,-H)
       if(!flask)return
       shadow(-.144,0,-.056,.183,.17)
-      cyl(-.144,.119,-.056,.05,.238,mid,'metal',10)
-      cyl(-.144,.116,-.056,.051,.162,teal,'metal',10)
-      cyl(-.144,.243,-.056,.044,.022,black,'metal',10)
-      cyl(-.144,.273,-.056,.046,.048,ash,'metal',10)
+      k.mesh(turned([[44,0,steel],[50,4,mid],[50,33,ash],[51,35,teal],[51,198,teal],
+        [50,200,mid],[49,224,ash],[42,232,steel],[42,249,black],[46,251,mid],
+        [45,293,ash],[42,297,ivory],[0,297,mid]],10),-.144,0,-.056,white,'metal')
+      print(48,-.144,.121,-.004,.054,.026)
     })
   }
   function log(x,y,z,yaw){
@@ -514,10 +513,13 @@ export function refugeLoft(k,r){
   function medicine(x,z,y){
     at(x,y,z,0,()=>{
       const h=.091+n()*.084
-      cyl(0,h/2,0,.039,h,0x6c3920,'metal',7)
-      cyl(0,h,0,.031,.032,ivory,'metal',7)
-      cyl(0,h*.51,0,.04,h*.57,ivory,'plain',7)
-      cyl(0,h*.68,0,.041,.012,n()>.5?teal:red,'plain',7)
+      const band=n()>.5?teal:red,R=32+4*sin(12*x+50*y),Y=h*1000
+      // Amber glass, banded paper, a constricted shoulder and a tamper cap.
+      k.mesh(turned([[R,0,0x562d19],[R,Y*.22,0x7f4724],[R,Y*.25,ivory],
+        [R,Y*.61,ivory],[R,Y*.68,band],[R,Y*.74,0x733b21],
+        [25,Y-11,0x643817],[29,Y-9,ash],[29,Y+11,ivory],[0,Y+11,0xccc19e]],7),
+        0,0,0,white,'metal')
+      print(45+Math.floor(3.99*(1+sin(x*93+y*27))),0,h*.441,.001*R+.001,.043,.021)
     })
   }
   function clinic(){
@@ -533,7 +535,7 @@ export function refugeLoft(k,r){
     }
     for(let j=0;j<2;j++){
       box(4.584,1.34+j*.436,-12.201,1.886,.052,.287,0xd9c790,'wood')
-      for(let i=0;i<13;i++)medicine(3.767+.119*i,-12.161,1.367+j*.436)
+      for(let i=0;i<13;i++)medicine(3.767+.119*i+.012*sin(i*4+j),-12.18+.032*cos(7*i+j),1.367+j*.436)
     }
     box(4.584,1.299,-12.099,1.677,.027,.031,white,lit)
     powered(4.59,1.171,-11.89,2.3,3.04)
@@ -825,11 +827,11 @@ export function refugeLoft(k,r){
       rod([-.051,.344,0],[-.03,.407,0],.016,tint,'metal')
       rod([-.03,.407,0],[.112,.407,0],.016,tint,'metal')
       rod([.112,.407,0],[.135,.344,0],.016,tint,'metal')
-      cyl(-.106,.353,0,.04,.038,0x383431,'metal',10)
-      cyl(-.106,.374,0,.045,.023,0x964730,'metal',10)
+      k.mesh(turned([[40,342,black],[40,362,steel],[45,364,red],
+        [45,382,0xb55838],[41,386,0x7c3324],[0,385,0x893a29]],10),-.106,0,0,white,'metal')
       box(0,.162,.119,.174,.067,.008,0x33565f,'metal')
-      // Hand-painted white bars on the clean-water tags.
-      for(let i=-1;i<=1;i++)plane(i*.057,.162,.124,.036,.01,ivory,'metal')
+      print(5,0,.162,.124,.167,.056)
+      for(const s of [-1,1])plane(s*.095,.236,.11,.045,.009,ivory,'metal',0,0,-s*.61)
     })
   }
   function storeRack(x,z,yaw,rows,waterRow=-1){
@@ -852,6 +854,21 @@ export function refugeLoft(k,r){
             print(5,-.526,y+.074,.296,.286,.087)
           }else if(rolls){
             for(let t=0;t<3;t++)roll(i*.518,y+(t===2?.196:0),t===2?0:t===0?-.119:.119,.81,t===2?ivory:teal)
+          }else if(cargo[2]===-1||cargo[2]===4){
+            // Folded relief cartons in place of the unmarked metal cases.
+            // The original footprint is clear of the shelving uprights.
+            const h=cargo[0],x=i*.518
+            box(x,y+h/2,0,.89,h,.492,0xc69a67,'cloth')
+            box(x,y+h*.23,.247,.888,h*.42,.004,0xab8156,'cloth')
+            plane(x,y+h+.001,0,.887,.003,steel,'cloth',-H)
+            for(const end of [-1,1]){
+              const u=x+end*.293
+              plane(u,y+h+.002,0,.067,.492,0x987043,'cloth',-H)
+              plane(u,y+h-.038,.248,.067,.077,0x987043,'cloth')
+              plane(u,y+h-.071,.249,.066,.003,0x553f2c,'cloth')
+            }
+            print(cargo[2]===4?4:7,x,y+h*.54,.252,.382,.109)
+            print(46+j,x+.357,y+.074,.252,.105,.049,0,0,.067)
           }else trunk(i*.518,0,y,.894,.498,...cargo)
         }
       }

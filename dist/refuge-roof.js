@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {food,foodMaterial} from './food.js'
 
 // The stair bulkhead and main roof slab belong to the shell. All other
 // heights here are measured from the tar surface, including the two spans.
@@ -10,6 +11,21 @@ export function refugeRoof(k,r){
   const structure=()=>k.stage('Refuge roof'), detail=()=>k.stage('Refuge roof detail',38)
   let seed=7816
   const roll=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+  // Shared low-volume Roma shell with a recessed top, uneven lobes
+  // and darker green shoulders. Ripening fruit uses the same skin as the
+  // sliced tomatoes in the galley. All rows share one material batch.
+  const roma=new T.SphereGeometry(1,7,4),rp=roma.attributes.position
+  const skin=new Float32Array(rp.count*3)
+  for(let j=0;j<rp.count;j++){
+    const u=rp.getX(j),v=rp.getY(j),w=rp.getZ(j)
+    const r=.038*(1-.14*v+.048*Math.cos(3*Math.atan2(u,w)))
+    rp.setXYZ(j,r*u,.049*v*(v>.96?.84:1),r*w)
+    const t=.82+.18*v
+    skin.set([v>.96?.36:t,t,t*.84],j*3)
+  }
+  roma.setAttribute('color',new T.BufferAttribute(skin,3))
+  roma.computeVertexNormals()
+  let ripe
   const tagNames=['WEST   /   ORCHARD','EAST   /   ESSEX','GROW HOUSE   /   04','RAINWATER    1,500 L','ULTRAFILTER    02','DC   •   48 V','RELAY   14.85','BASIL   /   09','ROMA   /   02','SEED STORE',null]
   const labels=k.canvas(512,tagNames.length*88,(ctx,w)=>{
     tagNames.forEach((name,i)=>{
@@ -262,9 +278,14 @@ export function refugeRoof(k,r){
       rod(a,b,.009,0x688040,'plain',5)
       if(j>1)salad(...b,.84,6)
       if(j===3||j===5)for(let i=0;i<3;i++){
-        const u=b[0]+(j===3?-.058:.045)+roll()*.048,v=b[1]-.04*roll(),w=b[2]+i*.064
+        const u=b[0]+(j===3?-.071:.044)+roll()*.031,v=b[1]-.037*roll(),w=b[2]+i*.09
         rod(b,[u,v,w],.005,0x738045,'plain',4)
-        ball(u,v-.03,w,.046,.048,.046,j===3?0xc43717:i?0xe58c27:0x94a450,'plain',7)
+        if(j===3){
+          if(!ripe){
+            ripe=roma.clone()
+            food(k,ripe,'tomato',u,v-.037,w)
+          }else mesh(ripe,u,v-.037,w,i?0xffebe2:0xe2b9a8,foodMaterial(k),0,i*2.4)
+        }else mesh(roma,u,v-.037,w,i?0xeb9226:0x94a450,'metal',0,i*2.4)
       }
       a=b
     }
@@ -691,6 +712,13 @@ export function refugeRoof(k,r){
         box(x,.057,z+.376*s,1.047,.062,.032,pine,'timber')
       }
       for(let j=-2;j<=2;j++)box(x,h+.012,z+.149*j,1.05,.024,.145,j%2?c:pine,'wood')
+      // Nail heads and narrow gaps read as slats when viewed at eye level.
+      for(const dy of [.057,h-.081]){
+        for(const u of [-.453,.453])plane(x+u,dy,z+.393,.017,.017,lead,'metal',0,0,.57)
+      }
+      for(const s of sides){
+        plane(x+s*.205,h*.5,z+.375,.006,h-.13,lead,'wood')
+      }
       tag(9,x,h*.51,z+.377,.642)
     }
     for(let i=0;i<3;i++)crate(2.884+i*1.117,-11.978,i===1?.54:.78,i===0?teal:pine)
