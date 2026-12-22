@@ -8,7 +8,7 @@ const both=[-1,1]
 // The denser wool and goat hide patterns are baked offline. They share
 // the same texture manager as the streets and need no per-room CPU baking.
 function textiles(k){
-  const loader=new T.TextureLoader()
+  const loader=k.loader
   function load(name,colour=true){
     const map=loader.load('assets/hall-'+name+'.webp')
     map.anisotropy=4

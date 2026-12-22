@@ -227,7 +227,7 @@ void main(){
 }`
 
 export function skylines(k){
-  const loader=new T.TextureLoader()
+  const loader=k.loader
   const fronts=loader.load('assets/frontages.webp')
   fronts.colorSpace=T.SRGBColorSpace
   const relief=loader.load('assets/frontages_n.webp')

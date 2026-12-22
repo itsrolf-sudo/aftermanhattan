@@ -252,8 +252,8 @@ void main(){
   }
   gl_FragColor=vec4(cityAir(radiance/max(.001,opacity),dist,P.y,V),opacity);
 }`
-export function glazingBank(){
-  const blockFaces=new T.TextureLoader().load('assets/canyon.webp')
+export function glazingBank(loader=new T.TextureLoader()){
+  const blockFaces=loader.load('assets/canyon.webp')
   const variants=new Map()
   return kind=>{
     if(!variants.has(kind)){

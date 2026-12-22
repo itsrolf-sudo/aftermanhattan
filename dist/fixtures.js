@@ -2,6 +2,7 @@
 // seen only by a reflection or by the station camera. Membership is fixed
 // at construction. The only moving emitters are on the flexible lines.
 import {Color,Vector3,Vector4} from 'three'
+import {shape,mask} from './fixture-mask.js'
 // Bounds include the entire support of the lamps, from the submerged
 // foundations to five metres clear of the highest rooftop light string.
 const nx=26,ny=18,nz=72,count=nx*ny*nz
@@ -53,51 +54,79 @@ export function liveFixtures(k){
   return {records,glints,drivers,update}
 }
 
+// This iteration order is shared with tools/bake-reach.mjs. Only reject
+// cells where even the most optimistic depth sample cannot admit light.
+export const pitch=1
+const factor=2/pitch,bankSize=count*factor**3
+export function footprint(records){
+  return [pitch,nx,ny,nz,tile,columns,...records.map(l=>[...l.p.toArray(),l.span,l.r,l.driver].join(','))].join('/')
+}
+export function visitCells(l,step,emit){
+  // The translation into grid coordinates can round an exact tangent
+  // outwards. Include the boundary on both sides of the plane.
+  const {p}=l,r=l.span+1e-9,x=p.x+26,y=p.y+6,z=p.z+104
+  const w=nx*2/step,h=ny*2/step,d=nz*2/step
+  for(let k=Math.max(0,Math.floor((z-r)/step));k<d&&step*k<=z+r;k++){
+    const dz=Math.max(0,Math.abs(step*(k+.5)-z)-step*.5)
+    for(let j=Math.max(0,Math.floor((y-r)/step));j<h&&step*j<=y+r;j++){
+      const dy=Math.max(0,Math.abs(step*(j+.5)-y)-step*.5)
+      for(let i=Math.max(0,Math.floor((x-r)/step));i<w&&step*i<=x+r;i++){
+        const dx=Math.max(0,Math.abs(step*(i+.5)-x)-step*.5)
+        if(dx*dx+dy*dy+dz*dz<=r*r)emit(i+w*(j+h*k))
+      }
+    }
+  }
+}
+
 // Append both tables to the resident RGBA8 contact sheet. Each header
 // stores a run offset (24 bits) and length. Record positions are fixed
 // point, in the SAME world frame on either side of a cell boundary.
 export function fixtureTable({records,glints}){
-  const counts=new Uint8Array(2*count),first=new Uint32Array(counts.length)
-  function visit(items,base,write){
-    for(const l of items){
-      const {p,span:r}=l,x=p.x+26,y=p.y+6,z=p.z+104
-      for(let k=Math.max(0,(z-r)>>1);k<nz&&2*k<=z+r;k++){
-        const dz=Math.max(0,Math.abs(2*k+1-z)-1)
-        for(let j=Math.max(0,(y-r)>>1);j<ny&&2*j<=y+r;j++){
-          const dy=Math.max(0,Math.abs(2*j+1-y)-1)
-          for(let i=Math.max(0,(x-r)>>1);i<nx&&2*i<=x+r;i++){
-            const dx=Math.max(0,Math.abs(2*i+1-x)-1)
-            if(dx*dx+dy*dy+dz*dz>r*r)continue
-            const cell=base+i+nx*(j+ny*k)
-            if(!write){counts[cell]++;continue}
-            const start=4*first[cell]
-            first[cell]+=base?2:3
-            // 9 fractional bits on X and Y, 8 on Z.
-            const u=Math.round(x*scale),v=Math.round(y*scale),w=Math.round(z*256)
-            bytes[start]=u>>8;bytes[start+1]=v>>8;bytes[start+2]=w>>8
-            bytes[start+3]=base?Math.round(l.intensity*255):Math.round(l.r*32)
-            bytes[start+4]=u;bytes[start+5]=v;bytes[start+6]=w;bytes[start+7]=l.driver
-            if(base)continue
-            bytes[start+8]=Math.round(Math.sqrt(l.c.r)*63)
-            bytes[start+9]=Math.round(Math.sqrt(l.c.g)*63)
-            bytes[start+10]=Math.round(Math.sqrt(l.c.b)*63)
-            bytes[start+11]=l.id
-          }
-        }
+  const reach=shape===footprint(records)?atob(mask):null
+  const lists=new Map()
+  let bit=0
+  function append(cell,id){
+    lists.set(cell,(lists.get(cell)||'')+String.fromCharCode(id))
+  }
+  for(const l of records)visitCells(l,pitch,cell=>{
+    if(!reach||(reach.charCodeAt(bit>>3)&(1<<(bit&7))))append(cell,l.id)
+    bit++
+  })
+  glints.forEach((l,i)=>visitCells(l,2,cell=>append(bankSize+cell,i)))
+
+  // Neighbours often have exactly the same ordered lights. Point them
+  // at one run so the extra spatial precision fits in the resident map.
+  const runs=[new Map(),new Map()]
+  let size=bankSize+count
+  for(const [cell,ids] of lists){
+    const bank=+(cell>=bankSize)
+    if(runs[bank].has(ids))continue
+    runs[bank].set(ids,size)
+    size+=ids.length*(bank?2:3)
+  }
+  const bytes=new Uint8Array(4*size)
+  for(const [cell,ids] of lists){
+    const start=runs[+(cell>=bankSize)].get(ids)
+    bytes[4*cell]=start;bytes[4*cell+1]=start>>8;bytes[4*cell+2]=start>>16;bytes[4*cell+3]=ids.length
+  }
+  for(const bank of [0,1]){
+    const sources=bank?glints:records
+    for(const [ids,first] of runs[bank]){
+      for(let i=0;i<ids.length;i++){
+        const l=sources[ids.charCodeAt(i)],{p}=l
+        const start=4*(first+i*(bank?2:3))
+        const u=Math.round((p.x+26)*scale),v=Math.round((p.y+6)*scale),w=Math.round((p.z+104)*256)
+        bytes[start]=u>>8;bytes[start+1]=v>>8;bytes[start+2]=w>>8
+        bytes[start+3]=bank?Math.round(l.intensity*255):Math.round(l.r*32)
+        bytes[start+4]=u;bytes[start+5]=v;bytes[start+6]=w;bytes[start+7]=l.driver
+        if(bank)continue
+        bytes[start+8]=Math.round(Math.sqrt(l.c.r)*63)
+        bytes[start+9]=Math.round(Math.sqrt(l.c.g)*63)
+        bytes[start+10]=Math.round(Math.sqrt(l.c.b)*63)
+        bytes[start+11]=l.id
       }
     }
   }
-  visit(records,0,false);visit(glints,count,false)
-  let size=counts.length
-  for(let i=0;i<counts.length;i++){
-    first[i]=size
-    size+=counts[i]*(i<count?3:2)
-  }
-  const bytes=new Uint8Array(4*size)
-  for(let i=0;i<counts.length;i++){
-    bytes[4*i]=first[i];bytes[4*i+1]=first[i]>>8;bytes[4*i+2]=first[i]>>16;bytes[4*i+3]=counts[i]
-  }
-  visit(records,0,true);visit(glints,count,true)
   return bytes
 }
 
@@ -107,9 +136,10 @@ vec4 lampWord(int i){
   return round(texelFetch(contactAtlas,ivec2(i&511,1152+(i>>9)),0)*255.);
 }
 ivec2 lampRun(vec3 p,int bank){
-  ivec3 v=ivec3(floor((p+vec3(26.,6.,104.))*.5));
-  if(any(lessThan(v,ivec3(0)))||any(greaterThanEqual(v,ivec3(${nx},${ny},${nz}))))return ivec2(0);
-  vec4 head=lampWord(bank+v.x+${nx}*(v.y+${ny}*v.z));
+  ivec3 dim=ivec3(${nx},${ny},${nz})*(bank==0?${factor}:1);
+  ivec3 v=ivec3(floor((p+vec3(26.,6.,104.))*(bank==0?${(1/pitch).toFixed(1)}:.5)));
+  if(any(lessThan(v,ivec3(0)))||any(greaterThanEqual(v,dim)))return ivec2(0);
+  vec4 head=lampWord(bank+v.x+dim.x*(v.y+dim.y*v.z));
   return ivec2(dot(head.xyz,vec3(1.,256.,65536.)),head.w);
 }
 vec3 bulbPosition(vec3 hi,vec3 lo){
@@ -118,7 +148,7 @@ vec3 bulbPosition(vec3 hi,vec3 lo){
 `
 
 export const glintLookup=fixtureLookup+`
-ivec2 glintRun(vec3 p){return lampRun(p,${count});}
+ivec2 glintRun(vec3 p){return lampRun(p,${bankSize});}
 vec4 filament(int i,float sec,float wind,float circuit){
   vec4 hi=lampWord(i),lo=lampWord(i+1);
   vec3 p=bulbPosition(hi.xyz,lo.xyz);
@@ -155,32 +185,33 @@ float lampShadow(vec3 path,float id,float radius,float d,float cosine){
 // range. Diffuse irradiance and occlusion do not depend on the observer.
 export const localDirect=`
   ivec2 lamps=lampRun(worldPt,0);
-  vec3 localView=transpose(mat3(viewMatrix))*geometryViewDir;
-  vec3 flux=vec3(0.);
-  float coarse=smoothstep(11.,27.,ttRange)*smoothstep(.58,.87,material.roughness);
-  for(int i=0;i<lamps.y;i++){
-    int at=lamps.x+3*i;
-    vec4 hi=lampWord(at),lo=lampWord(at+1);
-    vec4 drive=ttDriver[int(lo.w)];
-    vec3 delta=bulbPosition(hi.xyz,lo.xyz)+drive.xyz-worldPt;
-    float r=hi.w*(1./32.);
-    float d2=dot(delta,delta);
-    float nl=dot(nWorld,delta);
-    if(d2>=r*r||nl<=0.||drive.w<=0.)continue;
-    float inv=inversesqrt(max(.000001,d2)),d=d2*inv;
-    vec4 rgb=lampWord(at+2);
-    float visible=lampShadow(-delta,rgb.w,r,d,nl*inv);
-    if(visible<=0.)continue;
-    float t=d2/(r*r);
-    vec3 color=rgb.xyz*(1./63.);
-    vec3 lightFlux=color*color*(drive.w*visible*pow2(1.-t*t)*nl*inv/max(.029,d2));
-    flux+=lightFlux;
-    // Preserve sharp wet and metallic highlights at every distance.
-    vec3 brdf=material.specularColor*.225;
-    if(coarse<1.)brdf=mix(BRDF_GGX(delta*inv,localView,nWorld,material),brdf,coarse);
-    reflectedLight.directSpecular+=lightFlux*brdf;
+  if(lamps.y>0){
+    vec3 flux=vec3(0.);
+    float coarse=smoothstep(11.,27.,ttRange)*smoothstep(.58,.87,material.roughness);
+    for(int i=0;i<lamps.y;i++){
+      int at=lamps.x+3*i;
+      vec4 hi=lampWord(at),lo=lampWord(at+1);
+      vec4 drive=ttDriver[int(lo.w)];
+      vec3 delta=bulbPosition(hi.xyz,lo.xyz)+drive.xyz-worldPt;
+      float r=hi.w*(1./32.);
+      float d2=dot(delta,delta);
+      float nl=dot(nWorld,delta);
+      if(d2>=r*r||nl<=0.||drive.w<=0.)continue;
+      float inv=inversesqrt(max(.000001,d2)),d=d2*inv;
+      vec4 rgb=lampWord(at+2);
+      float visible=lampShadow(-delta,rgb.w,r,d,nl*inv);
+      if(visible<=0.)continue;
+      float t=d2/(r*r);
+      vec3 color=rgb.xyz*(1./63.);
+      vec3 lightFlux=color*color*(drive.w*visible*pow2(1.-t*t)*nl*inv/max(.029,d2));
+      flux+=lightFlux;
+      // Preserve sharp wet and metallic highlights at every distance.
+      vec3 brdf=material.specularColor*.225;
+      if(coarse<1.)brdf=mix(BRDF_GGX(delta*inv,localView,nWorld,material),brdf,coarse);
+      reflectedLight.directSpecular+=lightFlux*brdf;
+    }
+    reflectedLight.directDiffuse+=flux*BRDF_Lambert(material.diffuseColor);
   }
-  reflectedLight.directDiffuse+=flux*BRDF_Lambert(material.diffuseColor);
 `
 
 // The source field, visibility and sky probes stay resident. Compile the

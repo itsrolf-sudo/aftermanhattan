@@ -9,7 +9,7 @@ global.Path2D=class {}
 global.document={createElement:()=>({getContext:()=>context}),createElementNS:()=>({addEventListener:()=>{}})}
 const {createKit}=await import('../dist/kit.js')
 const {district}=await import('../dist/city.js')
-const {liveFixtures,fixtureTable,columns,tile,prepareReceivers}=await import('../dist/fixtures.js')
+const {liveFixtures,fixtureTable,columns,tile,prepareReceivers,pitch,footprint,visitCells}=await import('../dist/fixtures.js')
 const {contactField}=await import('../dist/contact.js')
 const {visibility,selectRooms}=await import('../dist/visibility.js')
 const k=createKit(new T.Scene())
@@ -21,42 +21,77 @@ const field=contactField([],table)
 assert(field.image.height<=2048)
 assert.deepEqual(field.image.data.subarray(512*1152*4,512*1152*4+table.length),table)
 const unpack=(u,j)=>((table[u+j]<<8)+table[u+4+j])/(j===2?256:512)-[26,6,104][j]
-// Independently enumerate sphere/box intersections, including the rounded
-// radius and cable margin. On both sides of a boundary the light's position,
-// phase, colour and visibility address must be identical.
-let peak=0,total=0,end=2*count
+const {shape}=await import('../dist/fixture-mask.js')
+assert.equal(footprint(records),shape,'Rebuild the lamp reach mask')
+const direct=count*(2/pitch)**3
+const run=i=>table[4*i]+256*table[4*i+1]+65536*table[4*i+2]
+let peak=0,total=0,blocked=0
+const used=new Uint8Array(table.length/4)
 for(const bank of [0,1]){
  const sources=bank?glints:records,stride=bank?2:3
+ const step=bank?2:pitch,w=nx*2/step,h=ny*2/step
  for(const {p,span} of sources){
    assert(Math.abs(p.x)+span<26&&Math.abs(p.z+32)+span<72&&Math.abs(p.y-12)+span<18)
  }
  const box=new T.Box3()
- for(let i=0;i<count;i++){
-   const x=i%nx*2-26,y=Math.floor(i/nx)%ny*2-6,z=Math.floor(i/(nx*ny))*2-104
-   box.min.set(x,y,z);box.max.set(x+2,y+2,z+2)
-   const h=(i+count*bank)*4,n=table[h+3]
-   assert.equal(table[h]+256*table[h+1]+65536*table[h+2],end)
-   let seen=0
+ for(let i=0;i<(bank?count:direct);i++){
+   const x=i%w*step-26,y=Math.floor(i/w)%h*step-6,z=Math.floor(i/(w*h))*step-104
+   box.min.set(x,y,z);box.max.set(x+step,y+step,z+step)
+   const cell=i+direct*bank,n=table[4*cell+3]
+   let pos=run(cell),seen=0
+   if(n)assert(pos>=direct+count&&pos+n*stride<=used.length)
    for(const l of sources){
-     if(box.distanceToPoint(l.p)>l.span)continue
-     const a=end*4
+     if(box.distanceToPoint(l.p)>l.span+1e-9)continue
+     const a=pos*4
+     if(!bank&&(seen===n||table[a+11]!==l.id)){blocked++;continue}
      assert(Math.abs(unpack(a,0)-l.p.x)<.001&&Math.abs(unpack(a,1)-l.p.y)<.001&&Math.abs(unpack(a,2)-l.p.z)<.002)
      assert.equal(table[a+7],l.driver)
      if(bank)assert(Math.abs(l.intensity-table[a+3]/255)<.002)
      else{
-       assert.equal(table[a+11],l.id)
        assert(Math.abs(table[a+3]/32-l.r)<.016)
        for(const [j,c] of l.c.toArray().entries())assert(Math.abs(table[a+8+j]/63-Math.sqrt(c))<.008)
        assert(drivers[l.driver])
      }
-     end+=stride;seen++
+     used.fill(1,pos,pos+stride)
+     pos+=stride;seen++
    }
    assert.equal(n,seen)
    if(!bank)peak=Math.max(peak,n)
    total+=n
  }
 }
-assert.equal(4*end,table.length)
+assert(used.subarray(direct+count).every(Boolean))
+assert(blocked>0)
+// Editing even one emitter must fall back to complete intersecting
+// spheres until the mask has been baked again.
+const edited=records.map(l=>({...l,p:l.p.clone()}))
+edited[0].p.x+=.005
+assert.notEqual(footprint(edited),shape)
+const unmasked=fixtureTable({records:edited,glints})
+let potential=0
+for(let i=0;i<direct;i++)potential+=unmasked[i*4+3]
+let expected=0
+for(const l of edited){
+  const p=l.p,span=l.span+1e-9
+  for(let z=-104;z<40;z+=pitch)for(let y=-6;y<30;y+=pitch){
+    const dz=Math.max(0,z-p.z,p.z-z-pitch)
+    const dy=Math.max(0,y-p.y,p.y-y-pitch)
+    if(dz*dz+dy*dy>span*span)continue
+    for(let x=-26;x<26;x+=pitch){
+      const dx=Math.max(0,x-p.x,p.x-x-pitch)
+      if(dx*dx+dy*dy+dz*dz<=span*span)expected++
+    }
+  }
+}
+assert.equal(potential,expected)
+// Compare work at equal spatial density. Each original two-metre query
+// occupies eight new cells. This is a volume average, not a frame time.
+let previousVolume=0
+for(const l of records)visitCells(l,2,()=>{previousVolume+=8})
+const activeVolume=expected-blocked
+assert(activeVolume<previousVolume*.55,'Direct light list coverage grew')
+assert(peak<=12,'Direct loop length grew')
+assert(table.length<=1600*1024,'Fixture sheet exceeded 1600 KiB')
 const power=c=>drivers[records[k.lights.concat(k.accents).findIndex(l=>l.control===c)].driver].w
 lights.update(0,.6)
 assert.equal(power('lights'),1);assert.equal(power('fire'),1);assert.equal(power('cooker'),0)
@@ -78,6 +113,34 @@ const depth=ctx.getImageData(0,0,image.width,image.height).data
 function distance(i,u,v){
  const x=i%columns*tile+u,y=image.height-1-(Math.floor(i/columns)*tile+v)
  return depth[4*(x+y*image.width)]*records[i].r/255
+}
+// Sample centre rays and the edges of the interpolation footprint.
+// Independently test potential receivers right out to the shadow ramp,
+// including the quantised position, distance and both cable extremes.
+let samples=0
+for(const l of records){
+ const r=Math.round(l.r*32)/32
+ const x=Math.round((l.p.x+26)*512)/512,y=Math.round((l.p.y+6)*512)/512,z=Math.round((l.p.z+104)*256)/256
+ for(let v=0;v<tile;v++)for(let u=0;u<tile;u++){
+   const len=Math.min(r,(distance(l.id,u,v)*r/l.r+.066)/.898)
+   for(let j=-1;j<=1;j++){
+     let a=2*(Math.min(tile-.001,Math.max(.001,u+.5+j*.99))/tile)-1
+     let c=2*(Math.min(tile-.001,Math.max(.001,v+.5+(u%2?1:-1)*j*.99))/tile)-1
+     const b=Math.abs(a)+Math.abs(c)-1
+     if(b>0){a-=Math.sign(a)*b;c-=Math.sign(c)*b}
+     const ray=len/Math.hypot(a,b,c),s=l.driver>=6?j:0
+     for(const ratio of [.43,.79,.99999]){
+       const t=ray*ratio
+       const i=Math.floor((x+t*a)/pitch)+52/pitch*(Math.floor((y+t*b+.11*s)/pitch)+36/pitch*Math.floor((z+t*c+.12*s)/pitch))
+       const first=run(i)*4
+       let p=first+11
+       const end=first+table[4*i+3]*12
+       while(p<end&&table[p]!==l.id)p+=12
+       if(p>=end)throw Error('Missed ray '+[l.id,u,v,i].join('/'))
+       samples++
+     }
+   }
+ }
 }
 // Four landings, the open double-height hall, the bodega ceiling, the
 // transparent shop window and the solid outer brick wall opposite it.
@@ -128,4 +191,4 @@ assert.deepEqual(loaded,['-12','12'])
 cam.position.z=-40
 warm(cam.position,cam,1/60,false)
 assert.deepEqual(loaded,['-12','12','-72'])
-console.log({sources:records.length,glints:glints.length,peak,total,table:table.length,bulbs:bulbs.length})
+console.log({sources:records.length,glints:glints.length,peak,total,blocked,previousVolume,activeVolume,samples,table:table.length,bulbs:bulbs.length})

@@ -425,16 +425,16 @@ export function atmosphere(k,renderer,camera,sunRay){
   const sunlight=sunCache(k,renderer,camera,sun)
   wetSetup(k,uniform)
   const fixtures=liveFixtures(k)
-  const lampDepth=new T.TextureLoader().load('assets/lamp-depth.webp')
+  const lampDepth=k.loader.load('assets/lamp-depth.webp')
   lampDepth.format=T.RedFormat
   lampDepth.minFilter=lampDepth.magFilter=T.LinearFilter
   lampDepth.generateMipmaps=false
   uniform.ttLampDepth={value:lampDepth}
   uniform.ttDriver={value:fixtures.drivers}
   uniform.contactAtlas=k.lampGrid={value:contactField(k.walls,fixtureTable(fixtures))}
-  uniform.ttProbes=lightField()
-  uniform.ttRooms={value:new T.TextureLoader().load('assets/room-returns.webp')}
-  const receivers=new T.TextureLoader().load('assets/penumbra.webp')
+  uniform.ttProbes=lightField(k.loader)
+  uniform.ttRooms={value:k.loader.load('assets/room-returns.webp')}
+  const receivers=k.loader.load('assets/penumbra.webp')
   receivers.generateMipmaps=false
   receivers.minFilter=T.LinearFilter
   uniform.ttGround={value:receivers}
@@ -451,7 +451,10 @@ export function atmosphere(k,renderer,camera,sunRay){
       '$1 if(dot(geometryNormal,directLight.direction)>0.&&openToKey){ $2 }')
     .replace('getDirectionalLightInfo( directionalLight, directLight );',
       'getDirectionalLightInfo( directionalLight, directLight ); directLight.color*=cloudShadow(worldPt);')
-  const litDirect=direct.replace('IncidentLight directLight;','IncidentLight directLight;'+localDirect)
+  // Keep the world-space view available for the bounce and wet terms.
+  // Accumulate the fixture contributions just before totals are combined
+  // so material temporaries do not have to survive the whole lamp loop.
+  const litDirect=direct+'\n vec3 localView=transpose(mat3(viewMatrix))*geometryViewDir;\n'
   const matSet=new Set()
   scene.traverse(a=>{
     const m=a.material
@@ -727,7 +730,7 @@ export function atmosphere(k,renderer,camera,sunRay){
         irradiance*=cavities*ttFill*mix(vec3(1.),vec3(.72,.82,.97),ttStorm);
         irradiance+=ttFlash*vec3(1.28,1.47,2.)*ambientVisibility*(.29+facingUp);
         `+practicalGLSL+wetReflection)+`
-      `).replace('#include <opaque_fragment>',`
+      `).replace('#include <aomap_fragment>','$&'+(m.flatSheet?'':'\n'+localDirect)).replace('#include <opaque_fragment>',`
         outgoingLight=outgoingLight*mottled+sheen;
         // A soft, short-throw dive light recovers lettering and warm
         // pigment within arm’s reach, including during a power outage.

@@ -2,8 +2,7 @@ import * as T from 'three'
 
 // Precompute the cracked tile field with tools/bake-tile.cjs. The two
 // images have a common grout datum and roughness in the normal alpha.
-export function ceramic(){
-  const loader=new T.TextureLoader()
+export function ceramic(loader=new T.TextureLoader()){
   function field(name){
     const t=loader.load('assets/'+name+'.webp')
     t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4

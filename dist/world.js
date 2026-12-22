@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {uploadPrints} from './residency.js'
 import {createKit} from './kit.js'
 import {weatherSystem} from './storm.js'
 import {rain} from './rain.js'
@@ -31,11 +32,14 @@ export function world(renderer,w,h,q=1){
   return task.value
 }
 export function* worldSteps(renderer,w,h,q=1,canPresent,loader){
-  const scene=new T.Scene(),k=createKit(scene,loader)
+  const prints=[],scene=new T.Scene(),k=createKit(scene,loader,prints)
   const camera=new T.PerspectiveCamera(58,w/h,.055,650)
   const sun=new T.Vector3(.392,.748,-.842).normalize()
   yield 'Loading the surface textures…'
-  yield* districtSteps(k)
+  for(const job of districtSteps(k)){
+    uploadPrints(prints,renderer)
+    yield job
+  }
   const weather=k.weather=weatherSystem(k)
   const river=water(k,renderer,camera,sun)
   k.batch()
@@ -53,6 +57,7 @@ export function* worldSteps(renderer,w,h,q=1,canPresent,loader){
   const loose=k.litter=litterField(k)
   const showLitter=litterArt(k,loose.items,camera)
   const coverage=interiorDepth(k,camera)
+  uploadPrints(prints,renderer)
   const light=atmosphere(k,renderer,camera,sun)
   camera.layers.enable(1)
   const precipitation=rain(k,camera),strike=lightning(k,camera)

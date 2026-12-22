@@ -171,8 +171,8 @@ else{
 }
 `
 
-export function pigeonMaterial(map){
-  const texture=new T.TextureLoader().load('assets/pigeon_vane.webp')
+export function pigeonMaterial(map,loader=new T.TextureLoader()){
+  const texture=loader.load('assets/pigeon_vane.webp')
   texture.wrapS=texture.wrapT=T.RepeatWrapping
   texture.anisotropy=3
   const material=new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:.83})

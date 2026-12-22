@@ -162,8 +162,8 @@ function anatomy(level){
   return g
 }
 
-export function coat(){
-  const {map,normalMap}=ratPelt()
+export function coat(loader){
+  const {map,normalMap}=ratPelt(loader)
   const geometry=[0,1,2].map(anatomy)
   const mat=new T.MeshStandardMaterial({map,normalMap,vertexColors:true,
     normalScale:new T.Vector2(.46,.46),side:T.DoubleSide,roughness:.92})

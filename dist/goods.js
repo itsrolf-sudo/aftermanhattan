@@ -22,7 +22,7 @@ const edge={
 // across the atlas. Small dents in foil, paper grain and ribbed caps have
 // different profiles even on adjacent labels.
 function makeMaterial(k){
-  const map=new T.TextureLoader().load('assets/goods.webp')
+  const map=k.loader.load('assets/goods.webp')
   map.colorSpace=T.SRGBColorSpace
   map.anisotropy=4
   const mat=new T.MeshStandardMaterial({map,roughness:1,metalness:1})

@@ -23,7 +23,7 @@ function contact(){
 export function ratColony(k,camera){
   const {rats,nav,update}=ratBrain(k)
   k.ratSounds=rats
-  const shared=coat(),pool=[],candidates=[],shadow=contact()
+  const shared=coat(k.loader),pool=[],candidates=[],shadow=contact()
   const frustum=new T.Frustum(),projection=new T.Matrix4(),bounds=new T.Sphere(new T.Vector3(),.39)
   // The district has many home ranges but only four physical rigs. A
   // dormant animal holds a path, a few scalars and no graphics buffers.

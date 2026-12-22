@@ -237,9 +237,9 @@ The new cues use the positional mixer and the recordings credited in `dist/LITTE
 
 ### Light, shelter and materials
 
-At night, walk toward the bodega and look past the display case at the back counter. In Orchard House, face the upper rail from the common room and switch off the main circuit. The fire, lanterns and table candles have separate power. See the [lighting checks](tests/lighting.md) for test results, performance and limitations.
+At night, walk toward the bodega and look past the display case at the back counter. In Orchard House, face the upper rail from the common room and switch off the main circuit. The fire, lanterns and table candles have separate power. See the [lighting checks](tests/lighting.md) for test results, performance and limitations. The [portrait performance report](tests/portrait-v36.md) covers the revised light grid, memory and route timing.
 
-The main view, surveillance cameras and canal reflection all use the same district grid. Each two-metre cell lists every lamp whose range overlaps it. The shader uses each surface's position to find its lights, then evaluates distance falloff, surface orientation and occlusion. A separate list supplies reflected bulb highlights and backlit rain. The room furniture can stream out while the luminous meshes retain the window, floor and frustum tests. Static apartment surfaces use their existing high-resolution light sheet.
+The main view, surveillance cameras and canal reflection all use the same district grid. Each one-metre cell lists the lamps that can reach it, including the soft edge of every shadow. The shader uses each surface's position to find its lights, then evaluates distance falloff, surface orientation and occlusion. A separate two-metre grid supplies reflected bulb highlights and backlit rain. The room furniture can stream out while the luminous meshes retain the window, floor and frustum tests. Static apartment surfaces use their existing high-resolution light sheet.
 
 The geometry contributes to a static three-dimensional light field with 2.16 million cells spaced 40 cm apart. Thirty-two directional sweeps estimate how much sky reaches each cell. A separate local diffusion calculation estimates enclosure and the spread of light from 145 fixtures, with additional contributions from small bulb strings. The three channels share a single WebP containing 60 horizontal slices. Two filtered samples interpolate the field at each shaded surface. A small offset along the face normal helps stop light passing through thin walls.
 
@@ -362,6 +362,7 @@ g++ -O3 -std=c++17 -pthread tools/courtyard.cpp -o "$work/trace"
 node tools/bake-courtyard.mjs "$work"
 g++ -O3 -std=c++17 -pthread tools/lamp-depth.cpp -o "$work/lamps"
 node tools/bake-lamps.mjs "$work"
+node tools/bake-reach.mjs
 node tools/bake-light.mjs
 node tests/fixtures.mjs
 node tests/courtyard.mjs
@@ -372,7 +373,7 @@ To recreate the new interior textures, run `node tools/bake-tile.cjs`, `node too
 For testing, `node tests/indoor-audio.mjs` checks the compressor and shelter ambience. `STABILITY=1 ROOMS=1 W=264 node tests/renderer.cjs` includes the 16 additional room cameras at each quality setting, with daylight, night storms and a foggy dawn on emergency power. `INTERIORS=1` in the paired timing test fixes both cameras to the same two clear walking routes and rejects blocked runs.
 
 1. Run `node tools/surfaces.cjs` to regenerate cotton duck and worn enamel.
-2. After changing solid geometry or changing the order, placement or reach of a lamp, rebuild both lamp depth and indirect light with the commands above. The indirect bake records sky visibility, local enclosure and light from fixtures. It uses the game geometry and a stubbed painting context.
+2. After changing solid geometry or changing the order, placement or reach of a lamp, rebuild both lamp depth and indirect light with the commands above. The reach mask keeps every direction that can transmit light through the filtered shadow map. The indirect bake records sky visibility, local enclosure and light from fixtures. It uses the game geometry and a stubbed painting context.
 3. Run `node tests/district.mjs` to check the atlas, material channels and layout. Set `PAIR_DIST=/path/to/version14/dist` for exact comparisons of walls, floors, ramps, ladders, doors, pilings, lights, shelters and the placement seed.
 4. After changing the street layout, run `REFLECTION_ATLAS=dist/assets/canyon.webp Q=2 node tests/renderer.cjs` from the project root to rebuild the two rows of window reflections. This command uses the same optional test dependencies and captures eight tiles from the world with glass reflections disabled.
 

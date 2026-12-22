@@ -670,7 +670,7 @@ function rack(k){
 // One compressed sheet for the bodega. The kitchen wall and the cans on
 // the shelves use the same fictional brands printed on the shipping cases.
 function provisions(k){
- const map=new T.TextureLoader().load('assets/provisions.webp')
+ const map=k.loader.load('assets/provisions.webp')
  map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
  const material=new T.MeshStandardMaterial({map,roughness:.87})
  function decal(i,x,y,z,w,h,ink=W){

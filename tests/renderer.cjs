@@ -13,6 +13,8 @@
 // ROUND_TRIP=1 settles at the starting point before the normal ten-frame
 // approach, then walks back halfway through the timed interval.
 // No audio, DOM input, compositor, loading, shader warmup or image readback in timed frames.
+// CAPTURE_ROUTE writes raw RGBA8 frames for a separate fidelity run. Do
+// not use timing results from a capture run to judge performance.
 const fs=require('node:fs'), path=require('node:path'), {performance}=require('node:perf_hooks');
 const esbuild=require('esbuild');
 const {createCanvas,loadImage,Path2D}=require('@napi-rs/canvas');
@@ -294,6 +296,8 @@ async function walk(city,p,ren){
     await city.prepareInteractions()
   }
   gl.finish();checkGL('setup');
+  const capture=env.CAPTURE_ROUTE&&new Uint8Array(w*h*4)
+  if(capture)fs.writeFileSync(env.CAPTURE_ROUTE,'')
   for(const digit of which){
     const i=+digit, name=names[i], samples=[];
     if(env.PROPS==='1'){
@@ -337,6 +341,10 @@ async function walk(city,p,ren){
       const submitted=performance.now();gl.finish();
       const ms=performance.now()-start;
       const elapsedMs=timer?elapsed():undefined;
+      if(capture){
+        gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,capture)
+        fs.appendFileSync(env.CAPTURE_ROUTE,capture)
+      }
       checkGL(name+' '+j);
       const {calls,triangles,frame}=ren.info.render;
       if(!calls||!triangles||!Number.isFinite(ms))throw Error('Invalid render statistics');

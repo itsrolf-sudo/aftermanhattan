@@ -9,6 +9,13 @@ function releasePixels(texture){
   if(!image?.width||!image.height)return
   // Keep size metadata for tools and UV transforms. The renderer has
   // finished texImage and mip generation when it invokes onUpdate.
+  // Large generated sign sheets own their bottom-up RGBA buffer. Return
+  // that allocation immediately, even on a long collection interval.
+  if(texture.isDataTexture&&texture.userData.printSheet){
+    const data=image.data
+    if(data&&data.buffer.byteLength===data.byteLength)
+      data.buffer.transferToFixedLength?.(0)
+  }
   texture.onUpdate=null
   texture.image={width:image.width,height:image.height}
   if(texture.isCanvasTexture&&image.getContext){
@@ -17,8 +24,19 @@ function releasePixels(texture){
   }
 }
 
-// Schedule the large street material library separately from the smaller
-// prop maps. Keep the manager's normal progress/error contract (including
+// Flush only finished, non-aliased print sheets. A material can change
+// wrap and filtering during the construction job that paints the sheet.
+// Canvas-backed sources for later composites are never in this list.
+export function uploadPrints(prints,renderer){
+  for(const t of prints){
+    t.onUpdate=releasePixels
+    renderer.initTexture(t)
+  }
+  prints.length=0
+}
+
+// One bounded queue for the district, lighting and actor libraries.
+// Keep the manager's normal progress/error contract (including
 // offline URL remapping). Only admit another decoded plate after its
 // predecessor has been uploaded with its final wrap, format and mip setup.
 export function surfaceQueue(renderer,limit=3,manager=T.DefaultLoadingManager){

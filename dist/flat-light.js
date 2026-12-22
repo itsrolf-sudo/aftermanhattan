@@ -7,7 +7,7 @@ import * as T from 'three'
 export const extent=1536
 const {abs,round,min,max}=Math
 
-export function roomSheets(address,mats){
+export function roomSheets(address,mats,loader=new T.TextureLoader()){
   const shelves=[],targets=[],origin=new T.Vector3(),u=origin.clone(),v=u.clone()
   const api={add,seal,address,visit:null}
   function add(mesh,quads){
@@ -76,7 +76,7 @@ export function roomSheets(address,mats){
       }
     }
     api.counts={density,rectangles:shelves.length,vertices,rows}
-    const sheet=new T.TextureLoader().load('assets/'+address.bake+'.webp')
+    const sheet=loader.load('assets/'+address.bake+'.webp')
     sheet.minFilter=sheet.magFilter=T.LinearFilter
     sheet.generateMipmaps=false
     for(const {local} of targets)local.flatSheet=sheet

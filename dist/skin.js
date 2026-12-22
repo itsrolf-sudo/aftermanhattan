@@ -5,7 +5,7 @@
 import * as T from 'three'
 
 export function skinMaterial(k){
-  const loader=new T.TextureLoader()
+  const loader=k.loader
   function tile(file){
     const map=loader.load('assets/'+file+'.webp')
     map.wrapS=map.wrapT=T.RepeatWrapping

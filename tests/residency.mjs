@@ -3,7 +3,7 @@ import {registerHooks} from 'node:module'
 import * as T from '../dist/three.module.min.js'
 const three=new URL('../dist/three.module.min.js',import.meta.url).href
 registerHooks({resolve(name,context,next){return next(name==='three'?three:name,context)}})
-const {surfaceQueue,staticMaps}=await import('../dist/residency.js')
+const {surfaceQueue,staticMaps,uploadPrints}=await import('../dist/residency.js')
 
 const original=T.ImageLoader.prototype.load
 try{
@@ -46,6 +46,25 @@ try{
     assert(list.every((t,i)=>i===3||t.image.width===1024&&!t.image.data))
   }
 }finally{T.ImageLoader.prototype.load=original}
+
+// The print step may discard pixels only after the driver has seen them.
+// Retain an aliased backing store, e.g. a slice of a larger sprite sheet.
+const whole=new Uint8Array(1024),partial=whole.subarray(0,512)
+const sheets=[new T.DataTexture(partial,8,16),new T.DataTexture(new Uint8Array(512),8,16)]
+for(const t of sheets)t.userData.printSheet=true
+const printed=[...sheets],owned=sheets[1].image.data
+let sent=0
+uploadPrints(sheets,{initTexture(t){
+  assert.equal(t.image.data.byteLength,512)
+  sent++
+  t.onUpdate(t)
+  assert.equal(t.onUpdate,null)
+}})
+assert.equal(sent,2)
+assert.equal(sheets.length,0)
+assert.equal(whole.byteLength,1024)
+if(owned.buffer.transferToFixedLength)assert.equal(owned.byteLength,0)
+for(const t of printed)assert.deepEqual(t.image,{width:8,height:16})
 
 // Range alone does not imply disposal. A store with a silhouette is
 // evictable, while a hidden roof can reuse its original GPU buffer.

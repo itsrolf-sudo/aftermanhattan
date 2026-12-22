@@ -4,7 +4,7 @@
 // node tools/offline.cjs /tmp/after.html && node tests/presentation.cjs /tmp/after.html
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
 const {JSDOM}=require('jsdom'),{createCanvas,Path2D,Image}=require('@napi-rs/canvas')
-// PORTRAIT_BOOT=1 measures decoded image bytes waiting on the first
+// Both layouts measure decoded image bytes waiting on the first
 // texture upload, independent of the driver's own allocations.
 const portrait=process.env.PORTRAIT_BOOT==='1'
 const width=portrait?234:384,height=portrait?416:216
@@ -53,7 +53,7 @@ d.createElementNS=(ns,name,...args)=>{
   if(name!=='img')return createNS(ns,name,...args)
   const image=new Image()
   image.addEventListener=(n,fn)=>{
-    image['on'+n]=!portrait||n!=='load'?fn:function(...args){
+    image['on'+n]=n!=='load'?fn:function(...args){
       decoded.add(image)
       loaded++
       waiting+=4*image.width*image.height
@@ -70,7 +70,7 @@ for(const name of ['texImage2D','texSubImage2D']){
     const image=args.at(-1)
     if(image instanceof Image||image?.getContext){
       const {width:x,height:y}=image
-      if(portrait&&decoded.delete(image)){
+      if(decoded.delete(image)){
         waiting-=4*x*y
         uploaded++
       }
@@ -140,10 +140,10 @@ async function main(){
   assert.equal($('percent').textContent,'100%')
   assert.ok($('load').classList.contains('ready'))
   if(portrait){
-    assert.ok(loaded>=50&&uploaded>=25&&waiting>=0)
-    if(process.env.MAX_PENDING_MIB){
-      assert(highWater<=Number(process.env.MAX_PENDING_MIB)*1048576,'Decoded image queue peaked at '+highWater+' bytes')
-    }
+    assert.ok(loaded>=50)
+    assert.equal(uploaded,loaded,'A decoded surface was left for first use')
+    assert.equal(waiting,0)
+    assert(highWater<=Number(process.env.MAX_PENDING_MIB||32)*1048576,'Decoded image queue peaked at '+highWater+' bytes')
     assert.equal(canvas.width,width)
     assert.equal(canvas.height,height)
     console.log('Portrait boot',JSON.stringify({loaded,uploaded,peakDecodedBytes:highWater,pendingBytes:waiting,rssMaxKiB:process.resourceUsage().maxRSS}))
@@ -164,6 +164,7 @@ async function main(){
     w.dispatchEvent(new w.Event('pagehide'))
     return
   }
+  console.log('Desktop boot',JSON.stringify({loaded,uploaded,peakDecodedBytes:highWater,pendingBytes:waiting,rssMaxKiB:process.resourceUsage().maxRSS}))
   key('Enter')
   // Desktop starts on a fixed tier. Exercise that default first and
   // explicitly opt into the adaptive controller before testing resizes.
@@ -213,6 +214,6 @@ async function main(){
   key('KeyH')
   await step();check(1)
   w.dispatchEvent(new w.Event('pagehide'))
-  console.log('Desktop presentation passed',{probes,changes})
+  console.log('Desktop presentation passed',JSON.stringify({probes,changes,rssMaxKiB:process.resourceUsage().maxRSS}))
 }
 main().catch(error=>{console.error(error);process.exitCode=1})

@@ -9,7 +9,7 @@ const {PI,sin,cos}=Math,H=PI/2,white=0xffffff,black=0x2a2620,
 // Shared screen prints, book cloth, repair tags and diagrams. The illustrations
 // live on one atlas so books of different heights and covers batch together.
 function printworks(k){
-  const sheet=new T.TextureLoader().load('assets/loft-art.webp')
+  const sheet=k.loader.load('assets/loft-art.webp')
   sheet.colorSpace=T.SRGBColorSpace
   sheet.anisotropy=4
   const map=new T.MeshStandardMaterial({map:sheet,roughness:.78})

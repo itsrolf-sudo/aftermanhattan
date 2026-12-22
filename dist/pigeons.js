@@ -33,7 +33,7 @@ export function pigeons(k,camera){
   const seats=roosts(k).concat(wires.perches)
   const brain=k.pigeons=pigeonBrain(k,seats)
   const birds=k.pigeonSounds=brain.birds
-  const count=birds.length,rig=palette(count),mat=pigeonMaterial(rig.map)
+  const count=birds.length,rig=palette(count),mat=pigeonMaterial(rig.map,k.loader)
   const levels=[],patch=contacts(count)
   const bounds=new T.Sphere(new T.Vector3(),.43),vp=new T.Matrix4(),frustum=new T.Frustum()
   const place=new T.Object3D(),candidates=[]

@@ -42,7 +42,7 @@ function sheet(w,h,paint) {
   return m
 }
 function canvas(w,h,paint,opts={}){return new T.MeshStandardMaterial({map:sheet(w,h,paint),roughness:.8,...opts})}
-function library(loader=new T.TextureLoader()) {
+function library(loader) {
   const cache={}
   function tex(n,srgb=false){
     if(!cache[n]){
@@ -133,7 +133,7 @@ function library(loader=new T.TextureLoader()) {
     timber:pbr('wood_planks_grey',0xffeacf),wood:pbr('rough_wood',0xffede1,0,1.15,.93),
     iron:pbr('rusty_metal_04',0xa3a59c,.35),concrete:pbr('concrete_wall_007',white),roof:pbr('tarred_gravel',white),
     rope:standard({color:0xba9b68}),cloth,
-    tile:ceramic()
+    tile:ceramic(loader)
   }
 }
 const units={brick:3.25,brick2:3.25,concrete:3.5,wood:2.65,timber:2.8,roof:2,cloth:.47,iron:1.8,metal:.69,tile:2.44,
@@ -190,7 +190,15 @@ function cylinder(ratio,sides){
   body.setIndex(index)
   return body
 }
-export function createKit(scene,loader){
+export function createKit(scene,loader=new T.TextureLoader(),prints){
+  function paint(w,h,draw,opts){
+    const material=canvas(w,h,draw,opts)
+    if(prints&&material.map.isDataTexture){
+      material.map.userData.printSheet=true
+      prints.push(material.map)
+    }
+    return material
+  }
   let seed=154186,rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   const pick=a=>a[Math.floor(rand()*a.length)]
   const mats=library(loader),lit=new Map(),cache=new Map()
@@ -509,7 +517,7 @@ export function createKit(scene,loader){
     if(!stages.has(label)){
       const group=new T.Group()
       group.name=label;group.userData.range=distance
-      if(residence)group.flat=roomSheets(residence,mats)
+      if(residence)group.flat=roomSheets(residence,mats,loader)
       group.userData.submerged=label.startsWith('Submerged ')
       if(label.startsWith('Inside ')){
         const far=group.silhouette=new T.Group()
@@ -546,5 +554,5 @@ export function createKit(scene,loader){
     }
     section=new T.Group();section.name=label;section.userData.range=distance;scene.add(section)
   }
-  return {scene,shelter,audioShelters,halos,halo,glazing:glazingBank(),rand,pick,at,world,yaw:()=>angle,box,plane,rod,beam,cyl,ball,mesh,shadow,glow,canvas,light,wall,floor,ladder,ramp,door,tick,doors,ladders,floors,walls,ramps,dynamic,batch,stage,sections,partitions,lights,accents,spill,mats}
+  return {scene,loader,shelter,audioShelters,halos,halo,glazing:glazingBank(loader),rand,pick,at,world,yaw:()=>angle,box,plane,rod,beam,cyl,ball,mesh,shadow,glow,canvas:paint,light,wall,floor,ladder,ramp,door,tick,doors,ladders,floors,walls,ramps,dynamic,batch,stage,sections,partitions,lights,accents,spill,mats}
 }

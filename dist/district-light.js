@@ -2,8 +2,8 @@ import {TextureLoader,LinearFilter} from 'three'
 
 // One RGB atlas, filtered within each level. In GLSL we interpolate only
 // between the two adjacent slices, even on hardware without float targets.
-export function lightField(){
-  const atlas=new TextureLoader().load('assets/irradiance.webp')
+export function lightField(loader=new TextureLoader()){
+  const atlas=loader.load('assets/irradiance.webp')
   atlas.minFilter=atlas.magFilter=LinearFilter
   atlas.generateMipmaps=false
   return {value:atlas}
