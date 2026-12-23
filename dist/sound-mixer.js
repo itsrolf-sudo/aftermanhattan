@@ -8,11 +8,28 @@ function urlOf(bank){return DefaultLoadingManager.resolveURL(bank.url)}
 export function library(ctx,banks){
   const sounds=new Map(),errors=[]
   let stream=null,disposed=false
+  // Fetch in parallel, but bound the overlapping MP3 input, decoder
+  // workspace and resampled PCM. Pass each slot directly to the next
+  // ready response, including the media element fallback.
+  let decoding=0
+  const waiting=[]
   async function decode(bank){
     const url=urlOf(bank)
     const response=await fetch(url)
     if(response.ok===false)throw Error('HTTP '+response.status)
-    const data=await ctx.decodeAudioData(await response.arrayBuffer())
+    if(disposed)return
+    if(decoding<2)decoding++
+    else await new Promise(resume=>waiting.push(resume))
+    let data
+    try{
+      if(disposed)return
+      const bytes=await response.arrayBuffer()
+      if(disposed)return
+      data=await ctx.decodeAudioData(bytes)
+    }finally{
+      if(waiting.length)waiting.shift()()
+      else decoding--
+    }
     if(disposed)return
     for(const [name,[at,duration]] of Object.entries(bank.clips)){
       const start=Math.round(at*data.sampleRate)

@@ -39,7 +39,7 @@ class Cell {
     this.x0=x0;this.y0=y0;this.z0=z0
     this.x1=x1;this.y1=y1;this.z1=z1
     this.inside=inside;this.limitDistance=limitDistance
-    this.spans=[];this.state=-1
+    this.state=-1
     this.mask=this.first=this.last=this.offset=this.end=0
     this.simple=this.coarse=this.sunFar=this.sunBits=undefined
     // Initialise as double fields. Each selector reads these four
@@ -84,6 +84,30 @@ function frontSector(c,e,y,code){
          (axis===2?z:Math.max(floor*z,z))>=0
 }
 const sectors=Array.from({length:49},()=>[])
+// Build with typed storage. A large facade used to allocate a growing
+// array of boxed coordinates, then a second copy for the final table.
+class RunTable {
+  constructor(){this.words=new Float32Array(0);this.length=0}
+  push(a,b,c,d,e,f,mask,start,stop){
+    const n=this.length
+    let t=this.words
+    if(n===t.length){
+      const capacity=n?2*n:stride*128
+      if(t.buffer.transferToFixedLength)t=new Float32Array(t.buffer.transferToFixedLength(capacity*4))
+      else{t=new Float32Array(capacity);t.set(this.words)}
+      this.words=t
+    }
+    t[n]=a;t[n+1]=b;t[n+2]=c;t[n+3]=d;t[n+4]=e;t[n+5]=f
+    t[n+6]=mask;t[n+7]=start;t[n+8]=stop
+    this.length=n+stride
+  }
+  finish(){
+    const data=this.words
+    if(data.buffer.transferToFixedLength)
+      return new Float32Array(data.buffer.transferToFixedLength(this.length*4))
+    return data.slice(0,this.length)
+  }
+}
 function refine(c,points,table,starts,indices,rigid){
   c.offset=table.length
   for(let j=c.first;j<c.last;j+=2){
@@ -122,9 +146,13 @@ export function partition(mesh,b){
   if(mesh.geometry.index.count<180||mesh.material.transparent)return null
   const geometry=mesh.geometry,source=geometry.index,points=geometry.attributes.position.array
   const directory={},cells=new Map(),room=mesh.parent.name.startsWith('Inside ')
-  let start=0,offset=0
+  // A primitive already has an endpoint in the builder. Link them in
+  // original order, temporarily using each cell's directory slots as
+  // head and tail. No growable span array per cell or retained scratch.
+  const links=new Uint32Array(b.ends.length/2)
+  let offset=0
   for(let j=0;j<b.ends.length;j+=2){
-    const end=b.ends[j],limit=b.ends[j+1]
+    const limit=b.ends[j+1]
     let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity
     for(let i=offset;i<limit;i+=3){
       const x=points[i],y=points[i+1],z=points[i+2]
@@ -174,17 +202,20 @@ export function partition(mesh,b){
       cell.y0=Math.min(cell.y0,y0);cell.y1=Math.max(cell.y1,y1)
       cell.z0=Math.min(cell.z0,z0);cell.z1=Math.max(cell.z1,z1)
     }
-    cell.spans.push(start,end)
+    const node=1+(j>>1)
+    if(cell.last)links[cell.last-1]=node
+    else cell.first=node
+    cell.last=node
     if(simple){
       const indices=cell.simple??=[]
       for(const t of simple.tri)indices.push(t+simple.base)
     }
-    start=end;offset=limit
+    offset=limit
   }
   if(cells.size===1&&source.count<400)return null
   const index=source.array, sorted=new index.constructor(index.length)
   let cursor=0
-  const groups=Array.from(cells.values()),table=[],starts=[0]
+  const groups=Array.from(cells.values()),table=new RunTable(),starts=[0]
   const bins=Array.from({length:SHIFT},()=>[]),twoSided=mesh.material.side!==T.FrontSide
   // Keep facade and street ranges in their original order, including
   // overlapping weathering and equal-depth detail in distant views.
@@ -193,11 +224,11 @@ export function partition(mesh,b){
     mesh.material.onBeforeCompile===T.Material.prototype.onBeforeCompile&&
     !section.startsWith('Tenements ')&&section!=='Walks'&&section!=='Manhattan'
   for(const c of groups){
-    const initial=cursor
+    const initial=cursor,head=c.first
     c.first=starts.length-1
     let mask=0
-    for(let j=0;j<c.spans.length;j+=2){
-      const a=c.spans[j],e=c.spans[j+1]
+    for(let node=head;node;node=links[node-1]){
+      const j=(node-1)*2,a=j?b.ends[j-2]:0,e=b.ends[j]
       for(let i=a;i<e;i+=3){
         const l=index[i],m=index[i+1],n=index[i+2]
         const side=twoSided?0:sideOf(points,l*3,m*3,n*3)
@@ -212,7 +243,7 @@ export function partition(mesh,b){
       mask|=1<<i
       cursor+=bin.length;bin.length=0
     }
-    c.spans=null;c.last=starts.length-1;c.mask=mask
+    c.last=starts.length-1;c.mask=mask
     if(!c.simple&&mesh.material.isMeshStandardMaterial&&!mesh.material.alphaTest&&
        !mesh.material.userData.flexibleCable&&cursor-initial>=96&&
        (c.x1-c.x0+c.y1-c.y0+c.z1-c.z0>1.05||sortSlopes&&cursor-initial>=360))
@@ -232,9 +263,10 @@ export function partition(mesh,b){
   const bounds=geometry.boundingBox
   const center=room?(bounds.min.z+bounds.max.z)*.5:0
   const bay=room?center< -40?-56:center< -12?-18:-6:0
+  links.buffer.transferToFixedLength?.(0)
   directory.starts=new Uint32Array(starts)
   directory.elements=sorted
-  return {mesh,groups,bay,...directory,table:new Float32Array(table),passes:new Uint8Array(table.length/stride)}
+  return {mesh,groups,bay,...directory,table:table.finish(),passes:new Uint8Array(table.length/stride)}
 }
 
 // The rear wall begins at 20.71 m. Foundations, ceilings and party walls
@@ -337,7 +369,7 @@ function behind(c,e,row,y,x,x0,x1,low){
 // street opening. Bound all eight corners at the plane of the glazing.
 // Keep a margin for lateral travel between visibility selections.
 function missesWindow(c,eye,ey,bay){
-  const s=Math.sign(c.x),a=10-eye.x*s
+  const s=c.x0>0?1:-1,a=10-eye.x*s
   // When a mirror looks up from below a shop the concrete foundation
   // masks the goods. Keep the margin at the threshold and the rear wall,
   // and reject only cells whose full footprint lies over the foundation.
@@ -447,6 +479,22 @@ export function outsideSashes(c,e,open){
     if(y1>=o.y0-.12&&y0<=o.y1+.12&&z1>=o.z0-.12&&z0<=o.z1+.12)return false
   }
   return true
+}
+// A refinement row has just one winding. Evaluate that coefficient
+// alone, using the same motion tolerance as the full cell mask.
+function facingRun(c,e,y){
+  const m=c.mask
+  if(m===1)return true
+  if(m===2)return e.x-c.x0+.31>0
+  if(m===4)return c.x1-e.x+.31>0
+  if(m===8)return y-c.y0+.33>0
+  if(m===16)return c.y1-y+.33>0
+  if(m===32)return e.z-c.z0+.31>0
+  if(m===64)return c.z1-e.z+.31>0
+  const x=m<2048?e.x-c.x0+.31:c.x1-e.x+.31
+  const z=m&(128|256|2048|4096)?e.z-c.z0+.31:c.z1-e.z+.31
+  const h=.32*Math.max(y-c.y0+.33,c.y1-y+.33)
+  return m&(128|512|2048|8192)?x+(Math.max(0,z)+h)>0:z+(Math.max(0,x)+h)>0
 }
 function faces(c,e,y){
   const xp=e.x-c.x0+.31,xn=c.x1-e.x+.31,zp=e.z-c.z0+.31,zn=c.z1-e.z+.31
@@ -653,10 +701,13 @@ export function visibility(k,camera){
   // 16-triangle runs in both layouts. Preserve the full caster interval.
   function refineView(c,state,batch,eye,room,s,z){
     const {table,passes}=batch
+    // A subset of a cell cannot cross either masonry plane unless
+    // the outer bounds do. Most nearby fittings are between the banks.
+    const core=(c.x1>10.98&&eye.x<10.61)||(c.x0< -10.98&&eye.x> -10.61)
     const long=c.end-c.offset>=stride*5
     const mainPlanes=long&&(state&MASK)?crossingPlanes(frustum,c):63
     const mirrorPlanes=long&&(state&(MASK<<SHIFT))?crossingPlanes(mirror,c):63
-    let changed=false
+    let changed=false,complete=MASK
     for(let i=c.offset;i<c.end;i+=stride){
       const packed=table[i+6],flag=packed&MASK
       const a=state&flag,b=state&(flag<<SHIFT)
@@ -666,20 +717,22 @@ export function visibility(k,camera){
         clip.x0=table[i];clip.y0=table[i+1];clip.z0=table[i+2]
         clip.x1=table[i+3];clip.y1=table[i+4];clip.z1=table[i+5]
         const sector=packed>>SHIFT
-        if(a&&(!sector||frontSector(clip,eye,eye.y,sector))&&faces(clip,eye,eye.y)&&inRun(frustum,clip,mainPlanes,false)&&
-           !(room&&outsideOpening(clip,eye,s,z,false))&&!covered(clip,eye,blocks,eye.y)&&
+        if(a&&(!sector||frontSector(clip,eye,eye.y,sector))&&facingRun(clip,eye,eye.y)&&inRun(frustum,clip,mainPlanes,false)&&
+           !(room&&outsideOpening(clip,eye,s,z,false))&&!(core&&covered(clip,eye,blocks,eye.y))&&
            !(batch.house&&behindDeck(clip,eye,eye.y,decks)))bits=1
         if(b&&(!bits||batch.narrow)&&(!sector||frontSector(clip,eye,-eye.y,sector))&&
-           faces(clip,eye,-eye.y)&&inRun(mirror,clip,mirrorPlanes,true)&&
-           !(room&&outsideOpening(clip,eye,s,z,true))&&!covered(clip,eye,blocks,-eye.y)&&
+           facingRun(clip,eye,-eye.y)&&inRun(mirror,clip,mirrorPlanes,true)&&
+           !(room&&outsideOpening(clip,eye,s,z,true))&&!(core&&covered(clip,eye,blocks,-eye.y))&&
            !(batch.house&&behindDeck(clip,eye,-eye.y,decks)))bits|=2
         // A shared range in a wide view stays in the same pass list
         // whenever either camera sees it. This keeps tie order intact.
         if(bits&&!batch.narrow)bits=(a?1:0)|(b?2:0)
       }
+      if(a&&!(bits&1))complete&=~flag
       const slot=i/stride
       if(passes[slot]!==bits){passes[slot]=bits;changed=true}
     }
+    c.coverage=complete
     return changed
   }
   return function select(shadows,q,changedRooms=false){

@@ -83,26 +83,48 @@ export function collect(items){
     for(const p of item.parts){
       if(p.stop===p.start)continue
       const s=p.section
-      let mask=dirty.get(s)
-      if(!mask){
-        mask=new Uint8Array(s.mesh.geometry.attributes.position.count)
-        dirty.set(s,mask)
+      // A pickup usually spans a few dozen vertices in a large shelf.
+      // Store one interval inline. Only bulk restores or disjoint parts
+      // need a lookup, bounded by the first and last affected vertices.
+      const box=dirty.get(s)
+      if(!box)dirty.set(s,{lo:p.start,hi:p.stop,parts:null})
+      else{
+        if(!box.parts)box.parts=[box.lo,box.hi]
+        box.parts.push(p.start,p.stop)
+        box.lo=Math.min(box.lo,p.start)
+        box.hi=Math.max(box.hi,p.stop)
       }
-      mask.fill(1,p.start,p.stop)
     }
   }
-  function erase(indices,mask){
-    for(let i=0;i<indices.length;i+=3)if(mask[indices[i]])indices[i+1]=indices[i+2]=indices[i]
+  function erase(indices,lo,hi,mask,index){
+    let end=0
+    for(let i=0;i<indices.length;i+=3){
+      const v=indices[i]
+      if(v<lo||v>=hi||(mask&&!mask[v-lo]))continue
+      end=i+3
+      indices[i+1]=indices[i+2]=v
+    }
+    if(!index||!end)return
+    // Keep a single zero-based upload. Some GLES adapters ignore the
+    // source offset. Never shrink a pending repack or earlier pickup.
+    for(const range of index.updateRanges)end=Math.max(end,range.start+range.count)
+    index.clearUpdateRanges()
+    index.addUpdateRange(0,end)
+    index.needsUpdate=true
   }
-  for(const [{mesh,batch},mask] of dirty){
+  for(const [{mesh,batch},{lo,hi,parts}] of dirty){
+    let mask=null
+    if(parts){
+      mask=new Uint8Array(hi-lo)
+      for(let i=0;i<parts.length;i+=2)mask.fill(1,parts[i]-lo,parts[i+1]-lo)
+    }
     if(batch){
-      erase(batch.elements,mask)
-      for(const cell of batch.groups)if(cell.simple)erase(cell.simple,mask)
+      erase(batch.elements,lo,hi,mask)
+      for(const cell of batch.groups)if(cell.simple)erase(cell.simple,lo,hi,mask)
+      batch.castersDirty=true
     }
     const index=mesh.geometry.index
-    erase(index.array,mask)
-    index.clearUpdateRanges()
-    index.needsUpdate=true
+    erase(index.array,lo,hi,mask,index)
   }
 }
 

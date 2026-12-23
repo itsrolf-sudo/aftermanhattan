@@ -92,6 +92,23 @@ assert.equal(draws.length,at+1)
 assert.equal(front,oldFront)
 run(2*dt);run(dt);run(0)
 assert.notEqual(front,oldFront)
+// A forward stride can consume the two remaining intervals at once.
+// Keep the moving objects on the due frame while balancing rigid draws.
+run(4*dt)
+const earlyTarget=front
+run(2*dt)
+assert.equal(front,earlyTarget)
+assert(draws.at(-1).staged)
+const advance=draws.at(-1).count
+run(0)
+assert(!draws.at(-1).staged)
+assert.equal(advance+draws.at(-1).count,99)
+assert(advance>45&&advance<70)
+// After publication a fresh two-tick interval has its normal split.
+run(2*dt)
+assert.equal(draws.at(-1).count,45)
+run(dt)
+run(0)
 // A jump in the eye, lighting cut, and a failed early pass cannot
 // publish a partial colour/depth pair or mask the next main camera.
 const old=front

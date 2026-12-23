@@ -107,3 +107,35 @@ for(reject of [false,true]){
   assert.ok(!playing&&!attached)
 }
 console.log('Wind stream routing, forced decode fallback and disposal passed.')
+
+// Overlapping downloads may complete together. Decode only two at a
+// time, release slots after errors and skip queued work on teardown.
+{
+  const banks=Array.from({length:9},(_,i)=>({url:String(i),clips:{['cue'+i]:[0,.1]}}))
+  global.fetch=async url=>({arrayBuffer:async()=>Number(url)})
+  let busy=0,peak=0,calls=0
+  const decoder={async decodeAudioData(i){
+    calls++
+    peak=Math.max(peak,++busy)
+    await new Promise(resolve=>setImmediate(resolve))
+    busy--
+    if(i===2)throw Error('Expected test decode failure')
+    return {length:4800,sampleRate:48000}
+  }}
+  const clips=library(decoder,banks)
+  await clips.ready()
+  assert.equal(peak,2)
+  assert.equal(busy,0)
+  assert.equal(calls,banks.length)
+  assert.deepEqual(clips.errors,['2'])
+  assert.equal(clips.sounds.size,8)
+  clips.dispose()
+  calls=0
+  const cancelled=library(decoder,banks)
+  await new Promise(resolve=>setImmediate(resolve))
+  cancelled.dispose()
+  await cancelled.ready()
+  assert.equal(calls,2)
+  assert.equal(cancelled.sounds.size,0)
+  assert.equal(busy,0)
+}

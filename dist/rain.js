@@ -148,18 +148,35 @@ export function rain(k,camera){
   let seed=528197
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   const maximum=15200,grid=36*36
-  const rows=[],noise=[]
-  for(let i=0;i<grid+maximum;i++){
+  // One upload for both views. The low view includes the first 36²
+  // canal impacts. Above ten metres the shader always rejects those
+  // instances. Start both attributes at the first airborne drop instead.
+  // This changes neither the seed sequence nor the alpha blend order.
+  const rows=new Float32Array((grid+maximum)*8)
+  for(let i=0,j=0;i<grid+maximum;i++){
     const layer=random()
-    if(i<grid)rows.push(i%36-18,Math.floor(i/36)-18,0,-1)
-    else rows.push(random(),random(),random(),layer<.163?12:layer<.592?31:66)
-    noise.push(random(),random(),random(),Math.max(0,i-grid)/maximum)
+    if(i<grid){
+      rows[j++]=i%36-18;rows[j++]=Math.floor(i/36)-18
+      rows[j++]=0;rows[j++]=-1
+    }else{
+      rows[j++]=random();rows[j++]=random();rows[j++]=random()
+      rows[j++]=layer<.163?12:layer<.592?31:66
+    }
+    rows[j++]=random();rows[j++]=random();rows[j++]=random()
+    rows[j++]=Math.max(0,i-grid)/maximum
   }
-  const geo=new T.InstancedBufferGeometry()
-  geo.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3))
-  geo.setIndex([0,1,2,0,2,3])
-  geo.setAttribute('rainSeed',new T.InstancedBufferAttribute(new Float32Array(rows),4))
-  geo.setAttribute('variation',new T.InstancedBufferAttribute(new Float32Array(noise),4))
+  const field=new T.InstancedInterleavedBuffer(rows,8)
+  const quad=new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3)
+  const index=new T.Uint16BufferAttribute([0,1,2,0,2,3],1)
+  function view(first){
+    const g=new T.InstancedBufferGeometry()
+    g.setAttribute('position',quad)
+    g.setIndex(index)
+    g.setAttribute('rainSeed',new T.InterleavedBufferAttribute(field,4,8*first))
+    g.setAttribute('variation',new T.InterleavedBufferAttribute(field,4,8*first+4))
+    return g
+  }
+  const geo=view(0),upper=view(grid)
   const u={skyline:{value:k.weather.cover},sec:{value:0},wind:{value:0},
     drift:{value:new T.Vector2()},breeze:{value:new T.Vector2()},
     density:{value:0},strength:{value:0},overcast:{value:0},flash:{value:0},
@@ -201,6 +218,9 @@ export function rain(k,camera){
     u.flash.value=flash
     u.overcast.value=storm
     u.density.value=Math.pow(rain,.72)*[.39,.73,1][q]
-    geo.instanceCount=grid+Math.ceil(maximum*Math.min(1,u.density.value+.052))
+    const count=Math.ceil(maximum*Math.min(1,u.density.value+.052))
+    mesh.geometry=camera.position.y>10.01?upper:geo
+    upper.instanceCount=count
+    geo.instanceCount=grid+count
   }
 }

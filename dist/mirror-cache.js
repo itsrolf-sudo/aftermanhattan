@@ -10,7 +10,7 @@ export function mirrorCache(k,renderer,camera,mirror,makeTarget){
   const orientation=new T.Quaternion(),previousQ=new T.Quaternion()
   const phase=3,normal=mirror.layers.mask
   let ready=false,back=null,used=0,done=0,cost=0,startTime=0,previous=-1
-  let fov=0,started=false,valid=false
+  let fov=0,started=false,valid=false,previousRemaining=0
   function collect(){
     // Warm only immutable, depth-writing surfaces. Moving props, the
     // horizon, live cables, glass, lights and all transparent layers
@@ -33,6 +33,7 @@ export function mirrorCache(k,renderer,camera,mirror,makeTarget){
   function reset(){
     cancel()
     previous=-1
+    previousRemaining=0
     valid=false
   }
   function resize(w,h){
@@ -96,12 +97,19 @@ export function mirrorCache(k,renderer,camera,mirror,makeTarget){
     started=used>=48
     return started
   }
-  function draw(target,advance,first,last){
+  function draw(target,advance,first,last,contracting=false){
     const priorTarget=renderer.getRenderTarget(),auto=renderer.autoClear
     const shadows=renderer.shadowMap,automatic=shadows.autoUpdate
-    // Parallax shortens the refresh period as a stride progresses.
-    // Leave a little less than two thirds for the last two lead ticks.
-    const stop=last?done:done+(cost-done)*(advance===3?.41:1/advance)
+    // Parallax and FOV can take two ticks off the deadline in one
+    // frame. On a rapidly closing interval, reserve publication time
+    // for the glass, waterline, cables and moving objects. Only adjust
+    // the cut in the sorted opaque list, never the predicted viewpoint.
+    let stop=done
+    if(!last){
+      const early=first&&contracting
+      const share=advance===3?(early?.47:.41):advance===2?(early?.7:.5):1
+      stop+=share*(cost-done)
+    }
     try{
       if(!last){
         mirror.layers.set(phase)
@@ -137,6 +145,8 @@ export function mirrorCache(k,renderer,camera,mirror,makeTarget){
   function render(front,t,dt,pos,forward,remaining,configure,forecast){
     track(t,pos)
     const due=remaining<=0
+    const contracting=valid&&!due&&dt>0&&previousRemaining-remaining>1.4*dt
+    previousRemaining=due?0:remaining
     let lead=due?0:dt>0?Math.ceil(remaining/dt-1e-6):Infinity
     if(started&&(!valid||remaining===-Infinity||t-startTime>.067||
        Math.abs(fov-camera.fov)>.22||Math.abs(orientation.dot(camera.quaternion))<.99994||
@@ -155,7 +165,7 @@ export function mirrorCache(k,renderer,camera,mirror,makeTarget){
         configure(back,eye,heading)
         if(!schedule())return null
       }
-      if(done<cost)draw(back,lead,!done,false)
+      if(done<cost)draw(back,lead,!done,false,contracting)
       return null
     }
     if(started){

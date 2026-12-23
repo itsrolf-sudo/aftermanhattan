@@ -3,7 +3,9 @@
 // CPU only. No textures, GPU, wildlife, simulation, or audio. Force camera turn
 // over the cache threshold on each frame to measure a sustained re-selection.
 // Compare the last field for the same route and repetition on both builds.
-// The heap reading precedes all diagnostics, including depth selection.
+// "built" samples the district after GC. "depth" includes scratch space
+// still awaiting collection. "route" includes the full selection run.
+// These samples exclude GL, audio and decoded assets.
 import assert from 'node:assert/strict'
 import {registerHooks} from 'node:module'
 import {pathToFileURL} from 'node:url'
@@ -35,6 +37,12 @@ for(const g of k.sections)g.matrixAutoUpdate=false
 const cam=new T.PerspectiveCamera(79,.5625,.055,650)
 const select=visibility(k,cam)
 const dep=interiorDepth(k,cam)
+function snapshot(stage){
+  const {heapUsed,arrayBuffers}=process.memoryUsage()
+  const depthBytes=dep.depth.geometry.attributes.position.count*12
+  console.log(stage,JSON.stringify({heapUsed,arrayBuffers,depthBytes,rssMaxKiB:process.resourceUsage().maxRSS}))
+}
+if(global.gc)snapshot('depth')
 const batches=k.partitions
 console.log('batches, groups, probes',batches.length,batches.reduce((n,b)=>n+b.groups.length,0),batches.reduce((n,b)=>n+b.passes.length,0))
 const locations=[
@@ -105,3 +113,4 @@ function test(rep){
 }
 console.log('round layout view selectAvg selectMedian selectP95 roomsAvg depthAvg matrixAvg [crc]')
 for(let i=0;i<Number(process.env.REPS||2);i++)test(i+1)
+if(global.gc)snapshot('route')

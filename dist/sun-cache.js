@@ -38,7 +38,10 @@ function shadowGeometry(source,batch,fixed){
 function pack(job,view,planes){
   const {groups}=job.batch,g=job.proxy.geometry
   const mask=job.cull?view.mask:0x7fff
-  let changed=!g.index
+  // A removed provision changes the index stream even if the shadow
+  // camera and its visibility masks did not move between updates.
+  let changed=!g.index||job.batch.castersDirty
+  job.batch.castersDirty=false
   for(const c of groups){
     const x=view.eye.x-c.x,y=view.eye.y-c.y,z=view.eye.z-c.z
     const d=x*x+y*y+z*z
